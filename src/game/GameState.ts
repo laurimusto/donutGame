@@ -1,0 +1,22 @@
+import type { DragListener } from "../input/DragInput";
+import type { DonutMod } from "../mods/DonutMod";
+import type { Game } from "./Game";
+
+/**
+ * One phase of the game (State pattern).
+ * The game always has exactly one state. A state decides which one comes next.
+ */
+export abstract class GameState implements DragListener {
+  constructor(protected readonly game: Game) {}
+
+  enter(): void {}
+  leave(): void {}
+  update(_dt: number): void {}
+  onDragStart(): void {}
+  onDrag(_dx: number, _dy: number): void {}
+  onDragEnd(): void {}
+  onKey(_key: string): void {}
+  onHop(): void {}
+  onFizz(): void {}
+  onBuy(_mod: DonutMod): void {}
+}

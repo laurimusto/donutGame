@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Donut Downhill</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#e14a85" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #b9d6ea; overflow: hidden; overscroll-behavior: none; }
+      #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+      #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: #e14a85; color: #fff; font: 700 17px/1.4 ui-rounded, system-ui, sans-serif; transition: opacity .45s; }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #loading svg { width: 132px; height: 132px; transform: rotate(-90deg); }
+      #loading circle { fill: none; stroke-width: 30; }
+      #loading .dough { stroke: #d9964a; }
+      #loading .icing { stroke: #fff; stroke-dasharray: 276.5; stroke-dashoffset: 276.5; transition: stroke-dashoffset .25s; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="ui"></div>
+    <div id="loading" role="status">
+      <svg viewBox="0 0 132 132" aria-hidden="true">
+        <circle class="dough" cx="66" cy="66" r="44" />
+        <circle class="icing" cx="66" cy="66" r="44" />
+      </svg>
+      <span>Icing the donut</span>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,174 @@
+import { Surface } from "../physics/Surface";
+
+/** How rough each surface sounds: [filter frequency, loudness]. */
+const ROLL_SOUND = new Map<Surface, [number, number]>([
+  [Surface.Asphalt, [460, 0.6]],
+  [Surface.Cobbles, [760, 0.8]],
+  [Surface.Pavement, [540, 0.6]],
+  [Surface.Icing, [1500, 0.2]],
+  [Surface.Waffle, [700, 0.8]],
+]);
+
+/** All sounds are made from noise and sine waves. There are no sound files. */
+export class SoundKit {
+  private context: AudioContext | null = null;
+  private master!: GainNode;
+  private noise!: AudioBuffer;
+  private rollGain!: GainNode;
+  private rollFilter!: BiquadFilterNode;
+  private fizzGain!: GainNode;
+  private isMuted: boolean;
+  private coinStreak = 0;
+  private lastCoin = 0;
+
+  constructor(muted: boolean) {
+    this.isMuted = muted;
+  }
+
+  get muted(): boolean {
+    return this.isMuted;
+  }
+
+  set muted(value: boolean) {
+    this.isMuted = value;
+    if (this.context) this.master.gain.setTargetAtTime(value ? 0 : 0.8, this.context.currentTime, 0.03);
+  }
+
+  /** Browsers and iOS only allow sound after a tap. Call this from one. */
+  unlock(): void {
+    if (!this.context) this.build();
+    this.wake();
+  }
+
+  /** Continues after the app was in the background. */
+  wake(): void {
+    if (this.context && this.context.state !== "running") void this.context.resume();
+  }
+
+  pause(): void {
+    void this.context?.suspend();
+  }
+
+  /** Call every frame while the donut rolls. */
+  roll(speed: number, surface: Surface, grounded: boolean): void {
+    if (!this.context) return;
+    const [frequency, loudness] = ROLL_SOUND.get(surface) ?? [460, 0.6];
+    const amount = grounded ? Math.min(1, speed / 24) : 0;
+    const now = this.context.currentTime;
+    this.rollGain.gain.setTargetAtTime(amount * loudness * 1.3, now, grounded ? 0.05 : 0.09);
+    this.rollFilter.frequency.setTargetAtTime(frequency * (0.6 + amount), now, 0.08);
+  }
+
+  fizz(on: boolean): void {
+    if (this.context) this.fizzGain.gain.setTargetAtTime(on ? 0.09 : 0, this.context.currentTime, 0.05);
+  }
+
+  stretch(pull: number): void {
+    this.tone(140 + pull * 240, 0.06, 0.14, "triangle");
+  }
+
+  launch(power: number): void {
+    this.tone(210 + power * 60, 0.3, 0.32, "triangle", 70);
+    this.hiss(900, 0.16, 0.3 * power);
+  }
+
+  thud(force: number): void {
+    this.tone(120, 0.14, 0.45 * force, "sine", 48);
+    this.hiss(420, 0.09, 0.3 * force);
+  }
+
+  smash(): void {
+    this.hiss(1800, 0.2, 0.34);
+    this.tone(260, 0.12, 0.2, "square", 90);
+  }
+
+  /** Coins taken quickly one after another climb a scale. */
+  coin(): void {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    this.coinStreak = now - this.lastCoin < 0.9 ? Math.min(this.coinStreak + 1, 9) : 0;
+    this.lastCoin = now;
+    const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+    const pitch = 660 * 2 ** (scale[this.coinStreak]! / 12);
+    this.tone(pitch, 0.16, 0.2, "sine");
+    this.tone(pitch * 2, 0.24, 0.09, "sine");
+  }
+
+  hop(): void {
+    this.tone(170, 0.2, 0.28, "sine", 420);
+  }
+
+  buy(): void {
+    [0, 4, 7].forEach((step, i) => this.tone(520 * 2 ** (step / 12), 0.18, 0.13, "sine", undefined, i * 0.07));
+  }
+
+  splash(): void {
+    this.hiss(700, 0.8, 0.55);
+    this.tone(160, 0.45, 0.4, "sine", 60);
+    this.buy();
+  }
+
+  private build(): void {
+    const context = new AudioContext();
+    this.context = context;
+    this.master = context.createGain();
+    this.master.gain.value = this.isMuted ? 0 : 0.8;
+    this.master.connect(context.destination);
+
+    this.noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    const data = this.noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    this.rollFilter = context.createBiquadFilter();
+    this.rollFilter.type = "lowpass";
+    this.rollGain = this.loop(this.rollFilter);
+    const spray = context.createBiquadFilter();
+    spray.type = "highpass";
+    spray.frequency.value = 3200;
+    this.fizzGain = this.loop(spray);
+  }
+
+  private loop(filter: BiquadFilterNode): GainNode {
+    const source = this.context!.createBufferSource();
+    source.buffer = this.noise;
+    source.loop = true;
+    const gain = this.context!.createGain();
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start();
+    return gain;
+  }
+
+  private tone(pitch: number, length: number, loudness: number, shape: OscillatorType, slideTo?: number, delay = 0): void {
+    if (!this.context || this.isMuted) return;
+    const start = this.context.currentTime + delay;
+    const wave = this.context.createOscillator();
+    const gain = this.context.createGain();
+    wave.type = shape;
+    wave.frequency.setValueAtTime(pitch, start);
+    if (slideTo) wave.frequency.exponentialRampToValueAtTime(slideTo, start + length);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, loudness), start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    wave.connect(gain).connect(this.master);
+    wave.start(start);
+    wave.stop(start + length + 0.02);
+  }
+
+  private hiss(pitch: number, length: number, loudness: number): void {
+    if (!this.context || this.isMuted || loudness <= 0) return;
+    const start = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    source.buffer = this.noise;
+    const filter = this.context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = pitch;
+    filter.Q.value = 0.8;
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(loudness, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start(start, Math.random());
+    source.stop(start + length);
+  }
+}

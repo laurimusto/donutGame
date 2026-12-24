@@ -1,0 +1,66 @@
+# Builds the iPhone app on a Mac in the cloud, so you do not need your own Mac.
+# Result: DonutDownhill-unsigned.ipa, under "Artifacts" on the page of the run.
+name: iOS app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  ipa:
+    needs: test
+    # This image has Xcode 26, which Capacitor 8 needs.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:sync
+
+      - name: Build the app without signing it
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Pack the .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          cd out
+          zip -qry DonutDownhill-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DonutDownhill-ipa
+          path: out/DonutDownhill-unsigned.ipa
+          if-no-files-found: error
