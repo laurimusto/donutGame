@@ -30,7 +30,7 @@ To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local
 | Command | What it does |
 | --- | --- |
 | `npm test` | Checks physics, streets, upgrades, points, saving and the shop |
-| `npm run balance` | A bot plays whole careers and prints how long everything takes. Add `-- careers` to skip the tables |
+| `npm run balance` | Bots play whole careers and road trips, and print how long everything takes. Add `-- streets`, `-- careers` or `-- trips` for one part |
 | `npm run ghosts` | Records Bagel, Pretzel and Croissant again. Do it after changing a street or a medal. Takes about 20 minutes; add a street, such as `-- moon-cake`, to do only that one |
 | `npm run clip` | Films a vertical clip of today's Daily Street, with sound. Needs Chrome and ffmpeg |
 | `npm run pictures` | Takes the small pictures for the menus again |

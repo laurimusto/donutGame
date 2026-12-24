@@ -113,6 +113,16 @@ describe("missions", () => {
     expect(again.open).toEqual(board.open);
   });
 
+  it("always leave one for somebody who only wants to roll", () => {
+    const board = new MissionBoard(MISSIONS, undefined, new EndlessMissions());
+    const onlyRolling: RunFacts = { ...everything, street: "bakery-hill", cups: 0, crumbs: 0 };
+    for (let run = 0; run < 200; run++) {
+      board.review(onlyRolling);
+      expect(board.open.filter(({ mission }) => !mission.isDetour).length).toBeGreaterThan(0);
+    }
+    expect(board.doneCount).toBeGreaterThan(MISSIONS.length);
+  });
+
   it("ask for more every time, but never for something nobody can do", () => {
     const endless = new EndlessMissions();
     for (let i = 0; i < 14; i++) {

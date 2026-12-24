@@ -64,7 +64,7 @@ export class Game implements GameView {
   private readonly curtain: Curtain;
   private level: Level;
   private today: DailyStreet;
-  private outingNow!: Outing;
+  private outingNow: Outing;
   private state!: GameState;
   private lastTime = 0;
   private nextFrame = 0;
@@ -84,6 +84,7 @@ export class Game implements GameView {
     this.till = parts.till;
     this.curtain = parts.curtain;
     this.sound = parts.sound;
+    this.outingNow = this.outingHere();
 
     this.ui = new GameUi(parts.uiRoot, {
       roll: () => this.go(this.outing.begin(this)),
@@ -130,7 +131,6 @@ export class Game implements GameView {
   start(): void {
     this.profile.startDay(this.today.day);
     this.profile.street = this.plan.id;
-    this.setOut();
     this.go(this.outing.begin(this));
     this.scene.camera.cut();
     this.resume();
@@ -227,7 +227,7 @@ export class Game implements GameView {
         await Promise.all([this.scene.enter(level), this.rivalTapes.load(plan.id)]);
         this.level = level;
         this.profile.street = plan.id;
-        this.setOut();
+        this.outingNow = this.outingHere();
         this.save();
       } catch {
         // On a website the pictures of a new street may not arrive. The old street is still there.
@@ -238,12 +238,12 @@ export class Game implements GameView {
     this.curtain.rise();
   }
 
-  /** Finds out what the player is out for on the street that was just built. */
-  private setOut(): void {
+  /** What the player is out for on the street that was just built. */
+  private outingHere(): Outing {
     const { profile, plan, today } = this;
-    if (profile.trip && plan === profile.trip.stop.plan) this.outingNow = new TripOuting(profile, profile.trip);
-    else if (plan.id === DailyStreet.ID) this.outingNow = new DailyOuting(profile, today);
-    else this.outingNow = new StreetOuting(profile, plan, this.rivalTapes.of(plan.id));
+    if (profile.trip && plan === profile.trip.stop.plan) return new TripOuting(profile, profile.trip);
+    if (plan.id === DailyStreet.ID) return new DailyOuting(profile, today);
+    return new StreetOuting(profile, plan, this.rivalTapes.of(plan.id));
   }
 
   /** A new day brings a new Daily Street with an empty list. */

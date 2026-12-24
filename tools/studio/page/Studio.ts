@@ -78,7 +78,9 @@ export class Studio {
   static async open(booking: Booking): Promise<Studio> {
     await document.fonts.load('64px "Bagel Fat One"');
     const { street, mods, outfit, day } = booking;
-    const save = { version: 2, runs: 20, mods, street, wardrobe: { bought: Object.values(outfit), worn: outfit }, dailyBonus: day };
+    // One crumb is already found, or the game would explain them in the middle of the film.
+    const crumbs = { [STREETS[0]!.id]: [0] };
+    const save = { version: 2, runs: 20, mods, street, crumbs, wardrobe: { bought: Object.values(outfit), worn: outfit }, dailyBonus: day };
     const profile = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify(save)));
     const daily = new DailyStreet(booking.day);
     const level = new Level(STREETS.find(({ id }) => id === booking.street) ?? daily.plan);

@@ -1,5 +1,6 @@
 import { PlayerProfile } from "../src/game/PlayerProfile";
 import { Run } from "../src/game/Run";
+import { RoadTrip } from "../src/game/trip/RoadTrip";
 import { Level } from "../src/level/Level";
 import type { LevelPlan } from "../src/level/LevelPlan";
 import { STREETS } from "../src/level/streets";
@@ -79,11 +80,41 @@ class Career {
   }
 }
 
+/** Plays road trips with random recipes, and shows how far they go. */
+class Tours {
+  private readonly random = seededRandom(11);
+
+  constructor(private readonly skill: number) {}
+
+  report(trips: number): string {
+    const all = Array.from({ length: trips }, (_, i) => this.play(1000 + i * 77)).sort((a, b) => a.cups - b.cups);
+    const { cups, minutes, score } = all[Math.floor(trips / 2)]!;
+    return `${cups} cups in ${minutes.toFixed(1)} min, ${score} points. From ${all[0]!.cups} to ${all.at(-1)!.cups} cups`;
+  }
+
+  private play(seed: number): { cups: number; minutes: number; score: number } {
+    const trip = RoadTrip.start(seed);
+    let seconds = 0;
+    let level = new Level(trip.stop.plan);
+    while (!trip.isOver && trip.stop.number < 40) {
+      level.reset();
+      const { spec, rules } = trip.mix();
+      const run = new Bot(new Run(level, spec, rules), this.skill, this.random).play();
+      seconds += run.seconds + 4;
+      if (trip.book(run) !== "cup") continue;
+      trip.take(trip.offer[Math.floor(this.random() * trip.offer.length)]!);
+      level = new Level(trip.stop.plan);
+    }
+    return { cups: trip.cups, minutes: seconds / 60, score: trip.score };
+  }
+}
+
 const ground = new Playground();
 const all = (level: number): ModLevels => Object.fromEntries(MOD_CATALOGUE.map(({ id }) => [id, level]));
+/** `npm run balance -- streets`, `careers` or `trips` prints only one part. */
+const wants = (part: string) => !process.argv[2] || process.argv[2] === part;
 
-/** `npm run balance -- careers` leaves out the tables and only plays the careers. */
-if (process.argv[2] !== "careers") {
+if (wants("streets")) {
   console.log("Metres (cups out of 5) and score, when all upgrades have the same level. Good player.");
   for (const plan of STREETS) {
     console.log(`\n${plan.name}, ${plan.length} m, medals at ${plan.medals.join(", ")}`);
@@ -92,13 +123,13 @@ if (process.argv[2] !== "careers") {
       console.log(`  level ${n}  ${String(metres).padStart(5)} m  ${cups} cups  ${String(score).padStart(6)} points`);
     }
   }
-  
+
   console.log("\nWhat one upgrade is worth: three levels more, starting from level 2 everywhere. Average share of the street.");
   const share = (mods: ModLevels) =>
     Math.round((STREETS.reduce((sum, plan) => sum + ground.average(plan, mods, 0.9, 4).metres / plan.length, 0) / STREETS.length) * 100);
   console.log(`  nothing more       ${share(all(2))} %`);
   for (const { id, title } of MOD_CATALOGUE) console.log(`  ${title.padEnd(18)} ${share({ ...all(2), [id]: 5 })} %`);
-  
+
   console.log("\nDaily Street, next 30 days, good player, best of 3:");
   const start = Date.now();
   const results = Array.from({ length: 30 }, (_, day) => {
@@ -108,12 +139,18 @@ if (process.argv[2] !== "careers") {
   console.log(`  ${results.join(" ")}`);
 }
 
-for (const [label, skill, doubled] of [
+if (wants("trips")) {
+  console.log("\nRoad Trip, the middle one of 24:");
+  for (const [label, skill] of [["Beginner", 0.3], ["Average player", 0.6], ["Good player", 0.9]] as const) console.log(`  ${label.padEnd(15)} ${new Tours(skill).report(24)}`);
+}
+
+const careers = [
   ["Good player", 0.92, false],
   ["Average player", 0.6, false],
   ["Average player who bought double coins", 0.6, true],
   ["Beginner", 0.3, false],
-] as const) {
+] as const;
+for (const [label, skill, doubled] of wants("careers") ? careers : []) {
   const career = new Career(ground, skill, doubled);
   career.play(400);
   console.log(`\n${label}:\n${career.log.join("\n")}`);

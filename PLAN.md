@@ -13,7 +13,7 @@ A run takes 15 to 100 seconds.
 | Ten streets | Each one feels different: dry road, snow, chocolate, harbour planks, sand, gravel, rain, night fair, lava, moon. Bronze opens the next one |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
 | Road Trip | No end. Every street is random and has a twist: traffic, fog, low gravity, a giant donut. After every cup you take one of three recipes along. Three donuts, then the trip is over. Again the same donut for everyone |
-| Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Who has beaten all three races the own best run. On a Road Trip you see your last try |
+| Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Beat all three, and you race your own best run. On a Road Trip you see your last try |
 | Golden crumbs | Three are hidden on every street: on the pavement, high in the air, behind something parked. Each one can be found once |
 | Points | Metres, coins, smashes, near misses, flights. Quick feats in a row multiply up to 5x |
 | Rivals | Bagel, Pretzel and Croissant hold bronze, silver and gold. They are characters, not fake players |
@@ -121,13 +121,22 @@ Rules that keep it clean:
 
 | Player | All ten streets open | All 30 medals |
 | --- | --- | --- |
-| Good | after 12 minutes | after 1.2 hours |
-| Average | after 17 minutes | after 3.9 hours |
-| Average, with double coins | after 17 minutes | after 2.7 hours |
-| Beginner | after 1.2 hours | 22 of 30 after 9.4 hours |
+| Good | after 12 minutes | after 1 hour |
+| Average | after 22 minutes | after 2.2 hours |
+| Average, with double coins | after 20 minutes | after 2.4 hours |
+| Beginner | after 1 hour | 26 of 30 after 8.7 hours |
 
 This is time on the road, without the menus. The bot never gets tired and never
-looks away, so expect real people to need longer.
+looks away, so expect real people to need longer. One lucky run can move these
+numbers by a third, which is why double coins show no clear win here.
+
+Medals run out after a few hours. The Road Trip does not. The middle one of 24 trips:
+
+| Player | Cups | Time | From worst to best trip |
+| --- | --- | --- | --- |
+| Good | 16 | 12 minutes | 9 to 31 cups |
+| Average | 8 | 7 minutes | 2 to 23 cups |
+| Beginner | 3 | 3 minutes | 1 to 9 cups |
 
 Nothing is locked behind money. A bag of coins saves time, it does not open anything.
 
@@ -148,6 +157,8 @@ into `main` when the "done when" line is true. Every push to `main` builds the a
 
 ## Known limits
 
+- A player who closes the app in the middle of a bad roll on a Road Trip gets that
+  donut back. Taking it away would also punish everyone who gets a phone call.
 - The Daily Street comes from the date of the phone. Somebody who changes the date
   can practise the street of tomorrow. Stopping that needs a server.
 - Coins live on the phone. Double coins can be restored on a new phone, coins cannot.

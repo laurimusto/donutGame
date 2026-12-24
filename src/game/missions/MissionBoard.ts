@@ -13,6 +13,8 @@ export interface MissionStatus {
 }
 
 const OPEN = 3;
+/** So whoever only wants to roll always has one mission for that. */
+const MOST_DETOURS = 2;
 
 /** Keeps three missions open. A finished one makes room for the next. */
 export class MissionBoard {
@@ -58,11 +60,16 @@ export class MissionBoard {
   }
 
   private get openMissions(): Mission[] {
-    const open = this.catalogue.filter(({ id }) => !this.done.has(id)).slice(0, OPEN);
+    const open: Mission[] = [];
+    const add = (mission: Mission) => {
+      const hasRoom = !mission.isDetour || open.filter(({ isDetour }) => isDetour).length < MOST_DETOURS;
+      if (open.length < OPEN && hasRoom && !this.done.has(mission.id)) open.push(mission);
+    };
+    this.catalogue.forEach(add);
     for (let i = 0; this.endless && open.length < OPEN; i++) {
       const mission = this.endless.at(i);
       // Whoever does not like one kind of mission does not get a second one of that kind.
-      if (!this.done.has(mission.id) && open.every(({ family }) => family !== mission.family)) open.push(mission);
+      if (open.every(({ family }) => family !== mission.family)) add(mission);
     }
     return open;
   }

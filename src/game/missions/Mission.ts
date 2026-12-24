@@ -24,6 +24,8 @@ export abstract class Mission {
     readonly goal: number,
     readonly reward: number,
     protected readonly measure: (run: RunFacts) => number,
+    /** Rolling well is not enough: it wants the Daily Street, a Road Trip, or a look around. */
+    readonly isDetour = false,
   ) {}
 
   /** Its id without the number. Missions of one family ask for the same thing. */
