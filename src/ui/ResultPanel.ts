@@ -129,7 +129,7 @@ export class ResultPanel extends Sheet {
     const missing = Math.ceil(run.level.plan.length - run.distance);
     const isOver = outcome === "over";
     const toBest = total > best ? "Your best trip so far" : `${thousands(best - total)} points short of your best trip`;
-    this.write(".chase span", isOver ? toBest : `Stop ${stop}: ${missing} m were missing to the cup`);
+    this.write(".chase span", isOver ? toBest : `Stop ${stop}: ${missing} m short of the cup`);
     this.find(".chase p i").className = "gold";
     this.find(".chase").style.setProperty("--share", (isOver ? Math.min(1, total / Math.max(1, best)) : run.progress).toFixed(3));
   }
