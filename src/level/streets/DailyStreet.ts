@@ -1,12 +1,12 @@
-import { Surface } from "../../physics/Surface";
 import { seededRandom } from "../../seededRandom";
+import { Deck } from "../Deck";
 import type { LevelPlan } from "../LevelPlan";
 import { FLAT_PIECES } from "../pieces/flat";
 import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../pieces/power";
 import { STEEP_PIECES } from "../pieces/steep";
-import type { StreetPiece } from "../pieces/StreetPiece";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
+import { helpOn, STREET_LOOKS } from "../streetLooks";
 
 const HILLS = 6;
 const RECIPE_TOTAL = 52;
@@ -26,18 +26,6 @@ const RECIPE_LIMITS = {
 } as const;
 
 type Recipe = Record<keyof typeof RECIPE_LIMITS, number>;
-
-const LOOKS: readonly (Pick<LevelPlan, "theme" | "road" | "gravity" | "air">)[] = [
-  { theme: "spring", road: Surface.Asphalt },
-  { theme: "candy", road: Surface.Chocolate },
-  { theme: "winter", road: Surface.Snow },
-  { theme: "harbour", road: Surface.Asphalt },
-  { theme: "desert", road: Surface.Sand },
-  { theme: "autumn", road: Surface.Gravel },
-  { theme: "rain", road: Surface.Wet },
-  { theme: "night", road: Surface.Asphalt },
-  { theme: "lava", road: Surface.Basalt },
-];
 
 /**
  * One new street every day, made from the date. Everybody gets the same street
@@ -67,9 +55,8 @@ export class DailyStreet {
   static readonly today = (): DailyStreet => new DailyStreet(DailyStreet.dayOf(new Date()));
 
   private static draw(seed: number, random: () => number): LevelPlan {
-    const look = LOOKS[seed % LOOKS.length]!;
-    // Rough ground needs steeper hills, or nobody would get anywhere.
-    const help = (look.road.dragFactor - 1) * 0.03;
+    const look = STREET_LOOKS[seed % STREET_LOOKS.length]!;
+    const help = helpOn(look.road);
     const designer = new StreetDesigner({
       id: DailyStreet.ID,
       name: "Daily Street",
@@ -79,22 +66,13 @@ export class DailyStreet {
       seed: seed * 7,
       kit: STREET_KITS[look.theme],
     });
-    const steep = DailyStreet.deck([...STEEP_PIECES, new IcingSlide()], random);
-    const flat = DailyStreet.deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver()], random);
+    const steep = new Deck([...STEEP_PIECES, new IcingSlide()], random);
+    const flat = new Deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver()], random);
     for (let i = 0; i < HILLS; i++) {
       const shape = { steep: 0.3 + random() * 0.04, flat: 0.008 + help + random() * 0.012, climb: 9.5 + random() * 3 };
-      designer.hill(shape, steep(), flat(), ...(i % 2 ? [flat()] : []));
+      designer.hill(shape, steep.deal(), flat.deal(), ...(i % 2 ? [flat.deal()] : []));
     }
     return designer.finish();
-  }
-
-  /** Deals pieces like cards: no piece comes back before all have been used. */
-  private static deck(pieces: readonly StreetPiece[], random: () => number): () => StreetPiece {
-    let cards: StreetPiece[] = [];
-    return () => {
-      if (cards.length === 0) cards = [...pieces];
-      return cards.splice(Math.floor(random() * cards.length), 1)[0]!;
-    };
   }
 
   /** Different every day, but always equally strong. */

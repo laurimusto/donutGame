@@ -86,12 +86,13 @@ export class DonutModel {
 
   private coat(geometry: DonutGeometry, look: Icing): BufferGeometry {
     const coat = geometry.icing();
-    if (!look.isRainbow) return coat;
+    const { rainbow } = look;
+    if (!rainbow) return coat;
     const colours = coat.getAttribute("color");
     const uv = coat.getAttribute("uv");
     const paint = new Color();
     for (let i = 0; i < colours.count; i++) {
-      paint.setHSL((uv.getX(i) / 4) % 1, 0.85, 0.6).multiplyScalar(colours.getX(i));
+      paint.setHSL(((uv.getX(i) / 4) * rainbow.bands) % 1, rainbow.saturation, rainbow.light).multiplyScalar(colours.getX(i));
       colours.setXYZ(i, paint.r, paint.g, paint.b);
     }
     return coat;

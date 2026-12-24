@@ -56,8 +56,11 @@ export class Stage {
     this.resize();
   }
 
-  /** Changes sun, sky and air to the mood of a street. */
-  light(mood: LightMood, textures: TextureLibrary): void {
+  /**
+   * Changes sun, sky and air to the mood of a street.
+   * @param sight how far you can see in the fog, m. Leave it out for a clear day
+   */
+  light(mood: LightMood, textures: TextureLibrary, sight?: number): void {
     const picture = textures.picture(mood.sky);
     if (this.sky) this.sky.picture = picture;
     else this.scene.add((this.sky = new SkyDome(picture)).mesh);
@@ -71,7 +74,10 @@ export class Stage {
     this.lamp.intensity = mood.donutLamp;
     this.lamp.visible = mood.donutLamp > 0;
     this.fog.color.set(mood.haze);
-    this.fog.near = mood.hazeFrom;
+    this.fog.near = sight ? sight * 0.12 : mood.hazeFrom;
+    this.fog.far = sight ?? VIEW_DISTANCE;
+    this.sky!.mesh.visible = !sight;
+    this.scene.background = sight ? this.fog.color : null;
     this.renderer.toneMappingExposure = mood.exposure;
 
     this.reflections?.dispose();

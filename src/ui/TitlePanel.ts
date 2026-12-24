@@ -1,10 +1,11 @@
 import { DailyStreet } from "../level/streets/DailyStreet";
-import { Rivals } from "../game/Rivals";
-import { thousands } from "../numbers";
 import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
 import { IcingEdge } from "./IcingEdge";
-import { medalRow, Panel } from "./Panel";
+import { RoadTrip } from "../game/trip/RoadTrip";
+import { TripRoute } from "../game/trip/TripRoute";
+import { crumbRow, donutRow, medalRow, Panel } from "./Panel";
+import { RECIPE_ICONS } from "./recipeIcons";
 
 /** First screen: the street, the next one to beat, and how to start. */
 export class TitlePanel extends Panel {
@@ -16,7 +17,7 @@ export class TitlePanel extends Panel {
       `<header><h1>Donut Downhill</h1></header>
        <button class="round sound" data-sound></button>
        <button class="street" data-streets>
-         <b></b><span class="medal-slot"></span><small></small>
+         <b></b><span class="medal-slot"></span><small></small><span class="mix" role="img"></span>
        </button>
        <ul class="goals" aria-label="Missions"></ul>
        <div class="power" aria-hidden="true"><i></i><b></b></div>
@@ -30,29 +31,30 @@ export class TitlePanel extends Panel {
        </div>`,
     );
     this.find("header").prepend(new IcingEdge(74, 58, 12).element);
-    this.onTap("[data-streets]", actions.openStreets);
+    this.onTap("[data-streets]", actions.openOverview);
     this.onTap("[data-map]", actions.openStreets);
     this.onTap("[data-kitchen]", actions.openKitchen);
     this.onTap("[data-looks]", actions.openLooks);
     this.onTap("[data-sound]", () => this.showSound(actions.toggleSound()));
   }
 
-  refresh({ profile, plan, daily, isDaily }: GameView): void {
-    const best = profile.scores.best(plan.id);
-    const rivals = new Rivals(plan);
-    const next = rivals.after(best);
-    this.write(".street b", isDaily ? "Daily Street" : plan.name);
-    this.find(".medal-slot").innerHTML = medalRow(rivals.beatenBy(best));
-    const goal = next ? `${next.name}: ${thousands(next.score)}` : "You beat everyone here";
-    this.write(".street small", best ? `You: ${thousands(best)}\n${goal}` : isDaily ? "New street, same donut for everyone" : `Beat ${goal}`);
+  refresh({ profile, daily, outing }: GameView): void {
+    this.write(".street b", outing.title);
+    this.write(".street small", outing.notes);
+    const medals = medalRow(outing.rivals?.beatenBy(profile.scores.best(outing.id)) ?? 0);
+    const crumbs = profile.runs > 0 && outing.plan.crumbs ? crumbRow(profile.crumbs.on(outing.id)) : "";
+    this.find(".medal-slot").innerHTML = outing.donuts === null ? medals + crumbs : donutRow(outing.donuts, RoadTrip.DONUTS);
 
-    // The very first screen stays empty, so nothing gets in the way of the donut.
-    const missions = profile.runs > 0 ? profile.missions.open : [];
+    // The very first screen stays empty, so nothing gets in the way of the donut. On a road trip the recipes stand here.
+    this.showMix(outing.recipes);
+    const missions = profile.runs > 0 && outing.donuts === null ? profile.missions.open : [];
     this.find(".goals").innerHTML = missions
       .map(({ mission, share }) => `<li style="--share:${share.toFixed(3)}"><i></i><span>${mission.text}</span></li>`)
       .join("");
     this.find("[data-kitchen] .badge").hidden = !profile.canBuySomething;
-    this.find("[data-map] .badge").hidden = profile.runs < 3 || profile.scores.best(DailyStreet.ID) > 0 || !profile.isDailyBonusOpen(daily.day);
+    const waitsDaily = profile.runs >= 3 && profile.scores.best(DailyStreet.ID) === 0 && profile.isDailyBonusOpen(daily.day);
+    const waitsTrip = profile.atlas.isOpen(TripRoute.ID) && !profile.trip && profile.scores.best(TripRoute.ID) === 0;
+    this.find("[data-map] .badge").hidden = !waitsDaily && !waitsTrip;
     this.showSound(profile.muted);
   }
 
@@ -61,6 +63,15 @@ export class TitlePanel extends Panel {
     this.root.classList.toggle("aiming", pull > 0.04);
     this.find(".power").style.setProperty("--pull", pull.toFixed(3));
     this.write(".power b", pull >= 0.99 ? "Full power" : `${Math.round(pull * 100)}%`);
+  }
+
+  /** The recipes in the dough of a road trip. */
+  private showMix(recipes: GameView["outing"]["recipes"]): void {
+    const mix = this.find(".mix");
+    mix.hidden = recipes.length === 0;
+    mix.classList.toggle("many", recipes.length > 7);
+    mix.setAttribute("aria-label", `Recipes: ${recipes.map(({ recipe }) => recipe.title).join(", ")}`);
+    mix.innerHTML = recipes.map(({ recipe, count }) => `<span>${RECIPE_ICONS[recipe.icon]}${count > 1 ? `<i>${count}</i>` : ""}</span>`).join("");
   }
 
   private showSound(muted: boolean): void {

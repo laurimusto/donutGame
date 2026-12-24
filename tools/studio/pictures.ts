@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 import { STREETS } from "../../src/level/streets";
 import { DailyStreet } from "../../src/level/streets/DailyStreet";
+import { collage } from "./collage";
 import { Darkroom } from "./Darkroom";
 import { Script } from "./Script";
 
@@ -28,6 +29,8 @@ for (const { id, theme } of STREETS) {
   await sharp(await room.page.screenshot()).extract({ left: 40, top: 366, width: 640, height: 640 }).resize(224).webp({ quality: 80 }).toFile(`public/streets/${theme}.webp`);
   await room.close();
 }
+// A road trip has no street of its own, so its picture shows some of the places.
+await collage(["candy", "desert", "night"].map((theme) => `public/streets/${theme}.webp`), "public/streets/trip.webp");
 
 const room = await Darkroom.open(360);
 for (const [shape, address] of await room.page.evaluate(() => window.desk.photos())) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MISSIONS } from "../../src/game/missions/catalogue";
 import type { RunFacts } from "../../src/game/missions/Mission";
+import { EndlessMissions } from "../../src/game/missions/EndlessMissions";
 import { MissionBoard } from "../../src/game/missions/MissionBoard";
 import { Rivals } from "../../src/game/Rivals";
 import { ScoreBook } from "../../src/game/ScoreBook";
@@ -73,11 +74,11 @@ describe("Rivals", () => {
 
 describe("missions", () => {
   const facts: RunFacts = {
-    street: "bakery-hill", distance: 0, score: 0, topSpeed: 0, combo: 1, reachedCup: false,
+    street: "bakery-hill", cups: 0, crumbs: 0, distance: 0, score: 0, topSpeed: 0, combo: 1, reachedCup: false,
     coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0,
   };
   const everything: RunFacts = {
-    ...facts, distance: 1e4, score: 1e6, topSpeed: 1e3, combo: 5, reachedCup: true,
+    ...facts, cups: 20, crumbs: 30, distance: 1e4, score: 1e6, topSpeed: 1e3, combo: 5, reachedCup: true,
     coins: 1e4, smashes: 1e4, pads: 1e3, powerUps: 1e3, close: 1e3, over: 1e3, crushed: 1e3, hops: 1e3, saves: 1e3, longestFlight: 60,
   };
 
@@ -97,5 +98,40 @@ describe("missions", () => {
 
   it("does nothing for a run without anything special", () => {
     expect(new MissionBoard(MISSIONS).review(facts)).toEqual([]);
+  });
+
+  it("never run out: after the list come new ones, always three different ones", () => {
+    const board = new MissionBoard(MISSIONS, { done: MISSIONS.map(({ id }) => id), progress: {} }, new EndlessMissions());
+    const streets = ["bakery-hill", "daily", "road-trip"];
+    for (let round = 0; round < 300; round++) {
+      const texts = board.open.map(({ mission }) => mission.text.replace(/[\d\s,.]+/g, " "));
+      expect(new Set(texts).size, texts.join(" / ")).toBe(3);
+      board.review({ ...everything, street: streets[round % 3]! });
+    }
+    expect(board.doneCount).toBeGreaterThan(MISSIONS.length + 100);
+    const again = new MissionBoard(MISSIONS, board.toJSON(), new EndlessMissions());
+    expect(again.open).toEqual(board.open);
+  });
+
+  it("always leave one for somebody who only wants to roll", () => {
+    const board = new MissionBoard(MISSIONS, undefined, new EndlessMissions());
+    const onlyRolling: RunFacts = { ...everything, street: "bakery-hill", cups: 0, crumbs: 0 };
+    for (let run = 0; run < 200; run++) {
+      board.review(onlyRolling);
+      expect(board.open.filter(({ mission }) => !mission.isDetour).length).toBeGreaterThan(0);
+    }
+    expect(board.doneCount).toBeGreaterThan(MISSIONS.length);
+  });
+
+  it("ask for more every time, but never for something nobody can do", () => {
+    const endless = new EndlessMissions();
+    for (let i = 0; i < 14; i++) {
+      const rounds = Array.from({ length: 30 }, (_, round) => endless.at(i + round * 14));
+      const goals = rounds.map(({ goal }) => goal);
+      expect(goals).toEqual([...goals].sort((a, b) => a - b));
+      expect(goals.at(-1)).toBe(goals.at(-2));
+      expect(rounds.at(-1)!.reward).toBeLessThanOrEqual(600);
+      expect(rounds[0]!.text).not.toMatch(/NaN|undefined/);
+    }
   });
 });

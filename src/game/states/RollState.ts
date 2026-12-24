@@ -1,11 +1,11 @@
 import { MathUtils } from "three";
+import type { Crumb } from "../../level/CrumbField";
 import type { Contact } from "../../physics/Contact";
 import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
-import { Rivals, type Rival } from "../Rivals";
+import type { Target } from "../outings/Outing";
 import type { Run, RunListener } from "../Run";
-import { ResultState } from "./ResultState";
 
 const FULL_STEER = 58; // px
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
@@ -17,21 +17,23 @@ export class RollState extends GameState implements RunListener {
   private time = 0;
   private endWait = 0;
   private toldAboutIcing = false;
-  private readonly rivals: Rivals;
-  private rival: Rival | null;
+  private toldAboutCrumbs = false;
+  /** Scores that are still to pass, the next one first. */
+  private readonly targets: Target[];
 
   constructor(
     game: Game,
     readonly run: Run,
   ) {
     super(game);
-    this.rivals = new Rivals(game.plan);
-    this.rival = this.rivals.after(0);
+    this.targets = [...game.outing.targets];
   }
 
   override enter(): void {
     this.run.listener = this;
     this.game.scene.mode = "chase";
+    this.game.ui.hud.place = this.game.outing.donuts === null ? "" : `${this.game.outing.title}, `;
+    this.game.ui.hud.follow(this.game.outing.racers);
     this.game.ui.hud.open();
     if (this.game.profile.runs < 3) this.game.ui.hud.say("Slide your finger left or right to steer", 3.2);
   }
@@ -97,11 +99,12 @@ export class RollState extends GameState implements RunListener {
     game.sound.fizz(run.fizz.isBurning || run.turbo.isBurning);
     game.sound.icing(run.isOnIcing);
     game.ui.hud.update(run, dt);
-    this.watchRivals();
+    this.watchTargets();
     this.teachIcing(footing.surface);
+    this.teachCrumbs();
 
     if (run.reachedCup || run.phase === "over") this.endWait += dt;
-    if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(new ResultState(game, run));
+    if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(game.outing.next(game, run));
   }
 
   onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
@@ -129,6 +132,15 @@ export class RollState extends GameState implements RunListener {
     if (powerUp.kind === "bounce") this.game.sound.boing();
     this.game.haptics.tap("heavy");
     this.game.ui.hud.float(powerUp.title);
+  }
+
+  onCrumb(crumb: Crumb): void {
+    this.effects.onCrumb(crumb);
+    this.game.sound.fanfare();
+    this.game.haptics.tap("heavy");
+    const { crumbs } = this.run.level;
+    const found = crumbs.items.filter(({ taken }) => taken).length;
+    this.game.ui.hud.say(`Golden crumb! ${found} of ${crumbs.items.length}`, 2.4);
   }
 
   onCrush(...[obstacle, points]: Parameters<RunListener["onCrush"]>): void {
@@ -169,13 +181,30 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.say(`Dunked! +${points}`, 3);
   }
 
-  /** Tells the player when a pastry on the highscore list falls behind. */
-  private watchRivals(): void {
-    // At the coffee the result sheet tells it.
-    if (!this.rival || this.run.reachedCup || this.run.score < this.rival.score) return;
-    this.game.ui.hud.say(`You passed ${this.rival.name}!`, 1.8);
+  /** Counts down to the next score on the list, and tells the player when it falls behind. */
+  private watchTargets(): void {
+    const { hud } = this.game.ui;
+    const next = this.targets[0];
+    // At the coffee the result sheet tells the rest.
+    const isShown = next !== undefined && !this.run.reachedCup;
+    hud.goal = isShown ? { name: next.name, points: next.score - this.run.score } : null;
+    if (!isShown || this.run.score < next.score) return;
+    this.targets.shift();
+    hud.say(next.cheer, 1.8);
     this.game.sound.buy();
-    this.rival = this.rivals.after(this.run.score);
+  }
+
+  /** Until the first one is found, the game tells where to look. */
+  private teachCrumbs(): void {
+    const { run, game } = this;
+    if (this.toldAboutCrumbs || game.profile.crumbs.total > 0 || run.crumbs.length > 0) return;
+    const { x, z } = run.donut.position;
+    const near = run.level.crumbs.items.find(({ position, taken }) => !taken && z - position.z > 0 && z - position.z < 62);
+    if (!near) return;
+    this.toldAboutCrumbs = true;
+    const side = near.position.x - x;
+    const where = run.level.plan.crumbs![near.index]!.height > 2 ? "up in the air" : Math.abs(side) < 1.5 ? "straight ahead" : side < 0 ? "on the left" : "on the right";
+    game.ui.hud.say(`A golden crumb, ${where}!`, 2);
   }
 
   private teachIcing(surface: Surface): void {

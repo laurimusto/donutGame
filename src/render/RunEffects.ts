@@ -1,6 +1,7 @@
 import { Color, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import type { Run, RunListener } from "../game/Run";
 import type { Coin } from "../level/CoinField";
+import type { Crumb } from "../level/CrumbField";
 import type { Obstacle } from "../level/Obstacle";
 import type { Bubble } from "../level/PowerUpField";
 import type { Prop } from "../level/Prop";
@@ -101,6 +102,12 @@ export class RunEffects implements RunListener {
     this.camera.kick(8);
   }
 
+  onCrumb({ position }: Crumb): void {
+    this.crumbs.burst(popIn("#ffcf3a"), position, this.behind(0.8), 2.2);
+    this.squash.hit(0.7);
+    this.camera.kick(6);
+  }
+
   onCrush(obstacle: Obstacle): void {
     this.street.crush(obstacle);
     this.crumbs.burst(BURSTS.wreck, obstacle.collider.centre, this.behind(0.3));
@@ -156,15 +163,14 @@ export class RunEffects implements RunListener {
 
   /** Bubbles around the donut show which power-ups still work. */
   private shine(donut: Vector3): void {
-    const { powers, donut: body } = this.run;
+    const { powers, reachedCup, size } = this.run;
     const beat = 0.8 + 0.2 * Math.sin(this.time * 9);
     this.shield.position.copy(donut);
-    this.shield.scale.setScalar(body.size);
-    const { reachedCup } = this.run;
+    this.shield.scale.setScalar(size);
     this.shield.strength = powers.has("shield") && !reachedCup ? 0.95 : 0;
     const other = reachedCup ? null : powers.running.find(({ powerUp: { kind } }) => kind === "magnet" || kind === "double");
     this.glow.position.copy(donut);
-    this.glow.scale.setScalar(body.size);
+    this.glow.scale.setScalar(size);
     // Blinks when the time is almost over.
     this.glow.strength = other ? beat * (other.left < 0.25 && Math.sin(this.time * 26) < 0 ? 0.1 : 0.45) : 0;
     if (other) this.glow.tint = POWER_UP_TINTS[other.powerUp.kind];

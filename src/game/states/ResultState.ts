@@ -4,7 +4,6 @@ import type { Game } from "../Game";
 import { GameState } from "../GameState";
 import type { RunReport } from "../PlayerProfile";
 import type { Run } from "../Run";
-import { AimState } from "./AimState";
 
 /** The run is over. Pay the coins and show what happened. */
 export class ResultState extends GameState {
@@ -40,7 +39,7 @@ export class ResultState extends GameState {
   }
 
   override onKey(key: string): void {
-    if (key === "Enter") this.game.go(new AimState(this.game));
+    if (key === "Enter") this.game.again();
   }
 
   /** The upgrade that would have helped, bought right here. */
@@ -50,8 +49,8 @@ export class ResultState extends GameState {
 
   private show(): void {
     const { game, run, report } = this;
-    // Upgrades do not count in the Daily Street, so there is nothing to advise.
-    const advice = game.isDaily ? null : new Coach(game.profile.loadout).advise(run);
+    // Where everybody rolls the same donut, an upgrade would not help.
+    const advice = game.outing.isOwnDonut ? new Coach(game.profile.loadout).advise(run) : null;
     game.ui.result.show(run, report, advice, game);
   }
 }

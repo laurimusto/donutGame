@@ -1,5 +1,5 @@
 import type { Advice } from "../game/Coach";
-import type { RunReport } from "../game/PlayerProfile";
+import type { RunReport, TripNews } from "../game/PlayerProfile";
 import type { Run } from "../game/Run";
 import type { DonutMod } from "../mods/DonutMod";
 import type { EnergyLoss } from "../physics/EnergyLedger";
@@ -19,7 +19,6 @@ const LOSSES: readonly { kind: EnergyLoss; label: string }[] = [
 export class ResultPanel extends Sheet {
   private mod: DonutMod | null = null;
   private challenge = "";
-  private opened: string | null = null;
 
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
@@ -30,7 +29,7 @@ export class ResultPanel extends Sheet {
          <h2></h2><span class="stamp" hidden></span>
          <button class="round share" data-share aria-label="Challenge a friend">${ICONS.share}</button>
        </header>
-       <div class="body">
+       <div class="body scroll">
          <p class="facts"></p>
          <div class="chase"><p><i></i><span></span></p><div class="bar"><i></i></div></div>
          <div class="losses" role="img"><i class="rolling"></i><i class="wind"></i><i class="sliding"></i><i class="crashes"></i></div>
@@ -38,49 +37,65 @@ export class ResultPanel extends Sheet {
          <button class="fix" data-fix><span class="icon"></span><span><b></b><small></small></span><span class="price">${COIN}<b></b></span></button>
          <ul class="done"></ul>
          <p class="pay"><span>${COIN}<b></b></span><small></small></p>
-         <div class="buttons">
-           <button class="btn" data-again>Roll again</button>
-           <button class="btn plain" data-kitchen>Upgrades<i class="badge" hidden></i></button>
-         </div>
-       </div>`,
+       </div>
+       <footer>
+         <button class="btn" data-again>Roll again</button>
+         <button class="btn plain" data-kitchen>Upgrades<i class="badge" hidden></i></button>
+         <button class="btn plain" data-map>Streets</button>
+       </footer>`,
     );
-    this.onTap("[data-again]", actions.roll);
+    this.onTap("[data-again]", actions.again);
     this.onTap("[data-kitchen]", actions.openKitchen);
+    this.onTap("[data-map]", actions.openStreets);
     this.onTap("[data-fix]", () => this.mod && actions.upgrade(this.mod));
     this.find(".done").addEventListener("click", ({ target }) => {
-      if (this.opened && (target as Element).closest(".opened")) actions.travel(this.opened);
+      const street = (target as Element).closest<HTMLElement>(".opened")?.dataset.street;
+      if (street) actions.travel(street);
     });
     this.onTap("[data-share]", () => {
       void actions.share(this.challenge).then((outcome) => outcome && this.answer(outcome === "sent" ? "Sent" : "Copied, now paste it"));
     });
   }
 
-  show(run: Run, report: RunReport, advice: Advice | null, { profile, plan, isDaily, daily }: GameView): void {
-    this.write("h2", thousands(report.score));
-    this.showStamp(report);
+  show(run: Run, report: RunReport, advice: Advice | null, { profile, outing }: GameView): void {
+    const { trip } = report;
+    const isTripOver = trip?.outcome === "over";
+    const score = isTripOver ? trip.total : report.score;
+    this.write("h2", thousands(score));
+    if (trip) this.showDonuts(trip);
+    else this.showStamp(report);
+    // On a road trip everybody rolls the same donut, so there is nothing to upgrade.
+    this.root.classList.toggle("on-trip", trip !== null);
+    this.find("[data-kitchen]").hidden = trip !== null;
+    this.find("[data-map]").hidden = trip === null;
+    this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : "Roll again");
     const facts = [`${Math.floor(run.distance)} m`, `${run.sheet.bestMultiplier}x combo`, `${Math.round(run.topSpeed * 3.6)} km/h`];
     if (run.reachedCup) facts.push(`${run.seconds.toFixed(1)} s to the coffee`);
-    this.write(".facts", facts.join(", "));
-    this.showChase(report);
+    this.write(".facts", isTripOver ? `The box is empty. ${trip.cups} ${trip.cups === 1 ? "cup" : "cups"} on this trip` : facts.join(", "));
+    if (trip) this.showTrip(trip, run);
+    else this.showChase(report);
     this.showLosses(run);
     this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
 
+    const { pay } = report;
     const done = report.missions.map(({ text, reward }) => `<li><i></i><span>${text}</span><b>+${reward}</b></li>`);
-    if (report.opened) done.push(`<li><button class="opened"><i></i><span>${report.opened.name} is open</span><b>Go there</b></button></li>`);
-    this.opened = report.opened?.id ?? null;
+    if (report.crumbs.fresh) done.push(`<li><i class="crumb on"></i><span>${report.crumbs.found} of 3 golden crumbs found here</span><b>+${pay.crumbs}</b></li>`);
+    for (const { name } of report.looks) done.push(`<li><i class="crumb on"></i><span>New look: ${name}</span><b>Yours</b></li>`);
+    for (const { id, name } of report.opened) {
+      done.push(`<li><button class="opened" data-street="${id}"><i></i><span>${name} is open</span><b>Go there</b></button></li>`);
+    }
     this.find(".done").innerHTML = done.join("");
 
-    const { pay } = report;
     const parts = [`${pay.distance} for distance`, `${pay.picked} picked up`];
     if (pay.cup) parts.push(`${pay.cup} for the coffee`);
     if (pay.missions) parts.push(`${pay.missions} for missions`);
+    if (pay.crumbs) parts.push(`${pay.crumbs} for golden crumbs`);
     if (pay.daily) parts.push(`${pay.daily} daily bonus`);
     this.write(".pay b", `+${thousands(pay.total)}`);
     this.write(".pay small", parts.join(", ") + (pay.isDoubled ? ". Doubled" : ""));
     this.find("[data-kitchen] .badge").hidden = !profile.canBuySomething;
 
-    const where = isDaily ? `the Daily Street of ${daily.day}` : plan.name;
-    this.challenge = `I scored ${thousands(report.score)} on ${where} in Donut Downhill. Can you beat that?`;
+    this.challenge = `I scored ${thousands(score)} on ${outing.place} in Donut Downhill. Can you beat that?`;
   }
 
   /** Says in the header what became of the challenge. */
@@ -98,6 +113,25 @@ export class ResultPanel extends Sheet {
     stamp.className = `stamp ${isNewMedal ? MEDALS[report.medals - 1] : ""}`;
     const name = MEDALS[report.medals - 1] ?? "";
     stamp.textContent = isNewMedal ? `${name[0]!.toUpperCase()}${name.slice(1)} medal` : "New best";
+  }
+
+  /** On a road trip the stamp counts donuts. */
+  private showDonuts({ outcome, donuts, total, best }: TripNews): void {
+    const stamp = this.find(".stamp");
+    const isBest = outcome === "over" && total > best;
+    stamp.hidden = false;
+    stamp.className = `stamp ${isBest ? "gold" : ""}`;
+    stamp.textContent = outcome === "again" ? `${donuts} ${donuts === 1 ? "donut" : "donuts"} left` : isBest ? "Best trip" : "Trip over";
+  }
+
+  /** How far it was to the cup, or to the best trip. */
+  private showTrip({ outcome, total, best, stop }: TripNews, run: Run): void {
+    const missing = Math.ceil(run.level.plan.length - run.distance);
+    const isOver = outcome === "over";
+    const toBest = total > best ? "Your best trip so far" : `${thousands(best - total)} points short of your best trip`;
+    this.write(".chase span", isOver ? toBest : `Stop ${stop}: ${missing} m short of the cup`);
+    this.find(".chase p i").className = "gold";
+    this.find(".chase").style.setProperty("--share", (isOver ? Math.min(1, total / Math.max(1, best)) : run.progress).toFixed(3));
   }
 
   /** How close the player came to the next pastry on the list. */

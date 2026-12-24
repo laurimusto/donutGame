@@ -4,6 +4,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
+  IcosahedronGeometry,
   Matrix4,
   Mesh,
   MeshPhysicalMaterial,
@@ -85,6 +86,15 @@ const SHAPES: Record<Exclude<ToppingShape, "none">, (i: number) => Part[]> = {
   minidonut: (i) => [
     [new TorusGeometry(0.042, 0.023, 12, 22).rotateX(Math.PI / 2), colour("#d9964a"), move(0, 0.02, 0)],
     [new TorusGeometry(0.042, 0.0235, 10, 22).rotateX(Math.PI / 2).scale(1, 0.7, 1), colour(["#f58db4", "#5b2f1f", "#fff1d2", "#9fe5c5"][i % 4]!), move(0, 0.028, 0)],
+  ],
+  cone: () => [
+    [new BoxGeometry(0.07, 0.012, 0.07), colour("#e8590c"), move(0, 0.006, 0)],
+    [new CylinderGeometry(0.0085, 0.027, 0.1, 14), colour("#ff6a13"), move(0, 0.06, 0)],
+    [new CylinderGeometry(0.0155, 0.0212, 0.03, 14), colour("#ffffff"), move(0, 0.058, 0)],
+  ],
+  nugget: (i) => [
+    [new IcosahedronGeometry(0.034, 0).scale(1.15, 0.85, 0.95), colour(["#ffc53a", "#ffd76a", "#f7b11e"][i % 3]!), move(0, 0.022, 0)],
+    [new IcosahedronGeometry(0.018, 0), colour("#ffdf85"), move(0.034, 0.012, 0.018)],
   ],
   crown: (i) => [
     [new BoxGeometry(0.105, 0.035, 0.014), colour("#ffc53a"), move(0, 0.016, 0)],

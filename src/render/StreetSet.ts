@@ -7,6 +7,7 @@ import { BestMarker } from "./BestMarker";
 import { CaramelView } from "./CaramelView";
 import { CoinView } from "./CoinView";
 import { ContactShadow } from "./ContactShadow";
+import { CrumbView } from "./CrumbView";
 import { CupView } from "./CupView";
 import { IcingView } from "./IcingView";
 import { LevelView } from "./LevelView";
@@ -34,6 +35,7 @@ export class StreetSet {
   private readonly icing: IcingView;
   private readonly obstacles: ObstacleView;
   private readonly powerUps: PowerUpView;
+  private readonly crumbs: CrumbView;
   private readonly weather: Weather | null;
 
   constructor(
@@ -48,6 +50,7 @@ export class StreetSet {
     this.icing = new IcingView(level, materials);
     this.obstacles = new ObstacleView(level, theme, materials);
     this.powerUps = new PowerUpView(level);
+    this.crumbs = new CrumbView(level.crumbs.items);
     this.track = new RoadTrack(level.ground);
     this.cup = new CupView(level, theme, materials);
     const { LENGTH, HALF_WIDTH } = SugarPad;
@@ -56,7 +59,7 @@ export class StreetSet {
     this.shadow = new ContactShadow(level.ground);
     this.weather = theme.weather ? new Weather(theme.weather) : null;
     this.group.add(this.view.group, this.props.group, this.coins.mesh, this.cup.group, this.pads.mesh, this.best.group, this.shadow.mesh);
-    this.group.add(this.icing.group, this.obstacles.group, this.powerUps.group, this.track.mesh);
+    this.group.add(this.icing.group, this.obstacles.group, this.powerUps.group, this.crumbs.group, this.track.mesh);
     if (this.weather) this.group.add(this.weather.points);
   }
 
@@ -65,6 +68,7 @@ export class StreetSet {
     this.coins.reset();
     this.obstacles.reset();
     this.powerUps.reset();
+    this.crumbs.reset();
     this.track.reset();
   }
 
@@ -90,6 +94,7 @@ export class StreetSet {
     this.icing.update(dt, isOnIcing);
     this.obstacles.update(dt, viewer);
     this.powerUps.update(dt, viewer);
+    this.crumbs.update(dt, viewer, donut);
     this.weather?.update(dt, viewer, pixels);
   }
 

@@ -1,11 +1,14 @@
 import { Group, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import type { Racer } from "../game/ghosts/Racer";
 import type { Run } from "../game/Run";
 import type { Level } from "../level/Level";
 import type { Outfit } from "../looks/Cosmetic";
-import type { ModLoadout } from "../mods/ModLoadout";
+import type { DonutSpec } from "../mods/DonutSpec";
+import type { ModLevels } from "../mods/ModLoadout";
 import type { Outline } from "../physics/Outline";
 import { CameraRig, type CameraMode } from "./CameraRig";
 import { DonutModel } from "./DonutModel";
+import { GhostPack } from "./ghosts/GhostPack";
 import { KitchenMaterials } from "./KitchenMaterials";
 import { RunEffects } from "./RunEffects";
 import { SlingshotView } from "./SlingshotView";
@@ -17,6 +20,16 @@ import { THEMES } from "./themes";
 import { TrailView } from "./TrailView";
 import { WishLine } from "./WishLine";
 
+/** What a run looks like, apart from the physics. */
+export interface Costume {
+  mods: ModLevels;
+  outfit: Outfit;
+  /** Where the best run so far ended, m. 0 = show nothing. */
+  furthest: number;
+  /** Who rolls next to the player. */
+  racers: readonly Racer[];
+}
+
 /** Shows a run. It reads the physics and never changes it. */
 export class GameScene {
   readonly stage: Stage;
@@ -26,6 +39,7 @@ export class GameScene {
 
   private readonly donut: DonutModel;
   private readonly slingshot: SlingshotView;
+  private readonly ghosts: GhostPack;
   private readonly trail = new TrailView();
   private readonly wishLine = new WishLine();
   private readonly ray = new Raycaster();
@@ -52,10 +66,11 @@ export class GameScene {
     const materials = new KitchenMaterials(textures);
     this.donut = new DonutModel(materials);
     this.slingshot = new SlingshotView(materials);
+    this.ghosts = new GhostPack(materials);
     this.effects = new RunEffects(this.camera, this.squash);
     this.soft.add(this.donut.group);
     this.wishLine.mesh.visible = false;
-    this.stage.scene.add(this.soft, this.slingshot.group, this.effects.group, this.wishLine.mesh);
+    this.stage.scene.add(this.soft, this.slingshot.group, this.ghosts.group, this.effects.group, this.wishLine.mesh);
   }
 
   static async create(canvas: HTMLCanvasElement, textures: TextureLibrary, level: Level, onProgress: (done: number) => void): Promise<GameScene> {
@@ -70,7 +85,7 @@ export class GameScene {
     const theme = THEMES[level.plan.theme];
     await this.textures.need(theme.textures);
     this.street?.dispose();
-    this.stage.light(theme.light, this.textures);
+    this.stage.light(theme.light, this.textures, level.plan.sight);
     this.street = new StreetSet(level, theme, this.textures);
     this.effects.street = this.street;
     this.stage.scene.add(this.street.group);
@@ -80,19 +95,20 @@ export class GameScene {
   }
 
   /** Starts showing a new run. */
-  show(run: Run, loadout: ModLoadout, outfit: Outfit, furthest: number): void {
+  show(run: Run, { mods, outfit, furthest, racers }: Costume): void {
     this.run = run;
     this.pull = 0;
     this.effects.follow(run);
-    this.dress(loadout, outfit);
-    this.slingshot.setUp(run.level, run.slingshot, loadout.toJSON());
+    this.dress(run.spec, mods, outfit);
+    this.slingshot.setUp(run.level, run.slingshot, mods);
     this.street.reset();
     this.squash.reset();
     this.street.best.showAt(furthest);
+    this.ghosts.lineUp(racers, run.level);
   }
 
-  dress(loadout: ModLoadout, outfit: Outfit): void {
-    this.donut.dress(loadout.build(), loadout.toJSON(), outfit);
+  dress(spec: DonutSpec, mods: ModLevels, outfit: Outfit): void {
+    this.donut.dress(spec, mods, outfit);
     const mesh = this.trail.wear(outfit.trail);
     if (mesh && !mesh.parent) this.stage.scene.add(mesh);
   }
@@ -123,7 +139,8 @@ export class GameScene {
   set mode(mode: CameraMode) {
     this.camera.mode = mode;
     this.wishLine.mesh.visible = mode === "bench";
-    this.slingshot.group.visible = mode !== "kitchen" && mode !== "bench"; // it would hide the donut
+    const isOnStreet = mode !== "kitchen" && mode !== "bench";
+    this.slingshot.group.visible = this.ghosts.group.visible = isOnStreet; // they would hide the donut
   }
 
   /** Tells the camera how much of the screen a sheet hides, 0..1. */
@@ -143,13 +160,14 @@ export class GameScene {
     this.wishLine.mesh.position.copy(this.position);
     this.donut.group.quaternion.copy(this.orientation);
 
-    const { shape, size } = run.donut;
+    const { shape, size: grown } = run.donut;
+    const { size } = run;
     this.axis.set(1, 0, 0).applyQuaternion(this.orientation);
     const upright = Math.sqrt(Math.max(0, 1 - this.axis.y ** 2));
     const toFloor = shape.tubeRadius + shape.ringRadius * upright;
     const isRolling = run.phase === "rolling" && !run.reachedCup;
     street.shadow.update(this.position, toFloor, upright, size);
-    this.squash.update(dt, this.soft, toFloor, size);
+    this.squash.update(dt, this.soft, toFloor, grown);
     this.markRoad(dt, isRolling);
 
     this.slingshot.update(run.slingshot, run.donut, run.band.isHooked, dt);
@@ -158,6 +176,7 @@ export class GameScene {
     if (this.camera.mode === "kitchen") this.trail.showOff(dt, this.position, viewer);
     else this.trail.update(dt, this.position, this.velocity, this.groundAt(this.position), isRolling, viewer);
 
+    this.ghosts.update(run.poseSeconds, this.position, viewer);
     this.camera.update(dt, { position: this.position, velocity: this.velocity, pull: this.pull, size, rush: effects.rush });
     street.update(dt, viewer, this.position, stage.pixels, isRolling && run.isOnIcing);
     stage.followWithSun(this.position);

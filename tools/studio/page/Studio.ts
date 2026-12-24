@@ -1,6 +1,7 @@
 import "@fontsource/bagel-fat-one/latin.css";
 import { SoundKit } from "../../../src/audio/SoundKit";
 import { Game } from "../../../src/game/Game";
+import { RivalTapes } from "../../../src/game/ghosts/RivalTapes";
 import { PlayerProfile } from "../../../src/game/PlayerProfile";
 import type { Run } from "../../../src/game/Run";
 import { AimState } from "../../../src/game/states/AimState";
@@ -77,12 +78,16 @@ export class Studio {
   static async open(booking: Booking): Promise<Studio> {
     await document.fonts.load('64px "Bagel Fat One"');
     const { street, mods, outfit, day } = booking;
-    const save = { version: 2, runs: 20, mods, street, wardrobe: { bought: Object.values(outfit), worn: outfit }, dailyBonus: day };
+    // One crumb is already found, or the game would explain them in the middle of the film.
+    const crumbs = { [STREETS[0]!.id]: [0] };
+    const save = { version: 2, runs: 20, mods, street, crumbs, wardrobe: { bought: Object.values(outfit), worn: outfit }, dailyBonus: day };
     const profile = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify(save)));
     const daily = new DailyStreet(booking.day);
     const level = new Level(STREETS.find(({ id }) => id === booking.street) ?? daily.plan);
     const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
     const scene = await GameScene.create(canvas, new TextureLibrary("textures/"), level, () => {});
+    const rivalTapes = new RivalTapes("ghosts/");
+    await rivalTapes.load(level.plan.id);
     const curtain = document.createElement("div");
     curtain.innerHTML = `<svg><circle class="icing" /></svg><span></span>`;
 
@@ -90,6 +95,7 @@ export class Studio {
     const game = new Game({
       level, daily, scene, profile,
       store: { load: async () => null, save: async () => {} },
+      rivalTapes,
       till: new Till(new ClosedShop(), PRODUCTS, SMALL_BAG, profile, async () => {}),
       curtain: new Curtain(curtain),
       sound: new SoundKit(false, { open: () => studio!.tape.open(), now: () => studio!.tape.now() }),
@@ -205,7 +211,7 @@ export class Studio {
   private showCard(dt: number, seconds: number): boolean {
     if (this.cardTime === 0) {
       this.game.sound.fanfare();
-      this.card.open(this.lastScore, this.game.isDaily ? "today's Daily Street" : this.game.plan.name);
+      this.card.open(this.lastScore, this.game.outing.isOwnDonut ? this.game.plan.name : "today's Daily Street");
     }
     this.cardTime += dt;
     this.game.scene.stage.isDrawing = false;

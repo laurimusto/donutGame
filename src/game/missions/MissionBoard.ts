@@ -1,3 +1,4 @@
+import type { EndlessMissions } from "./EndlessMissions";
 import type { Mission, RunFacts } from "./Mission";
 
 export interface MissionSave {
@@ -12,6 +13,8 @@ export interface MissionStatus {
 }
 
 const OPEN = 3;
+/** So whoever only wants to roll always has one mission for that. */
+const MOST_DETOURS = 2;
 
 /** Keeps three missions open. A finished one makes room for the next. */
 export class MissionBoard {
@@ -21,6 +24,8 @@ export class MissionBoard {
   constructor(
     private readonly catalogue: readonly Mission[],
     saved: MissionSave = { done: [], progress: {} },
+    /** What comes after the last one of the catalogue. */
+    private readonly endless: EndlessMissions | null = null,
   ) {
     this.done = new Set(saved.done);
     this.progress = new Map(Object.entries(saved.progress));
@@ -55,7 +60,18 @@ export class MissionBoard {
   }
 
   private get openMissions(): Mission[] {
-    return this.catalogue.filter(({ id }) => !this.done.has(id)).slice(0, OPEN);
+    const open: Mission[] = [];
+    const add = (mission: Mission) => {
+      const hasRoom = !mission.isDetour || open.filter(({ isDetour }) => isDetour).length < MOST_DETOURS;
+      if (open.length < OPEN && hasRoom && !this.done.has(mission.id)) open.push(mission);
+    };
+    this.catalogue.forEach(add);
+    for (let i = 0; this.endless && open.length < OPEN; i++) {
+      const mission = this.endless.at(i);
+      // Whoever does not like one kind of mission does not get a second one of that kind.
+      if (open.every(({ family }) => family !== mission.family)) add(mission);
+    }
+    return open;
   }
 
   private progressOf({ id }: Mission): number {

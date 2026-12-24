@@ -1,5 +1,7 @@
 import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
+import { TripRoute } from "./trip/TripRoute";
+import { RoadTrip, type TripOutcome } from "./trip/RoadTrip";
 import { STREETS } from "../level/streets";
 import type { AnyCosmetic } from "../looks/Cosmetic";
 import { Wardrobe } from "../looks/Wardrobe";
@@ -7,15 +9,19 @@ import type { DonutMod } from "../mods/DonutMod";
 import { ModLoadout } from "../mods/ModLoadout";
 import { ShapeBench } from "../mods/ShapeBench";
 import type { SaveData } from "../save/SaveStore";
+import type { Trophy } from "../looks/Cosmetic";
 import { DoubleCoins } from "../shop/catalogue";
 import { Goods } from "../shop/Goods";
+import { CrumbJar } from "./CrumbJar";
+import { TapeShelf } from "./ghosts/TapeShelf";
 import { MISSIONS } from "./missions/catalogue";
+import { EndlessMissions } from "./missions/EndlessMissions";
 import type { Mission, RunFacts } from "./missions/Mission";
 import { MissionBoard } from "./missions/MissionBoard";
 import { Rivals, type Rival } from "./Rivals";
 import type { Run } from "./Run";
 import { ScoreBook } from "./ScoreBook";
-import { StreetAtlas } from "./StreetAtlas";
+import { StreetAtlas, type Place } from "./StreetAtlas";
 
 /** Coins of one run, by reason. */
 export interface Pay {
@@ -23,6 +29,7 @@ export interface Pay {
   picked: number;
   cup: number;
   missions: number;
+  crumbs: number;
   daily: number;
   isDoubled: boolean;
   total: number;
@@ -40,18 +47,40 @@ export interface RunReport {
   /** The next one to beat. */
   next: Rival | null;
   missions: Mission[];
-  /** A street that this run opened. */
-  opened: LevelPlan | null;
+  /** Golden crumbs from this run, and how many are found here now. */
+  crumbs: { fresh: number; found: number };
+  /** Looks that this run earned. */
+  looks: AnyCosmetic[];
+  /** Streets that this run opened. */
+  opened: Place[];
+  /** What became of the road trip, when this was one. */
+  trip: TripNews | null;
   pay: Pay;
+}
+
+export interface TripNews {
+  outcome: TripOutcome;
+  /** Where the run was. */
+  stop: number;
+  /** Cups reached on this trip. */
+  cups: number;
+  donuts: number;
+  /** Points of the whole trip. */
+  total: number;
+  /** Points of the best trip so far, without this one. */
+  best: number;
 }
 
 export type FinishedRun = Pick<
   Run,
   "distance" | "distanceCoins" | "pickedCoins" | "reachedCup" | "score" | "topSpeed" | "tally"
-> & { sheet: { bestMultiplier: number } };
+> & { sheet: { bestMultiplier: number }; crumbs: readonly { index: number }[] };
 
 const CUP_BONUS = 250;
+/** Coins for a cup on a road trip. The streets are shorter there, but every cup pays more than the one before. */
+const tripBonus = (stop: number): number => 50 + 25 * stop;
 const DAILY_BONUS = 60;
+const CRUMB_BONUS = 50;
 /** Pocket money: enough to buy the first mod after almost any first run. */
 const STARTING_COINS = 15;
 
@@ -59,6 +88,9 @@ const STARTING_COINS = 15;
 export class PlayerProfile {
   readonly loadout: ModLoadout;
   readonly scores: ScoreBook;
+  /** The best run on every street, to see it again. */
+  readonly tapes: TapeShelf;
+  readonly crumbs: CrumbJar;
   readonly atlas: StreetAtlas;
   readonly missions: MissionBoard;
   readonly goods: Goods;
@@ -66,6 +98,8 @@ export class PlayerProfile {
   muted: boolean;
   /** Street the player rolled on last. */
   street: string;
+  /** The road trip that is still going on. */
+  trip: RoadTrip | null;
 
   private purse: number;
   private runCount: number;
@@ -74,14 +108,17 @@ export class PlayerProfile {
   constructor(catalogue: readonly DonutMod[], saved: SaveData | null = null) {
     this.loadout = new ModLoadout(catalogue, saved?.mods, ShapeBench.read(saved?.shape));
     this.scores = new ScoreBook(saved?.records);
+    this.tapes = new TapeShelf(saved?.tapes);
+    this.crumbs = new CrumbJar(saved?.crumbs);
     this.atlas = new StreetAtlas(STREETS, this.scores);
-    this.missions = new MissionBoard(MISSIONS, saved?.missions);
+    this.missions = new MissionBoard(MISSIONS, saved?.missions, new EndlessMissions());
     this.goods = new Goods(saved?.goods);
-    this.wardrobe = new Wardrobe(() => this.atlas.medals, saved?.wardrobe);
+    this.wardrobe = new Wardrobe((trophy) => this.countOf(trophy), saved?.wardrobe);
     this.purse = saved?.coins ?? STARTING_COINS;
     this.runCount = saved?.runs ?? 0;
     this.muted = saved?.muted ?? false;
     this.street = saved?.street ?? STREETS[0]!.id;
+    this.trip = saved?.trip ? new RoadTrip(saved.trip) : null;
     this.dailyBonus = saved?.dailyBonus ?? "";
   }
 
@@ -101,6 +138,22 @@ export class PlayerProfile {
     this.purse += coins;
   }
 
+  /** The Daily Street starts empty every day. */
+  startDay(day: string): void {
+    this.scores.keepOnly(DailyStreet.ID, day);
+    this.tapes.keepOnly(DailyStreet.ID, day);
+  }
+
+  /** What the player has won so far. Some looks need it. */
+  countOf(trophy: Trophy): number {
+    const counts: Record<Trophy, number> = {
+      medals: this.atlas.medals,
+      crumbs: this.crumbs.total,
+      cups: this.scores.furthest(TripRoute.ID), // the list of road trips keeps cups instead of metres
+    };
+    return counts[trophy];
+  }
+
   /** True while today's bonus for the Daily Street is still waiting. */
   isDailyBonusOpen(day: string): boolean {
     return this.dailyBonus !== day;
@@ -109,15 +162,17 @@ export class PlayerProfile {
   /** Books a finished run: score, medals, missions and coins. */
   finishRun(run: FinishedRun, plan: LevelPlan, day: string): RunReport {
     const rivals = new Rivals(plan);
-    const wasOpen = new Set(this.atlas.streets.filter(({ id }) => this.atlas.isOpen(id)));
+    const wasOpen = new Set(this.atlas.open.map(({ id }) => id));
+    const looksBefore = new Set(this.wardrobe.trophies);
     const previousBest = this.scores.best(plan.id);
     const distance = Math.floor(run.distance);
     const place = this.scores.add(plan.id, { score: run.score, distance, day });
     const best = Math.max(previousBest, run.score);
-    const missions = this.missions.review(PlayerProfile.factsOf(run, plan.id));
+    const fresh = run.crumbs.filter(({ index }) => this.crumbs.add(plan.id, index)).length;
+    const missions = this.missions.review(this.factsOf(run, plan.id));
     this.runCount++;
 
-    const pay = this.payFor(run, missions, plan.id === DailyStreet.ID ? day : null);
+    const pay = this.payFor(run, { missions, cup: CUP_BONUS, crumbs: fresh * CRUMB_BONUS, daily: plan.id === DailyStreet.ID ? day : null });
     this.earn(pay.total);
     return {
       score: run.score,
@@ -127,9 +182,53 @@ export class PlayerProfile {
       medals: rivals.beatenBy(best),
       next: rivals.after(best),
       missions,
-      opened: this.atlas.streets.find((street) => this.atlas.isOpen(street.id) && !wasOpen.has(street)) ?? null,
+      crumbs: { fresh, found: this.crumbs.on(plan.id).size },
+      looks: this.wardrobe.trophies.filter((look) => !looksBefore.has(look)),
+      opened: this.atlas.open.filter(({ id }) => !wasOpen.has(id)),
+      trip: null,
       pay,
     };
+  }
+
+  /** Leaves for a new road trip. One that is still going on ends here, and its points count. */
+  startTrip(seed: number, day: string): RoadTrip {
+    if (this.trip && this.trip.score > 0) this.writeDown(this.trip, day);
+    this.trip = RoadTrip.start(seed);
+    return this.trip;
+  }
+
+  /** Books a run of the road trip. */
+  finishStop(run: FinishedRun, trip: RoadTrip, day: string): RunReport {
+    const stop = trip.stop.number;
+    const outcome = trip.book(run);
+    const best = this.scores.best(TripRoute.ID);
+    const looksBefore = new Set(this.wardrobe.trophies);
+    const missions = this.missions.review(this.factsOf(run, TripRoute.ID, trip.cups));
+    this.runCount++;
+    const place = outcome === "over" ? this.writeDown(trip, day) : null;
+    if (outcome === "over") this.trip = null;
+
+    const pay = this.payFor(run, { missions, cup: tripBonus(stop), crumbs: 0, daily: null });
+    this.earn(pay.total);
+    return {
+      score: run.score,
+      place,
+      isBest: outcome === "over" && trip.score > best,
+      medalsBefore: 0,
+      medals: 0,
+      next: null,
+      missions,
+      crumbs: { fresh: 0, found: 0 },
+      looks: this.wardrobe.trophies.filter((look) => !looksBefore.has(look)),
+      opened: [],
+      trip: { outcome, stop, cups: trip.cups, donuts: trip.donuts, total: trip.score, best },
+      pay,
+    };
+  }
+
+  /** The list of road trips keeps cups instead of metres. */
+  private writeDown(trip: RoadTrip, day: string): number | null {
+    return this.scores.add(TripRoute.ID, { score: trip.score, distance: trip.cups, day });
   }
 
   canBuy(mod: DonutMod): boolean {
@@ -166,7 +265,10 @@ export class PlayerProfile {
       shape: this.loadout.wish.isRound ? [] : this.loadout.wish.points.map((radius) => Math.round(radius * 1000) / 1000),
       muted: this.muted,
       street: this.street,
+      trip: this.trip?.toJSON() ?? null,
       records: this.scores.toJSON(),
+      tapes: this.tapes.toJSON(),
+      crumbs: this.crumbs.toJSON(),
       missions: this.missions.toJSON(),
       wardrobe: this.wardrobe.toJSON(),
       goods: this.goods.toJSON(),
@@ -174,26 +276,30 @@ export class PlayerProfile {
     };
   }
 
-  /** @param dailyOf the day, when this was the Daily Street */
-  private payFor(run: FinishedRun, missions: readonly Mission[], dailyOf: string | null): Pay {
+  /** @param bonus what this run is worth besides the way. `daily` is the day, when this was the Daily Street */
+  private payFor(run: FinishedRun, bonus: { missions: readonly Mission[]; cup: number; crumbs: number; daily: string | null }): Pay {
     const times = this.hasDoubleCoins ? 2 : 1;
-    const isFirstDaily = dailyOf !== null && this.isDailyBonusOpen(dailyOf);
-    if (isFirstDaily) this.dailyBonus = dailyOf;
+    const isFirstDaily = bonus.daily !== null && this.isDailyBonusOpen(bonus.daily);
+    if (isFirstDaily) this.dailyBonus = bonus.daily!;
     const pay = {
       distance: run.distanceCoins * times,
       picked: run.pickedCoins * times,
-      cup: run.reachedCup ? CUP_BONUS * times : 0,
-      missions: missions.reduce((sum, { reward }) => sum + reward, 0),
+      cup: run.reachedCup ? bonus.cup * times : 0,
+      missions: bonus.missions.reduce((sum, { reward }) => sum + reward, 0),
+      crumbs: bonus.crumbs,
       daily: isFirstDaily ? DAILY_BONUS : 0,
     };
-    const total = pay.distance + pay.picked + pay.cup + pay.missions + pay.daily;
+    const total = pay.distance + pay.picked + pay.cup + pay.missions + pay.crumbs + pay.daily;
     return { ...pay, isDoubled: this.hasDoubleCoins, total };
   }
 
-  private static factsOf(run: FinishedRun, street: string): RunFacts {
+  /** @param cups reached on this road trip */
+  private factsOf(run: FinishedRun, street: string, cups = 0): RunFacts {
     return {
       ...run.tally,
       street,
+      cups,
+      crumbs: this.crumbs.total,
       distance: run.distance,
       score: run.score,
       topSpeed: run.topSpeed * 3.6,

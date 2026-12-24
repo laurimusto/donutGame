@@ -12,7 +12,7 @@ const DAY = "2026-12-24";
 const [bakery, winter] = [STREETS[0]!, STREETS[1]!];
 const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
 const result: FinishedRun = {
-  distance: 140.7, distanceCoins: 20, pickedCoins: 5, reachedCup: false, score: 320, topSpeed: 20, tally, sheet: { bestMultiplier: 1 },
+  distance: 140.7, distanceCoins: 20, pickedCoins: 5, reachedCup: false, score: 320, topSpeed: 20, tally, sheet: { bestMultiplier: 1 }, crumbs: [],
 };
 const newProfile = () => new PlayerProfile(MOD_CATALOGUE);
 
@@ -33,9 +33,9 @@ describe("PlayerProfile", () => {
     expect(profile.atlas.isOpen(winter.id)).toBe(false);
     const report = profile.finishRun({ ...result, score: bakery.medals[0] }, bakery, DAY);
     expect(report).toMatchObject({ medalsBefore: 0, medals: 1 });
-    expect(report.opened?.id).toBe(winter.id);
+    expect(report.opened.map(({ id }) => id)).toEqual([winter.id, "road-trip"]);
     expect(profile.atlas.isOpen(winter.id)).toBe(true);
-    expect(profile.finishRun({ ...result, score: bakery.medals[0] }, bakery, DAY).opened).toBeNull();
+    expect(profile.finishRun({ ...result, score: bakery.medals[0] }, bakery, DAY).opened).toEqual([]);
   });
 
   it("pays the bonus of the Daily Street once a day", () => {
@@ -68,6 +68,24 @@ describe("PlayerProfile", () => {
     expect(profile.canBuySomething).toBe(false);
     profile.finishRun({ ...result, distance: 45, distanceCoins: 6, pickedCoins: 0 }, bakery, DAY);
     expect(profile.canBuySomething).toBe(true);
+  });
+
+  it("pays for a golden crumb once, and says when it earned a look", () => {
+    const profile = newProfile();
+    const find = (...crumbs: number[]) => profile.finishRun({ ...result, crumbs: crumbs.map((index) => ({ index })) }, bakery, DAY);
+    expect(find(0, 2)).toMatchObject({ crumbs: { fresh: 2, found: 2 }, looks: [], pay: { crumbs: 100 } });
+    expect(find(2)).toMatchObject({ crumbs: { fresh: 0, found: 2 }, pay: { crumbs: 0 } });
+    expect(find(1).looks.map(({ id }) => id)).toEqual(["golddust"]);
+    expect(profile.crumbs.total).toBe(3);
+    expect(profile.wardrobe.nextPrize("crumbs")).toMatchObject({ count: 9, look: { id: "nuggets" } });
+    const again = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify(profile.toSave())));
+    expect([...again.crumbs.on(bakery.id)]).toEqual([0, 1, 2]);
+    expect(again.crumbs.on(winter.id).size).toBe(0);
+  });
+
+  it("reads broken lists of crumbs", () => {
+    const saved = SaveReader.read('{"version":2,"crumbs":{"bakery-hill":[1,"x",2.5,1],"moon-cake":"all"}}');
+    expect(new PlayerProfile(MOD_CATALOGUE, saved).crumbs.total).toBe(1);
   });
 
   it("sells looks for coins and gives others for medals", () => {

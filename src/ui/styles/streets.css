@@ -1,9 +1,9 @@
-.streets .total { font: 400 17px/1 var(--display); }
+.streets .total { font: 400 14.5px/1.2 var(--display); text-align: right; white-space: pre-line; }
 .streets li { display: flex; align-items: center; gap: 6px; padding: 10px 0; }
 .streets .go { flex: 1; min-width: 0; display: grid; grid-template-columns: 84px 1fr; gap: 13px; align-items: center; }
 .streets .go > span { min-width: 0; }
 .streets p { margin-top: 2px; font-size: 14px; line-height: 1.27; color: var(--cocoa-soft); }
-.streets .medal-slot { display: block; height: 20px; margin-top: 5px; }
+.streets .medal-slot { display: flex; align-items: center; height: 20px; margin-top: 5px; }
 .streets .view { width: 84px; height: 84px; border-radius: 18px; background: var(--crease) center / cover; box-shadow: 0 3px 0 var(--crease); }
 .streets .here .view { box-shadow: 0 0 0 3px var(--sugar), 0 0 0 6px var(--icing); }
 .streets .locked .view { filter: grayscale(.85) opacity(.55); }

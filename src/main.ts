@@ -2,7 +2,9 @@ import { Capacitor } from "@capacitor/core";
 import "@fontsource/bagel-fat-one/latin.css";
 import { SoundKit } from "./audio/SoundKit";
 import { Game } from "./game/Game";
+import { RivalTapes } from "./game/ghosts/RivalTapes";
 import { PlayerProfile } from "./game/PlayerProfile";
+import { TripRoute } from "./game/trip/TripRoute";
 import { DragInput } from "./input/DragInput";
 import { Keyboard } from "./input/Keyboard";
 import { Level } from "./level/Level";
@@ -31,8 +33,16 @@ async function boot(): Promise<void> {
     const [saved] = await Promise.all([store.load(), document.fonts.load('64px "Bagel Fat One"').catch(() => [])]);
     const profile = new PlayerProfile(MOD_CATALOGUE, saved);
     const daily = DailyStreet.today();
-    const level = new Level(profile.street === DailyStreet.ID ? daily.plan : (profile.atlas.find(profile.street) ?? STREETS[0]!));
-    const scene = await GameScene.create(canvas, new TextureLibrary("textures/"), level, (done) => (curtain.progress = done));
+    const planOf = (street: string) => {
+      if (street === DailyStreet.ID) return daily.plan;
+      return (street === TripRoute.ID ? profile.trip?.stop.plan : profile.atlas.find(street)) ?? STREETS[0]!;
+    };
+    const level = new Level(planOf(profile.street));
+    const rivalTapes = new RivalTapes("ghosts/");
+    const [scene] = await Promise.all([
+      GameScene.create(canvas, new TextureLibrary("textures/"), level, (done) => (curtain.progress = done)),
+      rivalTapes.load(level.plan.id),
+    ]);
     const till = new Till(await createShop(PRODUCTS), PRODUCTS, SMALL_BAG, profile, () => store.save(profile.toSave()));
     const game = new Game({
       level,
@@ -40,6 +50,7 @@ async function boot(): Promise<void> {
       scene,
       profile,
       store,
+      rivalTapes,
       till,
       curtain,
       sound: new SoundKit(profile.muted),

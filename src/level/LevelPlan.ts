@@ -1,5 +1,6 @@
 import type { Surface } from "../physics/Surface";
 import type { CoinRow } from "./CoinField";
+import type { CrumbPlan } from "./CrumbField";
 import type { HillPoint } from "./HeightProfile";
 import type { LanePlan } from "./IcingLane";
 import type { ObstaclePlan } from "./Obstacle";
@@ -36,6 +37,8 @@ export interface LevelPlan {
   gravity?: number;
   /** Thickness of the air. 1 = Earth, 0 = no wind at all. */
   air?: number;
+  /** How far you can see in the fog, m. Leave it out for a clear day. */
+  sight?: number;
   /** What the road is made of, unless `paving` says something else. */
   road: Surface;
   hills: readonly HillPoint[];
@@ -47,4 +50,6 @@ export interface LevelPlan {
   props: readonly PropPlan[];
   obstacles: readonly ObstaclePlan[];
   coins: readonly CoinRow[];
+  /** Golden crumbs to find. Only the streets of the list have them. */
+  crumbs?: readonly CrumbPlan[];
 }

@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 import type { Collider } from "../physics/Collider";
 import type { ColliderSource } from "../physics/PhysicsWorld";
 import { CoinField } from "./CoinField";
+import { CrumbField } from "./CrumbField";
 import { FinishCup } from "./FinishCup";
 import { FinishFunnel } from "./FinishFunnel";
 import { HeightProfile } from "./HeightProfile";
@@ -29,9 +30,11 @@ export class Level implements ColliderSource {
   readonly props: readonly Prop[];
   readonly coins: CoinField;
   readonly powerUps: PowerUpField;
+  readonly crumbs: CrumbField;
   readonly cup: FinishCup;
   readonly funnel: FinishFunnel;
 
+  private readonly drivers: readonly Obstacle[];
   private readonly blocks = new Map<number, Collider[]>();
 
   constructor(readonly plan: LevelPlan) {
@@ -40,14 +43,16 @@ export class Level implements ColliderSource {
     this.ramps = plan.ramps.map((ramp) => new Ramp(ramp));
     this.pads = plan.pads.map((pad) => new SugarPad(pad));
     this.obstacles = plan.obstacles
-      .map((obstacle) => new Obstacle(obstacle, this.placeAt(obstacle.x, obstacle.at)))
+      .map((obstacle) => new Obstacle(obstacle, (x, s) => this.placeAt(x, s)))
       .sort((a, b) => a.plan.at - b.plan.at);
+    this.drivers = this.obstacles.filter(({ canDrive }) => canDrive);
     this.cup = new FinishCup(plan.length, this.hills.heightAt(plan.length));
     this.funnel = new FinishFunnel(plan.length, (x, s) => this.placeAt(x, s));
     this.ground = new StreetGround(this.hills, plan.road, plan.paving, this.lanes, this.ramps, plan.length, this.cup.floorHeight);
     this.props = plan.props.map(({ kind, at, x }) => new Prop(kind, this.placeAt(x, at)));
     this.coins = new CoinField(plan.coins, (x, s) => this.placeAt(x, s).y);
     this.powerUps = new PowerUpField(plan.powerUps, (x, s) => this.placeAt(x, s).y);
+    this.crumbs = new CrumbField(plan.crumbs ?? [], (x, s) => this.placeAt(x, s).y);
     this.fillBlocks();
   }
 
@@ -61,24 +66,31 @@ export class Level implements ColliderSource {
     return this.blocks.get(Math.floor(-z / BLOCK)) ?? [];
   }
 
+  /** Moves the traffic. */
+  drive(dt: number, donutAt: number): void {
+    for (const car of this.drivers) car.update(dt, donutAt);
+  }
+
   reset(): void {
     for (const prop of this.props) prop.reset();
-    for (const { collider } of this.obstacles) collider.enabled = true;
+    for (const obstacle of this.obstacles) obstacle.reset();
     this.coins.reset();
     this.powerUps.reset();
+    this.crumbs.reset();
   }
 
   private fillBlocks(): void {
-    for (const { collider } of this.obstacles) this.addCollider(collider);
+    for (const { collider, range } of this.obstacles) this.addCollider(collider, range);
     for (const row of this.funnel.colliders) this.addCollider(row);
     for (const prop of this.props) this.addCollider(prop.collider);
     this.addCollider(this.cup.collider);
   }
 
-  private addCollider(collider: Collider): void {
+  /** @param range the part of the street where it can be, for something that drives */
+  private addCollider(collider: Collider, range = { from: -collider.centre.z, to: -collider.centre.z }): void {
     const margin = collider.reach + 1;
-    const first = Math.floor((-collider.centre.z - margin) / BLOCK);
-    const last = Math.floor((-collider.centre.z + margin) / BLOCK);
+    const first = Math.floor((range.from - margin) / BLOCK);
+    const last = Math.floor((range.to + margin) / BLOCK);
     for (let block = first; block <= last; block++) {
       const list = this.blocks.get(block);
       if (list) list.push(collider);

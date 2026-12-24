@@ -35,7 +35,7 @@ const after = (run: Run, seconds: number) => {
 };
 const take = (run: Run, kind: PowerUpKind) => run.powers.take(POWER_UPS[kind]);
 const listen = (run: Run) => {
-  const listener = { onCoin: vi.fn(), onSmash: vi.fn(), onPad: vi.fn(), onPowerUp: vi.fn(), onCrush: vi.fn(), onStunt: vi.fn(), onImpact: vi.fn(), onSave: vi.fn(), onSplash: vi.fn() } satisfies RunListener;
+  const listener = { onCoin: vi.fn(), onSmash: vi.fn(), onPad: vi.fn(), onPowerUp: vi.fn(), onCrumb: vi.fn(), onCrush: vi.fn(), onStunt: vi.fn(), onImpact: vi.fn(), onSave: vi.fn(), onSplash: vi.fn() } satisfies RunListener;
   run.listener = listener;
   return listener;
 };

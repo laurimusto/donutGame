@@ -5,7 +5,7 @@
 .stamp.bronze, .stamp.silver, .stamp.gold { background: var(--ring); color: var(--cocoa); }
 @keyframes stamp { from { transform: scale(2.2); opacity: 0; } }
 .result .share { background: rgb(58 26 34 / .22); }
-.result .body { padding: 48px 22px calc(var(--bottom) + 10px); overflow-y: auto; }
+.result .body { margin-top: 0; padding: 48px 22px 14px; overflow-y: auto; }
 .result .facts { font-size: 15px; font-weight: 650; }
 
 .chase { margin-top: 9px; }
@@ -42,5 +42,11 @@
 .pay span { font: 400 27px/1 var(--display); white-space: nowrap; }
 .pay b { font-weight: 400; }
 .pay small { font-size: 13.5px; line-height: 1.25; color: var(--cocoa-soft); }
-.buttons { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-top: 16px; padding-bottom: 9px; }
-.buttons .btn { padding-inline: 10px; }
+.result footer .btn { padding-inline: 10px; }
+
+@media (max-width: 350px) {
+  .legend b { display: none; }
+}
+@media (max-height: 620px) {
+  .on-trip .losses, .on-trip .legend { display: none; }
+}

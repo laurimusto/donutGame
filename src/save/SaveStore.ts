@@ -1,4 +1,6 @@
+import type { TapeSave } from "../game/ghosts/TapeShelf";
 import type { MissionSave } from "../game/missions/MissionBoard";
+import type { TripSave } from "../game/trip/RoadTrip";
 import type { StreetRecords } from "../game/ScoreBook";
 import type { WardrobeSave } from "../looks/Wardrobe";
 import type { ModLevels } from "../mods/ModLoadout";
@@ -14,7 +16,13 @@ export interface SaveData {
   muted: boolean;
   /** Street the player rolled on last. */
   street: string;
+  /** The road trip that is still going on. */
+  trip: TripSave | null;
   records: StreetRecords;
+  /** The best run on every street. */
+  tapes: Record<string, TapeSave>;
+  /** Golden crumbs that were found, by street. */
+  crumbs: Record<string, number[]>;
   missions: MissionSave;
   wardrobe: WardrobeSave;
   goods: GoodsSave;

@@ -1,6 +1,6 @@
 {
   "name": "donut-downhill",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Slingshot a giant donut down a hilly street. TypeScript + Three.js, packaged for iOS with Capacitor.",
@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "balance": "tsx tools/balance.ts",
+    "ghosts": "tsx tools/ghosts.ts",
     "textures": "tsx tools/bakeTextures.ts",
     "ios:sync": "npm run build && cap sync ios",
     "clip": "tsx tools/studio/clip.ts",

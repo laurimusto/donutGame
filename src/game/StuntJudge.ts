@@ -70,8 +70,8 @@ export class StuntJudge {
     const done: (Stunt | null)[] = [this.landing()];
     for (const passing of this.nearby()) {
       passing.measure(this.donut);
-      const { plan, halfDepth } = passing.obstacle;
-      if (-this.donut.position.z - plan.at < halfDepth + WATCH_UNTIL) continue;
+      const { at, halfDepth } = passing.obstacle;
+      if (-this.donut.position.z - at < halfDepth + WATCH_UNTIL) continue;
       done.push(passing.judge(this.donut.speed));
       this.passings.splice(this.passings.indexOf(passing), 1);
     }
@@ -80,13 +80,7 @@ export class StuntJudge {
 
   private nearby(): Passing[] {
     const s = -this.donut.position.z;
-    const near: Passing[] = [];
-    for (let i = 0; i < this.passings.length; i++) {
-      const { plan, halfDepth } = this.passings[i]!.obstacle;
-      if (plan.at - s > 6) break; // sorted: everything after this is further away
-      if (plan.at - s < halfDepth + WATCH_FROM) near.push(this.passings[i]!);
-    }
-    return near;
+    return this.passings.filter(({ obstacle: { at, halfDepth } }) => at - s < halfDepth + WATCH_FROM);
   }
 
   private landing(): Stunt | null {
