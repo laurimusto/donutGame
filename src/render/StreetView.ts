@@ -4,12 +4,12 @@ import type { Level } from "../level/Level";
 import type { Ramp } from "../level/Ramp";
 import { StreetSection } from "../level/StreetSection";
 import { Surface } from "../physics/Surface";
+import { seededRandom } from "../seededRandom";
 import type { Materials } from "./Materials";
-import { seededRandom } from "./seededRandom";
 import type { StaticBatch } from "./StaticBatch";
+import type { LandPoint, Theme } from "./themes/Theme";
 
 const PLAIN = new Color("#ffffff");
-const GRANITE = new Color("#c9c4bb");
 const CRUST = new Color("#b5742c");
 const CRUMB = new Color("#efc27a");
 const STEP = 1; // m between rows of vertices
@@ -29,60 +29,78 @@ export class StreetView {
 
   constructor(
     private readonly level: Level,
+    private readonly theme: Theme,
     private readonly materials: Materials,
     private readonly batch: StaticBatch,
   ) {
     for (let i = 0; i < 1200; i++) this.tone.push(0.9 + 0.13 * Math.sin(i * 0.21) * Math.sin(i * 0.057 + 2) + this.random() * 0.06);
-    this.layPaving();
-    this.paintRoad();
+    this.layRoad();
+    for (const side of [-1, 1] as const) this.layEdges(side);
+    if (theme.ground.hasMarkings) this.paintRoad();
     for (const lane of level.lanes) this.group.add(this.pourIcing(lane));
     for (const ramp of level.ramps) this.bakeWaffle(ramp);
   }
 
-  private layPaving(): void {
+  private layRoad(): void {
     const { plan } = this.level;
-    const { ROAD, CURB_WIDTH, CURB_HEIGHT } = StreetSection;
-    const road: Column[] = [
-      { x: -ROAD, lift: 0, shade: 0.62 },
-      { x: -ROAD + 0.35, lift: 0, shade: 0.88 },
-      { x: -2.1, lift: 0, shade: 1.02 },
+    const columns = this.roadColumns();
+    let from = STREET_START;
+    const lay = (to: number, surface: Surface) => {
+      if (to <= from) return;
+      const { material, tile } = this.materials.road(surface);
+      this.strip(from, to, columns, material, tile, PLAIN);
+      from = to;
+    };
+    for (const { from: start, to, surface } of plan.paving) {
+      lay(start, plan.road);
+      lay(to, surface);
+    }
+    lay(plan.length, plan.road);
+  }
+
+  /** Darker at the curbs, and where wheels have been. */
+  private roadColumns(): Column[] {
+    const { ROAD } = StreetSection;
+    const track = 1 - this.theme.ground.tracks;
+    const half: Column[] = [
       { x: 0, lift: 0, shade: 0.95 },
-      { x: 2.1, lift: 0, shade: 1.02 },
+      { x: 1, lift: 0, shade: 0.99 },
+      { x: 1.35, lift: 0, shade: track },
+      { x: 2.15, lift: 0, shade: track * 1.02 },
+      { x: 2.5, lift: 0, shade: 1.02 },
       { x: ROAD - 0.35, lift: 0, shade: 0.88 },
       { x: ROAD, lift: 0, shade: 0.62 },
     ];
-    let from = STREET_START;
-    for (const { from: start, to, surface } of [...plan.paving, { from: plan.length, to: plan.length, surface: Surface.Asphalt }]) {
-      if (start > from) this.strip(from, start, road, this.materials.asphalt, 4, PLAIN);
-      if (to > start) this.strip(start, to, road, surface === Surface.Cobbles ? this.materials.cobbles : this.materials.asphalt, 2.4, PLAIN);
-      from = to;
-    }
+    return [...half.slice(1).map((c) => ({ ...c, x: -c.x })).reverse(), ...half];
+  }
 
-    for (const side of [-1, 1]) {
-      const place = (columns: Column[]) => (side > 0 ? columns : columns.map((c) => ({ ...c, x: -c.x })).reverse());
-      const edge = ROAD + CURB_WIDTH;
-      const curb = place([
-        { x: ROAD - 0.02, lift: -0.02, shade: 0.55 },
-        { x: ROAD + 0.05, lift: CURB_HEIGHT * 0.8, shade: 0.9 },
-        { x: ROAD + 0.1, lift: CURB_HEIGHT, shade: 1.08 },
-        { x: edge, lift: CURB_HEIGHT, shade: 1 },
-      ]);
-      const walk = place([
-        { x: edge, lift: CURB_HEIGHT, shade: 0.86 },
-        { x: edge + 0.3, lift: CURB_HEIGHT, shade: 1 },
-        { x: 8.3, lift: CURB_HEIGHT, shade: 0.96 },
-        { x: 9.4, lift: CURB_HEIGHT, shade: 0.62 },
-      ]);
-      const garden = place([
-        { x: 9.4, lift: CURB_HEIGHT - 0.03, shade: 0.8 },
-        { x: 14, lift: 0.5, shade: 1 },
-        { x: 30, lift: 1.5, shade: 1 },
-        { x: 75, lift: 4, shade: 0.95 },
-      ]);
-      this.strip(STREET_START, plan.length, curb, this.materials.pavement, 1.3, GRANITE);
-      this.strip(STREET_START, plan.length, walk, this.materials.pavement, 2, PLAIN);
-      this.strip(STREET_START - 40, plan.length + 60, garden, this.materials.grass, 3, PLAIN, 4);
-    }
+  /** Curb, pavement and the land behind it. */
+  private layEdges(side: -1 | 1): void {
+    const { plan } = this.level;
+    const { ROAD, CURB_WIDTH, CURB_HEIGHT } = StreetSection;
+    const { ground } = this.theme;
+    const place = (columns: readonly LandPoint[]): Column[] =>
+      side > 0 ? [...columns] : columns.map((c) => ({ ...c, x: -c.x })).reverse();
+    const edge = ROAD + CURB_WIDTH;
+    const curb = place([
+      { x: ROAD - 0.02, lift: -0.02, shade: 0.55 },
+      { x: ROAD + 0.05, lift: CURB_HEIGHT * 0.8, shade: 0.9 },
+      { x: ROAD + 0.1, lift: CURB_HEIGHT, shade: 1.08 },
+      { x: edge, lift: CURB_HEIGHT, shade: 1 },
+    ]);
+    const walk = place([
+      { x: edge, lift: CURB_HEIGHT, shade: 0.86 },
+      { x: edge + 0.3, lift: CURB_HEIGHT, shade: 1 },
+      { x: 8.3, lift: CURB_HEIGHT, shade: 0.96 },
+      { x: 9.4, lift: CURB_HEIGHT, shade: 0.62 },
+    ]);
+    const land = ground.isLandTinted ? this.materials.tintedSurface(ground.land) : this.materials.surface(ground.land);
+    const isGreen = ground.walk === ground.land;
+    const walkway = isGreen ? land : this.materials.surface(ground.walk);
+    this.strip(STREET_START, plan.length, curb, this.materials.surface(ground.walk === "snow" ? "snow" : "pavement"), 1.3, new Color(ground.curbTint));
+    this.strip(STREET_START, plan.length, walk, walkway, isGreen ? 3 : 2, isGreen ? ground.landTint : new Color(ground.walkTint));
+    const shape = side > 0 ? ground.landRight : ground.landLeft;
+    this.strip(STREET_START - 40, plan.length + 60, place(shape), land, 3, ground.landTint, 4);
   }
 
   /** A long carpet that follows the hills. Columns run from left to right. */

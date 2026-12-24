@@ -16,7 +16,7 @@ const deg = Math.PI / 180;
 function onSlope(angle: number, feel: Partial<DonutFeel>): PhysicsWorld {
   const donut = new DonutBody(shape, MASS);
   donut.reset(new Vector3(0, shape.outerRadius / Math.cos(angle), 0));
-  const fullFeel = { grip: 0.8, rollingResistance: 0, bounciness: 0, ...feel };
+  const fullFeel: DonutFeel = { grip: 0.8, rollingResistance: 0, bounciness: 0, hold: 0, sideGrip: 1, ...feel };
   return new PhysicsWorld(donut, fullFeel, new SlopeGround(angle), [new Gravity()]);
 }
 

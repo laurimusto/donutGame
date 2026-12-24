@@ -11,17 +11,18 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
+  PointLight,
   Scene,
   SphereGeometry,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from "three";
 import { AdaptiveResolution } from "./AdaptiveResolution";
 import { SkyDome } from "./SkyDome";
 import type { TextureLibrary } from "./TextureLibrary";
+import type { LightMood } from "./themes/Theme";
 
-const SUN_DIRECTION = new Vector3(0.34, 0.76, 0.55).normalize();
-const HAZE = new Color("#c9e0ee");
 export const VIEW_DISTANCE = 470; // m
 const SHADOW_RANGE = 17; // m around the donut
 
@@ -30,26 +31,58 @@ export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(60, 1, 0.1, 1400);
   readonly renderer: WebGLRenderer;
+  /** False: time goes on, but nothing is drawn. For films and tests. */
+  isDrawing = true;
 
-  private readonly sun = new DirectionalLight("#fff0d6", 3.4);
-  private readonly sky: SkyDome;
+  private readonly sun = new DirectionalLight();
+  private readonly fill = new HemisphereLight();
+  /** Travels with the donut at night. */
+  private readonly lamp = new PointLight("#ffe2b8", 0, 15, 1.5);
+  private readonly fog = new Fog(0xffffff, 60, VIEW_DISTANCE);
+  private readonly sunDirection = new Vector3(0, 1, 0);
+  private sky: SkyDome | null = null;
+  private reflections: WebGLRenderTarget | null = null;
   private readonly resolution = new AdaptiveResolution(Math.min(window.devicePixelRatio || 1, 2));
 
-  constructor(canvas: HTMLCanvasElement, textures: TextureLibrary) {
+  constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
 
-    this.sky = new SkyDome(textures.picture("sky"));
-    this.scene.add(this.sky.mesh);
-    this.scene.fog = new Fog(HAZE, 60, VIEW_DISTANCE);
-    this.scene.environment = this.captureLight(textures);
-    this.scene.environmentIntensity = 0.95;
-    this.scene.add(new HemisphereLight("#e6eeff", "#bfa98e", 0.95));
+    this.scene.fog = this.fog;
+    this.scene.add(this.fill, this.lamp);
     this.setUpSun();
     this.resize();
+  }
+
+  /** Changes sun, sky and air to the mood of a street. */
+  light(mood: LightMood, textures: TextureLibrary): void {
+    const picture = textures.picture(mood.sky);
+    if (this.sky) this.sky.picture = picture;
+    else this.scene.add((this.sky = new SkyDome(picture)).mesh);
+
+    this.sunDirection.set(...mood.sun).normalize();
+    this.sun.color.set(mood.sunColour);
+    this.sun.intensity = mood.sunPower;
+    this.fill.color.set(mood.above);
+    this.fill.groundColor.set(mood.below);
+    this.fill.intensity = mood.fill;
+    this.lamp.intensity = mood.donutLamp;
+    this.lamp.visible = mood.donutLamp > 0;
+    this.fog.color.set(mood.haze);
+    this.fog.near = mood.hazeFrom;
+    this.renderer.toneMappingExposure = mood.exposure;
+
+    this.reflections?.dispose();
+    this.reflections = this.captureLight(mood, textures);
+    this.scene.environment = this.reflections.texture;
+    this.scene.environmentIntensity = mood.reflections;
+  }
+
+  /** Height of the picture in real pixels. */
+  get pixels(): number {
+    return this.renderer.domElement.height;
   }
 
   /** Prepares all shaders and pictures now, so the first launch does not stutter. */
@@ -71,12 +104,14 @@ export class Stage {
   /** The shadow only covers a small area, so it travels with the donut. */
   followWithSun(focus: Vector3): void {
     this.sun.target.position.copy(focus);
-    this.sun.position.copy(focus).addScaledVector(SUN_DIRECTION, 60);
+    this.sun.position.copy(focus).addScaledVector(this.sunDirection, 60);
     this.sun.target.updateMatrixWorld();
+    this.lamp.position.set(focus.x * 0.8 + 0.5, focus.y + 2.9, focus.z + 1.7);
   }
 
   render(dt: number): void {
-    this.sky.centreOn(this.camera.position);
+    if (!this.isDrawing) return;
+    this.sky?.centreOn(this.camera.position);
     this.renderer.render(this.scene, this.camera);
     if (this.resolution.measure(dt)) this.resize();
   }
@@ -97,12 +132,12 @@ export class Stage {
   }
 
   /** Bakes a small street model into the light that glossy things reflect. */
-  private captureLight(textures: TextureLibrary) {
+  private captureLight({ sky: name, skyGlow, sunColour, sunPower, mirror }: LightMood, textures: TextureLibrary): WebGLRenderTarget {
     const model = new Scene();
-    const sky = new SkyDome(textures.picture("sky"), 40, new Color(1.5, 1.28, 1.08));
+    const sky = new SkyDome(textures.picture(name), 40, new Color(...skyGlow));
     const glare = (size: number, power: number) => {
-      const ball = new Mesh(new SphereGeometry(size, 24, 16), new MeshBasicMaterial({ color: new Color("#fff2dd").multiplyScalar(power) }));
-      ball.position.copy(SUN_DIRECTION).multiplyScalar(34);
+      const ball = new Mesh(new SphereGeometry(size, 24, 16), new MeshBasicMaterial({ color: new Color(sunColour).multiplyScalar((power * sunPower) / 3.4) }));
+      ball.position.copy(this.sunDirection).multiplyScalar(34);
       return ball;
     };
     const slab = (colour: string, size: [number, number, number], at: [number, number, number]) => {
@@ -111,12 +146,17 @@ export class Stage {
       return mesh;
     };
     model.add(sky.mesh, glare(1.3, 42), glare(4, 2.2));
-    model.add(slab("#5f5c59", [80, 0.2, 80], [0, -1.6, 0]));
-    model.add(slab("#a08a72", [1, 6, 60], [9, 1.2, 0]), slab("#8d9488", [1, 6, 60], [-9, 1.2, 0]));
+    model.add(slab(mirror[0], [80, 0.2, 80], [0, -1.6, 0]));
+    model.add(slab(mirror[1], [1, 6, 60], [9, 1.2, 0]), slab(mirror[2], [1, 6, 60], [-9, 1.2, 0]));
 
     const generator = new PMREMGenerator(this.renderer);
-    const light = generator.fromScene(model, 0.015, 0.1, 100).texture;
+    const light = generator.fromScene(model, 0.015, 0.1, 100);
     generator.dispose();
+    model.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      object.geometry.dispose();
+      (object.material as MeshBasicMaterial).dispose();
+    });
     return light;
   }
 }

@@ -1,8 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { Brick, Icing, Plaster, RoofTiles, Siding, Wood } from "./textures/buildings";
 import { Dough } from "./textures/Dough";
+import { Gravel, Planks, Snow, Water } from "./textures/ground";
 import { Leaves, RoadPaint } from "./textures/Leaves";
-import { Sky } from "./textures/Sky";
+import { Sky, SKIES } from "./textures/Sky";
 import { Asphalt, Cobbles, Grass, Pavement } from "./textures/street";
 import { TextureBaker } from "./textures/TextureBaker";
 
@@ -18,10 +19,10 @@ const timed = async (name: string, work: () => Promise<void>) => {
   console.log(`${name.padEnd(10)} ${((performance.now() - start) / 1000).toFixed(1)} s`);
 };
 
-for (const Material of [Dough, Icing, Asphalt, Cobbles, Pavement, Grass, Brick, Plaster, Siding, RoofTiles, Wood]) {
+for (const Material of [Dough, Icing, Asphalt, Cobbles, Pavement, Grass, Brick, Plaster, Siding, RoofTiles, Wood, Snow, Planks, Gravel, Water]) {
   const texture = new Material();
   await timed(texture.name, () => baker.bake(texture));
 }
 await timed("leaves", () => baker.save(new Leaves()));
 await timed("paint", () => baker.save(new RoadPaint()));
-await timed("sky", () => baker.save(new Sky()));
+for (const mood of SKIES) await timed(mood.name, () => baker.save(new Sky(mood)));

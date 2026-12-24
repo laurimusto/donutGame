@@ -1,4 +1,4 @@
-import { seededRandom } from "../render/seededRandom";
+import { seededRandom } from "../seededRandom";
 
 const SVG = "http://www.w3.org/2000/svg";
 const STEP = 3; // px between points of the outline
@@ -21,18 +21,21 @@ export class IcingEdge {
     this.element = document.createElementNS(SVG, "svg");
     this.element.classList.add("icing-edge");
     this.element.setAttribute("aria-hidden", "true");
+    this.element.style.height = `${this.height}px`;
     this.body = this.element.appendChild(document.createElementNS(SVG, "path"));
     this.gloss = this.element.appendChild(document.createElementNS(SVG, "path"));
     this.gloss.classList.add("gloss");
     new ResizeObserver(([entry]) => this.draw(entry!.contentRect.width)).observe(this.element);
   }
 
+  private get height(): number {
+    return this.base + this.longest + 14;
+  }
+
   private draw(width: number): void {
     if (width < 1) return;
     const outline = this.outline(width);
-    const height = this.base + this.longest + 14;
-    this.element.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    this.element.style.height = `${height}px`;
+    this.element.setAttribute("viewBox", `0 0 ${width} ${this.height}`);
     const points = outline.map((y, i) => `${i * STEP},${y.toFixed(1)}`);
     this.body.setAttribute("d", `M0,-40 L0,${outline[0]!.toFixed(1)} L${points.join(" L")} L${width},${outline[outline.length - 1]!.toFixed(1)} L${width},-40 Z`);
     this.gloss.setAttribute("d", this.shine(outline));

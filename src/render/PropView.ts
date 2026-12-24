@@ -1,12 +1,29 @@
-import { Color, Group, InstancedMesh, LatheGeometry, Matrix4, Vector2, Vector3, type BufferGeometry, type Material } from "three";
+import {
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  LatheGeometry,
+  Matrix4,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+} from "three";
 import { PROP_BUILDS, type Prop, type PropKind } from "../level/Prop";
 import type { Materials } from "./Materials";
 import { MeshWriter } from "./MeshWriter";
 
+const DRAW_RANGE = 170; // m ahead of the donut
+const BEHIND = 9; // m
 const ONE = new Vector3(1, 1, 1);
 const size = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-/** Cups, cones, crates and milk. One draw call per kind. */
+/** Cups, crates, snowmen and the rest. One draw call per kind. */
 export class PropView {
   readonly group = new Group();
   private readonly sets: { mesh: InstancedMesh; props: Prop[] }[] = [];
@@ -16,7 +33,7 @@ export class PropView {
     for (const kind of Object.keys(PROP_BUILDS) as PropKind[]) {
       const mine = props.filter((prop) => prop.kind === kind);
       if (mine.length === 0) continue;
-      const material: Material = kind === "crate" ? materials.wood : materials.trim;
+      const material: Material = kind === "crate" ? materials.surface("wood") : materials.trim;
       const mesh = new InstancedMesh(this.shape(kind), material, mine.length);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -24,39 +41,37 @@ export class PropView {
       this.sets.push({ mesh, props: mine });
       this.group.add(mesh);
     }
-    this.place(true);
   }
 
-  /** Only things that were hit can move, so only those are updated. */
-  update(): void {
-    this.place(false);
-  }
-
-  /** Puts everything back, for the next run. */
-  reset(): void {
-    this.place(true);
-  }
-
-  private place(all: boolean): void {
+  /** Draws only what is near, so a long street costs no more than a short one. */
+  update(donutZ: number): void {
     for (const { mesh, props } of this.sets) {
-      let changed = false;
-      props.forEach((prop, i) => {
-        if (!all && !prop.isKnocked) return;
-        mesh.setMatrixAt(i, this.matrix.compose(prop.position, prop.orientation, ONE));
-        changed = true;
-      });
-      if (changed) mesh.instanceMatrix.needsUpdate = true;
+      let shown = 0;
+      for (const { position, orientation } of props) {
+        const ahead = donutZ - position.z;
+        if (ahead < -BEHIND || ahead > DRAW_RANGE) continue;
+        mesh.setMatrixAt(shown++, this.matrix.compose(position, orientation, ONE));
+      }
+      mesh.count = shown;
+      mesh.instanceMatrix.needsUpdate = true;
     }
   }
 
   private shape(kind: PropKind): BufferGeometry {
     const writer = new MeshWriter();
-    const { height } = PROP_BUILDS[kind];
-    const down = -height / 2;
-    if (kind === "cup") this.cup(writer, down);
-    else if (kind === "cone") this.cone(writer, down);
-    else if (kind === "crate") this.crate(writer);
-    else this.milk(writer, down);
+    const down = -PROP_BUILDS[kind].height / 2;
+    const draw: Record<PropKind, () => void> = {
+      cup: () => this.cup(writer, down),
+      cone: () => this.cone(writer, down),
+      crate: () => this.crate(writer),
+      milk: () => this.milk(writer, down),
+      snowman: () => this.snowman(writer, down),
+      gift: () => this.gift(writer),
+      barrel: () => this.barrel(writer, down),
+      pumpkin: () => this.pumpkin(writer, down),
+      popcorn: () => this.popcorn(writer, down),
+    };
+    draw[kind]();
     return writer.build();
   }
 
@@ -112,5 +127,79 @@ export class PropView {
     writer.quad([p(h, top, h), p(h, top, -h), p(h, ridge, 0), p(h, ridge, 0)], white);
     writer.quad([p(-h, top, -h), p(-h, top, h), p(-h, ridge, 0), p(-h, ridge, 0)], white);
     writer.box(size(0.5, 0.12, 0.04), new Matrix4().setPosition(0, down + 1.09, 0), white);
+  }
+
+  private snowman(writer: MeshWriter, down: number): void {
+    const [snow, coal, carrot, scarf] = [new Color("#f7faff"), new Color("#23262b"), new Color("#f07a1f"), new Color("#c9283a")];
+    const ball = (radius: number, y: number) => writer.add(new SphereGeometry(radius, 18, 12), new Matrix4().setPosition(0, down + y, 0), snow);
+    ball(0.35, 0.3);
+    ball(0.25, 0.74);
+    ball(0.175, 1.05);
+    writer.add(new TorusGeometry(0.165, 0.045, 8, 20).rotateX(Math.PI / 2), new Matrix4().setPosition(0, down + 0.92, 0), scarf);
+    writer.box(size(0.09, 0.26, 0.03), new Matrix4().makeRotationZ(0.2).setPosition(0.13, down + 0.8, 0.22), scarf);
+    writer.add(new ConeGeometry(0.03, 0.2, 8).rotateX(Math.PI / 2), new Matrix4().setPosition(0, down + 1.05, 0.25), carrot);
+    const pebble = new SphereGeometry(0.022, 8, 6);
+    for (const [x, y, z] of [[-0.062, 1.11, 0.155], [0.062, 1.11, 0.155], [0, 0.82, 0.237], [0, 0.7, 0.247]] as const) {
+      writer.add(pebble, new Matrix4().setPosition(x, down + y, z), coal);
+    }
+    writer.add(new CylinderGeometry(0.2, 0.2, 0.02, 20), new Matrix4().setPosition(0, down + 1.17, 0), coal);
+    writer.add(new CylinderGeometry(0.125, 0.135, 0.17, 20), new Matrix4().setPosition(0, down + 1.26, 0), coal);
+  }
+
+  private gift(writer: MeshWriter): void {
+    const [paper, ribbon] = [new Color("#1f7a55"), new Color("#ffd45a")];
+    writer.box(size(0.62, 0.52, 0.62), new Matrix4().setPosition(0, -0.07, 0), paper);
+    writer.box(size(0.66, 0.12, 0.66), new Matrix4().setPosition(0, 0.2, 0), paper);
+    writer.box(size(0.1, 0.665, 0.672), new Matrix4().setPosition(0, 0.005, 0), ribbon);
+    writer.box(size(0.672, 0.665, 0.1), new Matrix4().setPosition(0, 0.005, 0), ribbon);
+    for (const side of [-1, 1]) {
+      const loop = new TorusGeometry(0.085, 0.026, 8, 18).scale(1.3, 0.8, 1);
+      writer.add(loop, new Matrix4().makeRotationZ(side * 0.35).setPosition(side * 0.1, 0.32, 0), ribbon);
+    }
+  }
+
+  private barrel(writer: MeshWriter, down: number): void {
+    const [wood, dark, iron] = ["#a9733f", "#94622f", "#4d4f53"];
+    this.turned(writer, down, [
+      [0, 0, dark], [0.29, 0, wood], [0.318, 0.13, iron], [0.332, 0.2, wood], [0.36, 0.42, iron], [0.362, 0.48, wood],
+      [0.36, 0.56, iron], [0.357, 0.62, wood], [0.33, 0.82, iron], [0.314, 0.89, wood], [0.29, 1, dark], [0.26, 0.98, dark], [0, 0.97, dark],
+    ]);
+  }
+
+  private pumpkin(writer: MeshWriter, down: number): void {
+    const [orange, deep, stalk] = [new Color("#e8771d"), new Color("#c95a10"), new Color("#64702d")];
+    const ribs = 9;
+    for (let i = 0; i < ribs; i++) {
+      const angle = (i / ribs) * Math.PI * 2;
+      const rib = new SphereGeometry(0.2, 12, 12).scale(1, 1.34, 0.82);
+      const place = new Matrix4().makeRotationY(-angle).setPosition(Math.cos(angle) * 0.19, down + 0.27, Math.sin(angle) * 0.19);
+      writer.add(rib, place, i % 2 ? orange : deep);
+    }
+    writer.add(new CylinderGeometry(0.025, 0.05, 0.16, 7), new Matrix4().makeRotationZ(0.25).setPosition(0, down + 0.55, 0), stalk);
+  }
+
+  private popcorn(writer: MeshWriter, down: number): void {
+    const [red, white] = [new Color("#d8263c"), new Color("#fff6ea")];
+    const [low, high, top] = [0.19, 0.29, 0.6];
+    const corner = (i: number, radius: number, y: number) => {
+      const angle = Math.PI / 4 + (i * Math.PI) / 2;
+      return new Vector3(Math.cos(angle) * radius * 1.35, down + y, Math.sin(angle) * radius * 1.35);
+    };
+    const stripes = 5;
+    for (let side = 0; side < 4; side++) {
+      const [a, b, c, d] = [corner(side + 1, low, 0), corner(side, low, 0), corner(side, high, top), corner(side + 1, high, top)];
+      for (let i = 0; i < stripes; i++) {
+        const at = (p: Vector3, q: Vector3, t: number) => p.clone().lerp(q, t);
+        const [t0, t1] = [i / stripes, (i + 1) / stripes];
+        writer.quad([at(a, b, t0), at(a, b, t1), at(d, c, t1), at(d, c, t0)], i % 2 ? white : red);
+      }
+    }
+    const kernel = new IcosahedronGeometry(0.078, 0);
+    for (let i = 0; i < 26; i++) {
+      const far = Math.sqrt(i / 26) * 0.26;
+      const angle = i * 2.39996;
+      const y = down + top + 0.02 + (1 - far / 0.26) * 0.17 + (i % 3) * 0.015;
+      writer.add(kernel, new Matrix4().setPosition(Math.cos(angle) * far, y, Math.sin(angle) * far), new Color(i % 4 ? "#fff3cf" : "#ffdf8a"));
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { Color, CylinderGeometry, ExtrudeGeometry, Matrix4, Shape, Vector3, type BufferGeometry } from "three";
-import type { VehicleKind } from "../level/LevelPlan";
+import type { ObstacleKind } from "../level/Obstacle";
 import { LocalFrame } from "./LocalFrame";
 import type { Materials } from "./Materials";
 import type { StaticBatch } from "./StaticBatch";
@@ -12,6 +12,7 @@ const TAIL = new Color("#b3121b");
 const PLASTIC = new Color("#2a2c2f");
 const WHITE = new Color("#f2f0ea");
 
+type VehicleKind = Extract<ObstacleKind, "van" | "hatchback">;
 type Outline = readonly [number, number][];
 
 /** Side view of a vehicle, in metres: z forward, y up. */

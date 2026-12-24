@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from "three";
 import type { TorusShape } from "../physics/TorusShape";
-import { seededRandom } from "./seededRandom";
+import { seededRandom } from "../seededRandom";
 
 const TAU = Math.PI * 2;
 

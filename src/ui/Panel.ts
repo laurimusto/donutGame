@@ -1,3 +1,14 @@
+import type { Medal } from "../game/Rivals";
+import { IcingEdge } from "./IcingEdge";
+
+export const MEDALS: readonly Medal[] = ["bronze", "silver", "gold"];
+
+export const COIN = `<i class="coin"></i>`;
+
+/** Three little donuts, one for each medal. */
+export const medalRow = (count: number) =>
+  `<span class="medals" role="img" aria-label="${count} of 3 medals">${MEDALS.map((medal, i) => `<i class="${medal}${i < count ? " on" : ""}"></i>`).join("")}</span>`;
+
 /** A part of the screen that can be opened and closed. */
 export abstract class Panel {
   readonly root: HTMLElement;
@@ -38,5 +49,18 @@ export abstract class Panel {
   protected write(selector: string, text: string): void {
     const element = this.find(selector);
     if (element.textContent !== text) element.textContent = text;
+  }
+}
+
+/** A sheet that slides up from below, with icing on its upper edge. */
+export abstract class Sheet extends Panel {
+  protected constructor(parent: HTMLElement, name: string, icing: { depth: number; drips: number; seed: number }, html: string) {
+    super(parent, "section", `sheet ${name}`, html);
+    this.root.prepend(new IcingEdge(icing.depth, icing.drips, icing.seed).element);
+  }
+
+  override open(): void {
+    super.open();
+    this.root.querySelector(".scroll")?.scrollTo({ top: 0 });
   }
 }

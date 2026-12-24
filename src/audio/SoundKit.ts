@@ -7,11 +7,26 @@ const ROLL_SOUND = new Map<Surface, [number, number]>([
   [Surface.Pavement, [540, 0.6]],
   [Surface.Icing, [1500, 0.2]],
   [Surface.Waffle, [700, 0.8]],
+  [Surface.Snow, [330, 0.7]],
+  [Surface.Planks, [560, 0.8]],
+  [Surface.Gravel, [860, 0.62]],
 ]);
+
+/** Where the sound goes: the speaker, or a file for a promo clip. */
+export interface SoundOutput {
+  open(): BaseAudioContext;
+  /** Seconds on the clock of the context. */
+  now(context: BaseAudioContext): number;
+}
+
+const SPEAKER: SoundOutput = {
+  open: () => new AudioContext(),
+  now: (context) => context.currentTime,
+};
 
 /** All sounds are made from noise and sine waves. There are no sound files. */
 export class SoundKit {
-  private context: AudioContext | null = null;
+  private context: BaseAudioContext | null = null;
   private master!: GainNode;
   private noise!: AudioBuffer;
   private rollGain!: GainNode;
@@ -21,8 +36,15 @@ export class SoundKit {
   private coinStreak = 0;
   private lastCoin = 0;
 
-  constructor(muted: boolean) {
+  constructor(
+    muted: boolean,
+    private readonly output: SoundOutput = SPEAKER,
+  ) {
     this.isMuted = muted;
+  }
+
+  private get now(): number {
+    return this.output.now(this.context!);
   }
 
   get muted(): boolean {
@@ -31,7 +53,7 @@ export class SoundKit {
 
   set muted(value: boolean) {
     this.isMuted = value;
-    if (this.context) this.master.gain.setTargetAtTime(value ? 0 : 0.8, this.context.currentTime, 0.03);
+    if (this.context) this.master.gain.setTargetAtTime(value ? 0 : 0.8, this.now, 0.03);
   }
 
   /** Browsers and iOS only allow sound after a tap. Call this from one. */
@@ -42,11 +64,11 @@ export class SoundKit {
 
   /** Continues after the app was in the background. */
   wake(): void {
-    if (this.context && this.context.state !== "running") void this.context.resume();
+    if (this.context instanceof AudioContext && this.context.state !== "running") void this.context.resume();
   }
 
   pause(): void {
-    void this.context?.suspend();
+    if (this.context instanceof AudioContext) void this.context.suspend();
   }
 
   /** Call every frame while the donut rolls. */
@@ -54,13 +76,13 @@ export class SoundKit {
     if (!this.context) return;
     const [frequency, loudness] = ROLL_SOUND.get(surface) ?? [460, 0.6];
     const amount = grounded ? Math.min(1, speed / 24) : 0;
-    const now = this.context.currentTime;
-    this.rollGain.gain.setTargetAtTime(amount * loudness * 1.3, now, grounded ? 0.05 : 0.09);
+    const { now } = this;
+    this.rollGain.gain.setTargetAtTime(amount * loudness * 0.78, now, grounded ? 0.05 : 0.09);
     this.rollFilter.frequency.setTargetAtTime(frequency * (0.6 + amount), now, 0.08);
   }
 
   fizz(on: boolean): void {
-    if (this.context) this.fizzGain.gain.setTargetAtTime(on ? 0.09 : 0, this.context.currentTime, 0.05);
+    if (this.context) this.fizzGain.gain.setTargetAtTime(on ? 0.09 : 0, this.now, 0.05);
   }
 
   stretch(pull: number): void {
@@ -85,13 +107,43 @@ export class SoundKit {
   /** Coins taken quickly one after another climb a scale. */
   coin(): void {
     if (!this.context) return;
-    const now = this.context.currentTime;
+    const { now } = this;
     this.coinStreak = now - this.lastCoin < 0.9 ? Math.min(this.coinStreak + 1, 9) : 0;
     this.lastCoin = now;
     const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
     const pitch = 660 * 2 ** (scale[this.coinStreak]! / 12);
     this.tone(pitch, 0.16, 0.2, "sine");
     this.tone(pitch * 2, 0.24, 0.09, "sine");
+  }
+
+  /** Three warm notes that slide up. */
+  boost(): void {
+    this.tone(180, 0.42, 0.26, "sawtooth", 520);
+    this.tone(360, 0.36, 0.16, "triangle", 900, 0.03);
+    this.hiss(2400, 0.32, 0.2);
+  }
+
+  /** 0 = near miss, 1 = big jump. */
+  stunt(size: number): void {
+    this.hiss(1500 + size * 900, 0.22, 0.22);
+    [0, 7].forEach((step, i) => this.tone((620 + size * 160) * 2 ** (step / 12), 0.14, 0.12, "sine", undefined, i * 0.06));
+  }
+
+  /** The crust bounces over a car. */
+  boing(): void {
+    this.tone(130, 0.5, 0.4, "triangle", 460);
+    this.tone(95, 0.18, 0.4, "sine", 60);
+  }
+
+  fanfare(): void {
+    [0, 4, 7, 12, 16].forEach((step, i) => {
+      this.tone(523 * 2 ** (step / 12), 0.34, 0.15, "triangle", undefined, i * 0.09);
+      this.tone(1046 * 2 ** (step / 12), 0.26, 0.05, "sine", undefined, i * 0.09);
+    });
+  }
+
+  tick(): void {
+    this.tone(720, 0.05, 0.1, "sine");
   }
 
   hop(): void {
@@ -109,11 +161,13 @@ export class SoundKit {
   }
 
   private build(): void {
-    const context = new AudioContext();
+    const context = this.output.open();
     this.context = context;
     this.master = context.createGain();
     this.master.gain.value = this.isMuted ? 0 : 0.8;
-    this.master.connect(context.destination);
+    // Many sounds at once must not crackle.
+    const limiter = new DynamicsCompressorNode(context, { threshold: -9, knee: 6, ratio: 10, attack: 0.002, release: 0.14 });
+    this.master.connect(limiter).connect(context.destination);
 
     this.noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const data = this.noise.getChannelData(0);
@@ -141,7 +195,7 @@ export class SoundKit {
 
   private tone(pitch: number, length: number, loudness: number, shape: OscillatorType, slideTo?: number, delay = 0): void {
     if (!this.context || this.isMuted) return;
-    const start = this.context.currentTime + delay;
+    const start = this.now + delay;
     const wave = this.context.createOscillator();
     const gain = this.context.createGain();
     wave.type = shape;
@@ -157,7 +211,7 @@ export class SoundKit {
 
   private hiss(pitch: number, length: number, loudness: number): void {
     if (!this.context || this.isMuted || loudness <= 0) return;
-    const start = this.context.currentTime;
+    const start = this.now;
     const source = this.context.createBufferSource();
     source.buffer = this.noise;
     const filter = this.context.createBiquadFilter();

@@ -1,60 +1,134 @@
+import type { LevelPlan } from "../level/LevelPlan";
+import { DailyStreet } from "../level/streets/DailyStreet";
+import { STREETS } from "../level/streets";
+import type { AnyCosmetic } from "../looks/Cosmetic";
+import { Wardrobe } from "../looks/Wardrobe";
 import type { DonutMod } from "../mods/DonutMod";
 import { ModLoadout } from "../mods/ModLoadout";
 import type { SaveData } from "../save/SaveStore";
+import { DoubleCoins } from "../shop/catalogue";
+import { Goods } from "../shop/Goods";
+import { MISSIONS } from "./missions/catalogue";
+import type { Mission, RunFacts } from "./missions/Mission";
+import { MissionBoard } from "./missions/MissionBoard";
+import { Rivals, type Rival } from "./Rivals";
 import type { Run } from "./Run";
+import { ScoreBook } from "./ScoreBook";
+import { StreetAtlas } from "./StreetAtlas";
 
-/** What one run paid out. */
-export interface RunReward {
-  distanceCoins: number;
-  pickedCoins: number;
-  cupCoins: number;
-  isBest: boolean;
+/** Coins of one run, by reason. */
+export interface Pay {
+  distance: number;
+  picked: number;
+  cup: number;
+  missions: number;
+  daily: number;
+  isDoubled: boolean;
+  total: number;
 }
 
+/** What one run brought. */
+export interface RunReport {
+  score: number;
+  /** Place among the player's own best runs, or null. */
+  place: number | null;
+  isBest: boolean;
+  /** Medals on this street, before and after the run. */
+  medalsBefore: number;
+  medals: number;
+  /** The next one to beat. */
+  next: Rival | null;
+  missions: Mission[];
+  /** A street that this run opened. */
+  opened: LevelPlan | null;
+  pay: Pay;
+}
+
+export type FinishedRun = Pick<
+  Run,
+  "distance" | "distanceCoins" | "pickedCoins" | "reachedCup" | "score" | "topSpeed" | "tally"
+> & { sheet: { bestMultiplier: number } };
+
 const CUP_BONUS = 250;
+const DAILY_BONUS = 60;
 /** Pocket money: enough to buy the first mod after almost any first run. */
 const STARTING_COINS = 15;
 
 /** Everything the player keeps between runs. */
 export class PlayerProfile {
   readonly loadout: ModLoadout;
+  readonly scores: ScoreBook;
+  readonly atlas: StreetAtlas;
+  readonly missions: MissionBoard;
+  readonly goods: Goods;
+  readonly wardrobe: Wardrobe;
   muted: boolean;
+  /** Street the player rolled on last. */
+  street: string;
+
   private purse: number;
-  private bestDistance: number;
   private runCount: number;
+  private dailyBonus: string;
 
   constructor(catalogue: readonly DonutMod[], saved: SaveData | null = null) {
     this.loadout = new ModLoadout(catalogue, saved?.mods);
+    this.scores = new ScoreBook(saved?.records);
+    this.atlas = new StreetAtlas(STREETS, this.scores);
+    this.missions = new MissionBoard(MISSIONS, saved?.missions);
+    this.goods = new Goods(saved?.goods);
+    this.wardrobe = new Wardrobe(() => this.atlas.medals, saved?.wardrobe);
     this.purse = saved?.coins ?? STARTING_COINS;
-    this.bestDistance = saved?.best ?? 0;
     this.runCount = saved?.runs ?? 0;
     this.muted = saved?.muted ?? false;
+    this.street = saved?.street ?? STREETS[0]!.id;
+    this.dailyBonus = saved?.dailyBonus ?? "";
   }
 
   get coins(): number {
     return this.purse;
   }
 
-  get best(): number {
-    return this.bestDistance;
-  }
-
   get runs(): number {
     return this.runCount;
   }
 
-  finishRun(run: Pick<Run, "distance" | "distanceCoins" | "pickedCoins" | "reachedCup">): RunReward {
+  get hasDoubleCoins(): boolean {
+    return this.goods.has(DoubleCoins.ID);
+  }
+
+  earn(coins: number): void {
+    this.purse += coins;
+  }
+
+  /** True while today's bonus for the Daily Street is still waiting. */
+  isDailyBonusOpen(day: string): boolean {
+    return this.dailyBonus !== day;
+  }
+
+  /** Books a finished run: score, medals, missions and coins. */
+  finishRun(run: FinishedRun, plan: LevelPlan, day: string): RunReport {
+    const rivals = new Rivals(plan);
+    const wasOpen = new Set(this.atlas.streets.filter(({ id }) => this.atlas.isOpen(id)));
+    const previousBest = this.scores.best(plan.id);
     const distance = Math.floor(run.distance);
-    const reward: RunReward = {
-      distanceCoins: run.distanceCoins,
-      pickedCoins: run.pickedCoins,
-      cupCoins: run.reachedCup ? CUP_BONUS : 0,
-      isBest: distance > this.bestDistance,
-    };
+    const place = this.scores.add(plan.id, { score: run.score, distance, day });
+    const best = Math.max(previousBest, run.score);
+    const missions = this.missions.review(PlayerProfile.factsOf(run, plan.id));
     this.runCount++;
-    this.bestDistance = Math.max(this.bestDistance, distance);
-    this.purse += reward.distanceCoins + reward.pickedCoins + reward.cupCoins;
-    return reward;
+
+    const pay = this.payFor(run, missions, plan.id === DailyStreet.ID ? day : null);
+    this.earn(pay.total);
+    return {
+      score: run.score,
+      place,
+      isBest: run.score > previousBest,
+      medalsBefore: rivals.beatenBy(previousBest),
+      medals: rivals.beatenBy(best),
+      next: rivals.after(best),
+      missions,
+      opened: this.atlas.streets.find((street) => this.atlas.isOpen(street.id) && !wasOpen.has(street)) ?? null,
+      pay,
+    };
   }
 
   canBuy(mod: DonutMod): boolean {
@@ -70,18 +144,59 @@ export class PlayerProfile {
     return true;
   }
 
+  /** Buys a look and puts it on. Returns false when it costs more than the purse holds. */
+  buyLook(item: AnyCosmetic): boolean {
+    if (item.unlock.by !== "coins" || this.wardrobe.owns(item) || item.unlock.price > this.purse) return false;
+    this.purse -= item.unlock.price;
+    this.wardrobe.add(item);
+    return this.wardrobe.wear(item);
+  }
+
   get canBuySomething(): boolean {
     return this.loadout.catalogue.some((mod) => this.canBuy(mod));
   }
 
   toSave(): SaveData {
     return {
-      version: 1,
+      version: 2,
       coins: this.purse,
-      best: this.bestDistance,
       runs: this.runCount,
       mods: this.loadout.toJSON(),
       muted: this.muted,
+      street: this.street,
+      records: this.scores.toJSON(),
+      missions: this.missions.toJSON(),
+      wardrobe: this.wardrobe.toJSON(),
+      goods: this.goods.toJSON(),
+      dailyBonus: this.dailyBonus,
+    };
+  }
+
+  /** @param dailyOf the day, when this was the Daily Street */
+  private payFor(run: FinishedRun, missions: readonly Mission[], dailyOf: string | null): Pay {
+    const times = this.hasDoubleCoins ? 2 : 1;
+    const isFirstDaily = dailyOf !== null && this.isDailyBonusOpen(dailyOf);
+    if (isFirstDaily) this.dailyBonus = dailyOf;
+    const pay = {
+      distance: run.distanceCoins * times,
+      picked: run.pickedCoins * times,
+      cup: run.reachedCup ? CUP_BONUS * times : 0,
+      missions: missions.reduce((sum, { reward }) => sum + reward, 0),
+      daily: isFirstDaily ? DAILY_BONUS : 0,
+    };
+    const total = pay.distance + pay.picked + pay.cup + pay.missions + pay.daily;
+    return { ...pay, isDoubled: this.hasDoubleCoins, total };
+  }
+
+  private static factsOf(run: FinishedRun, street: string): RunFacts {
+    return {
+      ...run.tally,
+      street,
+      distance: run.distance,
+      score: run.score,
+      topSpeed: run.topSpeed * 3.6,
+      combo: run.sheet.bestMultiplier,
+      reachedCup: run.reachedCup,
     };
   }
 }

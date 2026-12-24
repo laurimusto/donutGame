@@ -1,10 +1,15 @@
-import { Surface } from "../physics/Surface";
-import type { LevelPlan } from "./LevelPlan";
+import { Surface } from "../../physics/Surface";
+import type { LevelPlan } from "../LevelPlan";
 
-/** Level 1. Distances are metres from the slingshot. */
+/** Level 1. Placed by hand. Distances are metres from the slingshot. */
 export const bakeryHill: LevelPlan = {
+  id: "bakery-hill",
   name: "Bakery Hill",
+  about: "Dry road, parked cars, long flats",
+  theme: "spring",
+  medals: [900, 5000, 15000],
   length: 1000,
+  road: Surface.Asphalt,
   // Steep hill, long flat, repeat. The flats get longer and rougher, so a
   // better donut always gets a little further than the last one.
   hills: [
@@ -72,6 +77,11 @@ export const bakeryHill: LevelPlan = {
     { at: 738, x: -1.4, length: 6, height: 1.5, width: 3 },
     { at: 898, x: 1.4, length: 6, height: 1.4, width: 3 },
   ],
+  pads: [
+    { at: 408, x: -2.2 },
+    { at: 616, x: 0.2 },
+    { at: 806, x: 1.4 },
+  ],
   props: [
     { kind: "cone", at: 72, x: 0.6 },
     { kind: "cone", at: 74, x: 1.4 },
@@ -121,7 +131,7 @@ export const bakeryHill: LevelPlan = {
     { kind: "cone", at: 968, x: -2.4 },
     { kind: "cone", at: 968, x: 2.4 },
   ],
-  vehicles: [
+  obstacles: [
     { kind: "hatchback", at: 20, x: 4.05 },
     { kind: "van", at: 88, x: -3.9 },
     { kind: "hatchback", at: 108, x: 3.95 },

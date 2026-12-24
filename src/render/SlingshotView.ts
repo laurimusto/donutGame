@@ -1,7 +1,7 @@
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, Vector2, Vector3 } from "three";
 import type { Slingshot } from "../level/Slingshot";
 import type { DonutBody } from "../physics/DonutBody";
-import type { Materials } from "./Materials";
+import type { KitchenMaterials } from "./KitchenMaterials";
 
 const SEGMENTS = 44;
 const AROUND = 8;
@@ -16,11 +16,9 @@ export class SlingshotView {
   private thickness = 0.035;
   private sinceRelease = 0;
 
-  constructor(materials: Materials) {
+  constructor(materials: KitchenMaterials) {
     const pin = this.rollingPin();
-    const wood = materials.wood.clone();
-    wood.vertexColors = false;
-    wood.color = new Color("#f3dcb8");
+    const wood = materials.wood();
     for (let i = 0; i < 2; i++) {
       const post = new Mesh(pin, wood);
       post.castShadow = true;
@@ -49,7 +47,7 @@ export class SlingshotView {
 
   /** Stands the posts for a new run. A stronger band looks thicker. */
   setUp(slingshot: Slingshot, level: number): void {
-    this.thickness = 0.03 + level * 0.004;
+    this.thickness = 0.034 + level * 0.0035;
     this.sinceRelease = 0;
     [slingshot.leftPost, slingshot.rightPost].forEach((top, i) => {
       this.posts[i]!.position.set(top.x, top.y - 0.92, top.z);

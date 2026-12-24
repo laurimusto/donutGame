@@ -5,15 +5,18 @@ import { SlopeGround, type Ground } from "../../src/physics/Ground";
 import { PhysicsWorld } from "../../src/physics/PhysicsWorld";
 import { TorusShape } from "../../src/physics/TorusShape";
 import { BoxCollider, PostCollider } from "../../src/physics/Collider";
+import { CrustBounce } from "../../src/physics/forces/CrustBounce";
 import { ElasticBand } from "../../src/physics/forces/ElasticBand";
 import { Gravity, GRAVITY } from "../../src/physics/forces/Gravity";
 import { JellyHop } from "../../src/physics/forces/JellyHop";
 import { Pool } from "../../src/physics/forces/Pool";
 import { SteeringAssist } from "../../src/physics/forces/SteeringAssist";
+import { SugarRush } from "../../src/physics/forces/SugarRush";
+import { Surface } from "../../src/physics/Surface";
 
 const shape = new TorusShape(0.36, 0.19);
 const MASS = 70;
-const feel = { grip: 0.8, rollingResistance: 0, bounciness: 0 };
+const feel = { grip: 0.8, rollingResistance: 0, bounciness: 0, hold: 0, sideGrip: 1 };
 
 function rollingDonut(speed: number): DonutBody {
   const donut = new DonutBody(shape, MASS);
@@ -90,6 +93,60 @@ describe("JellyHop", () => {
     }
     expect(top).toBeCloseTo(16 / (2 * GRAVITY), 1);
     expect(hop.charge).toBeLessThan(0.6);
+  });
+});
+
+describe("SugarRush", () => {
+  it("pushes the donut only while it is on the pad", () => {
+    const pad = { contains: (_x: number, s: number) => s > 1 && s < 6 };
+    const rush = new SugarRush([pad]);
+    const world = new PhysicsWorld(rollingDonut(8), feel, new SlopeGround(0), [new Gravity(), rush]);
+    run(world, 0.1);
+    expect(rush.active).toBeNull();
+    run(world, 0.2);
+    expect(rush.active).toBe(pad);
+    run(world, 0.8);
+    expect(rush.active).toBeNull();
+    expect(world.donut.speed).toBeGreaterThan(11);
+  });
+});
+
+describe("CrustBounce", () => {
+  it("goes over the roof with the promised share of the speed, and only as often as allowed", () => {
+    const crust = new CrustBounce(1, 0.6);
+    const donut = rollingDonut(0);
+    const world = new PhysicsWorld(donut, feel, new SlopeGround(0), [new Gravity(), crust]);
+    const roof = 1.5;
+    expect(crust.catch(donut, 15, roof)).toBe(true);
+    let heightWhenPassing = 0;
+    for (let i = 0; i < 240 && !heightWhenPassing; i++) {
+      world.step();
+      if (-donut.velocity.z > 5) heightWhenPassing = donut.position.y;
+    }
+    expect(heightWhenPassing).toBeGreaterThan(roof + shape.outerRadius);
+    expect(-donut.velocity.z).toBeCloseTo(9, 0);
+    expect(crust.catch(donut, 15, roof)).toBe(false);
+  });
+});
+
+describe("slippery ground", () => {
+  const ice: Ground = {
+    sample(_x, _z, out) {
+      out.height = 0;
+      out.surface = Surface.Icing;
+      return out;
+    },
+  };
+  const sidewaysOn = (hold: number) => {
+    const assist = new SteeringAssist(9);
+    assist.steer = 1;
+    const world = new PhysicsWorld(rollingDonut(10), { ...feel, hold }, ice, [new Gravity(), assist]);
+    run(world, 1.2);
+    return world.donut.position.x;
+  };
+
+  it("gives sprinkle studs their grip back", () => {
+    expect(sidewaysOn(0.75)).toBeGreaterThan(sidewaysOn(0) * 2);
   });
 });
 

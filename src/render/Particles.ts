@@ -1,4 +1,17 @@
-import { Color, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from "three";
+import {
+  Color,
+  IcosahedronGeometry,
+  InstancedMesh,
+  MathUtils,
+  Matrix4,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+} from "three";
 
 const CAPACITY = 220;
 
@@ -24,17 +37,22 @@ export interface Burst {
   life: number;
   /** 1 = falls like a stone, 0 = floats. */
   fall?: number;
+  /** Pieces start on a ring this wide and fly outwards, metres. */
+  ring?: number;
 }
 
 export const BURSTS = {
   crumbs: { count: 14, colours: ["#d99a52", "#f1cf98", "#b8702f", "#f27fa9"], size: 0.036, spread: 3.2, life: 0.9 },
   sprinkles: { count: 40, colours: ["#ffffff", "#ffd447", "#46d3b4", "#4a9cf0", "#e23b52"], size: 0.026, spread: 3.4, life: 1.1 },
   sugar: { count: 1, colours: ["#ffffff", "#fbd3e1"], size: 0.032, spread: 1.1, life: 0.45 },
+  snow: { count: 2, colours: ["#ffffff", "#eaf3ff"], size: 0.042, spread: 1.2, life: 0.55 },
+  dust: { count: 2, colours: ["#cdb48a", "#b99c70", "#dcc9a4"], size: 0.03, spread: 1.1, life: 0.5 },
+  caramel: { count: 16, colours: ["#ffcf3f", "#ff8a00", "#ffe27a"], size: 0.034, spread: 2.6, life: 0.7 },
   foam: { count: 7, colours: ["#ffffff", "#f6eee0"], size: 0.036, spread: 1.7, life: 0.5, fall: 0.2 },
-  coffee: { count: 70, colours: ["#5a3018", "#7a4522", "#b07a45"], size: 0.15, spread: 6.5, life: 1.5 },
+  coffee: { count: 110, colours: ["#4a2512", "#6b3a1c", "#8d5730"], size: 0.095, spread: 4.6, life: 2.2, ring: 0.5 },
 } as const satisfies Record<string, Burst>;
 
-/** Crumbs, sugar and foam. Fixed number of pieces, oldest are reused. */
+/** Small things that fly around. Fixed number of pieces, the oldest are reused. */
 export class Particles {
   readonly mesh: InstancedMesh;
   private readonly pool: Particle[] = [];
@@ -45,9 +63,13 @@ export class Particles {
   private readonly scale = new Vector3();
   private readonly colour = new Color();
 
-  constructor() {
-    const material = new MeshStandardMaterial({ roughness: 0.7 });
-    this.mesh = new InstancedMesh(Particles.lump(), material, CAPACITY);
+  private constructor(
+    geometry: BufferGeometry,
+    material: Material,
+    /** Share of the fall speed left after a hop. 0 = sinks in and is gone. */
+    private readonly bounce: number,
+  ) {
+    this.mesh = new InstancedMesh(geometry, material, CAPACITY);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
     for (let i = 0; i < CAPACITY; i++) {
@@ -57,7 +79,17 @@ export class Particles {
     }
   }
 
-  /** A ball with dents. Reads as a crumb, a drop or a bit of foam. */
+  /** Crumbs, sugar, snow and foam. */
+  static crumbs(): Particles {
+    return new Particles(Particles.lump(), new MeshStandardMaterial({ roughness: 0.7 }), 0.35);
+  }
+
+  /** Coffee: smooth, shiny, and gone when it falls back into the cup. */
+  static drops(): Particles {
+    return new Particles(new SphereGeometry(1, 12, 8), new MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1 }), 0);
+  }
+
+  /** A ball with dents. Reads as a crumb or a bit of foam. */
   private static lump(): IcosahedronGeometry {
     const geometry = new IcosahedronGeometry(1, 1);
     const position = geometry.getAttribute("position");
@@ -79,6 +111,12 @@ export class Particles {
       const random = () => Math.random() * 2 - 1;
       piece.position.copy(position);
       piece.velocity.set(random(), Math.random() * 1.2, random()).multiplyScalar(kind.spread).add(drift);
+      if (kind.ring) {
+        const angle = Math.random() * Math.PI * 2;
+        const outward = this.axis.set(Math.cos(angle), 0, Math.sin(angle));
+        piece.position.addScaledVector(outward, kind.ring);
+        piece.velocity.multiplyScalar(0.55).addScaledVector(outward, 2.4 * Math.random());
+      }
       piece.spin.set(random(), random(), random()).normalize();
       piece.size = kind.size * (0.5 + Math.random() * 0.9);
       piece.life = kind.life * (0.6 + Math.random() * 0.6);
@@ -100,9 +138,10 @@ export class Particles {
       piece.velocity.multiplyScalar(1 - Math.min(1, 0.6 * dt));
       piece.position.addScaledVector(piece.velocity, dt);
       const floor = floorAt(piece.position) + piece.size * 0.5;
-      if (piece.position.y < floor) {
+      if (piece.position.y < floor && piece.velocity.y < 0) {
         piece.position.y = floor;
-        piece.velocity.set(piece.velocity.x * 0.6, Math.abs(piece.velocity.y) * 0.35, piece.velocity.z * 0.6);
+        piece.velocity.set(piece.velocity.x * 0.6, -piece.velocity.y * this.bounce, piece.velocity.z * 0.6);
+        if (this.bounce === 0) piece.age = piece.life;
       }
       const t = Math.min(1, piece.age / piece.life);
       this.turn.setFromAxisAngle(this.axis.copy(piece.spin), piece.age * 9);

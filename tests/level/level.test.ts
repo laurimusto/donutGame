@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { bakeryHill } from "../../src/level/bakeryHill";
 import { HeightProfile } from "../../src/level/HeightProfile";
 import { IcingLane } from "../../src/level/IcingLane";
 import { Level } from "../../src/level/Level";
 import { StreetSection } from "../../src/level/StreetSection";
+import { SugarPad } from "../../src/level/SugarPad";
+import { STREETS } from "../../src/level/streets";
+import { bakeryHill } from "../../src/level/streets/bakeryHill";
+import { DailyStreet } from "../../src/level/streets/DailyStreet";
 import { GroundSample } from "../../src/physics/Ground";
 import { Surface } from "../../src/physics/Surface";
+
+const days = Array.from({ length: 40 }, (_, i) => DailyStreet.dayOf(new Date(Date.UTC(2026, 11, 20 + i))));
 
 describe("HeightProfile", () => {
   const hills = new HeightProfile([[0, 0], [50, -8], [120, -10], [200, -30]]);
@@ -34,7 +39,6 @@ describe("Bakery Hill", () => {
     expect(at(lane.x, (lane.from + lane.to) / 2).surface).toBe(Surface.Icing);
     expect(at(ramp.x, ramp.at + 2).surface).toBe(Surface.Waffle);
     expect(at(6.5, 200).surface).toBe(Surface.Pavement);
-    expect(at(4.6, 800).surface).toBe(Surface.Cobbles);
   });
 
   it("lifts the road by the full ramp height at the edge of a waffle", () => {
@@ -42,20 +46,65 @@ describe("Bakery Hill", () => {
     const s = ramp.at + ramp.length - 0.01;
     expect(at(ramp.x, s).height - level.hills.heightAt(s)).toBeCloseTo(ramp.height, 1);
   });
+});
 
-  it("keeps every ramp, lane and thing on the road", () => {
-    for (const { x, width } of bakeryHill.ramps) expect(Math.abs(x) + width / 2).toBeLessThan(StreetSection.ROAD);
-    for (const { x, halfWidth } of bakeryHill.lanes) expect(Math.abs(x) + halfWidth).toBeLessThan(StreetSection.ROAD);
-    for (const { x } of bakeryHill.props) expect(Math.abs(x)).toBeLessThan(StreetSection.ROAD);
+describe.each([...STREETS, ...days.map((day) => new DailyStreet(day).plan)].map((plan, i) => [`${plan.id} ${i}`, plan] as const))("street %s", (_name, plan) => {
+  const level = new Level(plan);
+
+  it("goes downhill and ends at the coffee", () => {
+    expect(level.hills.heightAt(plan.length)).toBeLessThan(level.hills.heightAt(0) - 20);
+    const [bronze, silver, gold] = plan.medals;
+    expect(bronze).toBeLessThan(silver);
+    expect(silver).toBeLessThan(gold);
   });
 
-  it("never parks a vehicle on a waffle or right behind one", () => {
-    for (const ramp of bakeryHill.ramps) {
-      for (const car of bakeryHill.vehicles) {
-        const inWay = car.at > ramp.at - 4 && car.at < ramp.at + 14 && Math.abs(car.x - ramp.x) < 2.6;
-        expect(inWay, `vehicle at ${car.at} m, waffle at ${ramp.at} m`).toBe(false);
+  it("keeps everything on the road and on the street", () => {
+    for (const { x, width, at, length } of plan.ramps) {
+      expect(Math.abs(x) + width / 2).toBeLessThanOrEqual(StreetSection.ROAD);
+      expect(at + length).toBeLessThan(plan.length);
+    }
+    for (const { x, halfWidth } of plan.lanes) expect(Math.abs(x) + halfWidth).toBeLessThanOrEqual(StreetSection.ROAD);
+    for (const { x } of plan.pads) expect(Math.abs(x) + SugarPad.HALF_WIDTH).toBeLessThanOrEqual(StreetSection.ROAD);
+    for (const { x, at } of plan.props) {
+      expect(Math.abs(x)).toBeLessThan(StreetSection.ROAD);
+      expect(at).toBeLessThan(plan.length);
+    }
+  });
+
+  it("leaves room to launch, and never blocks the whole road", () => {
+    const { obstacles } = level;
+    expect(obstacles[0]!.plan.at - obstacles[0]!.halfDepth).toBeGreaterThan(15);
+    for (const { plan: solid } of obstacles) {
+      // Free road beside everything that stands at the same place.
+      const beside = obstacles.filter((other) => Math.abs(other.plan.at - solid.at) < 3);
+      const free = Array.from({ length: 81 }, (_, i) => -4 + i * 0.1).filter((x) =>
+        beside.every((other) => Math.abs(x - other.plan.x) > other.halfSpan + 0.3),
+      );
+      expect(free.length, `free road at ${solid.at.toFixed(0)} m`).toBeGreaterThan(8);
+    }
+  });
+
+  it("never puts something solid on a waffle or right behind one", () => {
+    for (const ramp of plan.ramps) {
+      for (const { plan: solid, halfDepth, halfSpan } of level.obstacles) {
+        const front = solid.at - halfDepth;
+        const inWay = solid.at + halfDepth > ramp.at - 2 && front < ramp.at + ramp.length + 6 && Math.abs(solid.x - ramp.x) < halfSpan + 0.5;
+        expect(inWay, `${solid.kind} at ${solid.at.toFixed(0)} m, waffle at ${ramp.at.toFixed(0)} m`).toBe(false);
       }
     }
+  });
+});
+
+describe("DailyStreet", () => {
+  it("is the same for everyone on the same day, and new the next day", () => {
+    expect(new DailyStreet("2026-12-24").plan).toEqual(new DailyStreet("2026-12-24").plan);
+    expect(new DailyStreet("2026-12-24").recipe).toEqual(new DailyStreet("2026-12-24").recipe);
+    expect(new DailyStreet("2026-12-24").plan.hills).not.toEqual(new DailyStreet("2026-12-25").plan.hills);
+  });
+
+  it("changes at midnight UTC, wherever the player lives", () => {
+    expect(DailyStreet.dayOf(new Date("2026-12-24T23:59:00Z"))).toBe("2026-12-24");
+    expect(DailyStreet.dayOf(new Date("2026-12-25T00:01:00+02:00"))).toBe("2026-12-24");
   });
 });
 

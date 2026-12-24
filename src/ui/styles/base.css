@@ -1,0 +1,64 @@
+/* Colours come from the donut: icing, cocoa, sugar, dough, gold. */
+:root {
+  --icing: #e14a85;
+  --icing-deep: #b8305f;
+  --cocoa: #3a1a22;
+  --cocoa-soft: #76505b;
+  --sugar: #fff8fa;
+  --crease: #f4dbe4;
+  --dough: #d9964a;
+  --gold: #ffbe2e;
+  --silver: #b9c4cf;
+  --bronze: #cf7f42;
+  --top: max(env(safe-area-inset-top), 14px);
+  --bottom: max(env(safe-area-inset-bottom), 16px);
+  --side: max(env(safe-area-inset-left), 16px);
+  --display: "Bagel Fat One", ui-rounded, sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font: 500 16px/1.35 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: var(--cocoa); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+[hidden] { display: none !important; }
+#ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#ui > section { position: absolute; visibility: hidden; transition: visibility 0s .35s; }
+#ui > section.open { visibility: visible; transition-delay: 0s; }
+
+/* Icing ---------------------------------------------------------------- */
+.icing-edge { position: absolute; inset: 0 0 auto; width: 100%; overflow: visible; fill: var(--icing); filter: drop-shadow(0 3px 0 var(--icing-deep)) drop-shadow(0 7px 5px rgb(58 26 34 / .22)); }
+.icing-edge .gloss { fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: 4.5; stroke-linecap: round; }
+
+/* Buttons: icing on dough ---------------------------------------------- */
+button { font: inherit; color: inherit; border: 0; margin: 0; padding: 0; background: none; text-align: inherit; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 3px; }
+.btn { position: relative; min-height: 58px; padding: 8px 24px 10px; border-radius: 30px; background: var(--icing); color: #fff; text-align: center; font: 400 23px/1 var(--display); box-shadow: 0 7px 0 var(--dough), 0 9px 0 #a96c2c, 0 14px 14px rgb(58 26 34 / .28); transition: transform .08s, box-shadow .08s; }
+.btn::before { content: ""; position: absolute; left: 20px; top: 8px; width: 34%; height: 5px; border-radius: 3px; background: #fff; opacity: .5; }
+.btn:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--dough), 0 3px 0 #a96c2c, 0 5px 6px rgb(58 26 34 / .3); }
+.btn.plain { background: #fff; color: var(--icing-deep); }
+.btn.plain::before { background: var(--crease); opacity: 1; }
+.btn.small { min-height: 48px; padding: 6px 8px 8px; font-size: 18px; box-shadow: 0 5px 0 var(--dough), 0 7px 0 #a96c2c, 0 11px 12px rgb(58 26 34 / .26); }
+.btn.small::before { top: 6px; height: 4px; }
+.btn:disabled { background: #f3e3e9; color: var(--cocoa-soft); box-shadow: 0 7px 0 #e6cdd6; transform: none; cursor: default; }
+.btn small { display: block; margin-top: 3px; font: 600 12px/1 ui-rounded, system-ui, sans-serif; opacity: .8; }
+.badge { position: absolute; right: -2px; top: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); border: 3px solid #fff; }
+.round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.round svg { width: 28px; height: 28px; }
+.price { min-width: 82px; min-height: 48px; padding: 5px 12px 7px; border-radius: 24px; background: var(--icing); color: #fff; text-align: center; font: 400 19px/1 var(--display); box-shadow: 0 4px 0 var(--dough); white-space: nowrap; }
+.price b { font-weight: 400; }
+.price small { display: block; margin-top: 2px; font: 600 12px/1 ui-rounded, system-ui, sans-serif; opacity: .9; }
+.price small:empty { display: none; }
+.price:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dough); }
+.price:disabled { background: #f3e3e9; color: var(--cocoa-soft); box-shadow: none; cursor: default; transform: none; }
+
+/* Coins and medals are small rings, like donuts ------------------------- */
+.coin { display: inline-block; width: 1.05em; height: 1.05em; border-radius: 50%; background: radial-gradient(circle, transparent 0 17%, #a86400 18% 27%, var(--gold) 28% 58%, #d98a00 60%); vertical-align: -.14em; margin-right: .28em; }
+.medals { display: inline-flex; gap: 5px; }
+.medals i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 22%, rgb(58 26 34 / .22) 24%); }
+.medals i.on, .board li i, .chase p i { background: radial-gradient(circle, transparent 0 20%, var(--ring) 22% 56%, var(--rim) 58%); }
+.bronze { --ring: var(--bronze); --rim: #925830; }
+.silver { --ring: var(--silver); --rim: #88868f; }
+.gold { --ring: var(--gold); --rim: #b57d29; }
+
+/* Words that lie on the picture ----------------------------------------- */
+.hud, .title-panel .street, .title-panel .hint { color: #fff; font-family: var(--display); font-weight: 400; -webkit-text-stroke: 5px var(--cocoa); paint-order: stroke fill; }

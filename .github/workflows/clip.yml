@@ -1,0 +1,39 @@
+# Films a vertical clip of today's Daily Street with a bot as the player.
+# Result: an .mp4 and the text to post with it, under "Artifacts" on the page of the run.
+name: Clip
+
+on:
+  workflow_dispatch:
+    inputs:
+      street:
+        description: daily, bakery-hill, winter-market, harbour-run, farm-road or night-fair
+        default: daily
+  # Take away the two "#" when you start to post every day.
+  # schedule:
+  #   - cron: "17 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Get ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Film
+        env:
+          STREET: ${{ inputs.street || 'daily' }}
+        run: npm run clip -- --street "$STREET"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clip
+          path: clips/
+          if-no-files-found: error

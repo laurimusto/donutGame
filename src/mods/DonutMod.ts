@@ -1,27 +1,32 @@
 import type { DonutSpec } from "./DonutSpec";
 
-/** One upgrade line. To add a mod, add a subclass: nothing else changes. */
+const LEVELS = 10;
+const PRICE_GROWTH = 1.7;
+
+/**
+ * One upgrade line with ten levels. Every level makes the donut a bit better,
+ * and no upgrade makes anything worse. To add one, add a subclass.
+ */
 export abstract class DonutMod {
-  readonly maxLevel: number = 8;
+  readonly maxLevel: number = LEVELS;
 
   protected constructor(
     readonly id: string,
     readonly title: string,
-    /** One plain sentence: what it does, and what it costs you. */
-    readonly summary: string,
-    /** Name of the number this mod changes. */
-    readonly measure: string,
-    readonly unit: string,
+    /** The annoying thing it fixes, as a short question. */
+    readonly problem: string,
+    /** What it does about it. */
+    readonly fix: string,
     private readonly firstPrice: number,
   ) {}
 
   /** Changes the donut for the given level (0 = not bought). */
   abstract applyTo(spec: DonutSpec, level: number): void;
 
-  /** The number this mod changes, without its unit. */
+  /** The number this upgrade changes, with its unit. */
   abstract read(spec: DonutSpec): string;
 
   priceOf(level: number): number {
-    return Math.round((this.firstPrice * 1.7 ** (level - 1)) / 5) * 5;
+    return Math.round((this.firstPrice * PRICE_GROWTH ** (level - 1)) / 5) * 5;
   }
 }

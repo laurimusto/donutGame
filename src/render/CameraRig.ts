@@ -37,12 +37,18 @@ export class CameraRig {
 
   constructor(
     private readonly camera: PerspectiveCamera,
-    private readonly level: Level,
+    /** The street under the camera. Changes when the player picks another one. */
+    public level: Level,
   ) {}
 
   /** `strength` 0..1. */
   shake(strength: number): void {
     this.shaking = Math.min(1, Math.max(this.shaking, strength));
+  }
+
+  /** Opens the view for a moment, `degrees` wider. Feels like a push. */
+  kick(degrees: number): void {
+    this.fov = Math.min(88, this.fov + degrees);
   }
 
   /** Jumps to the next view instead of gliding there. */

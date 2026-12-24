@@ -1,7 +1,8 @@
-import { CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, Matrix4, Mesh, MeshPhysicalMaterial, RingGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3 } from "three";
+import { BufferAttribute, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, Matrix4, Mesh, MeshPhysicalMaterial, RingGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3 } from "three";
 import { FinishCup } from "../level/FinishCup";
 import type { Level } from "../level/Level";
 import type { Materials } from "./Materials";
+import type { Theme } from "./themes/Theme";
 import { MeshWriter } from "./MeshWriter";
 import { SignPainter } from "./SignPainter";
 
@@ -20,7 +21,7 @@ export class CupView {
   private time = 0;
   private splashAt = -100;
 
-  constructor(level: Level, materials: Materials) {
+  constructor(level: Level, theme: Theme, materials: Materials) {
     const { cup, plan } = level;
     const road = level.hills.heightAt(plan.length);
     const china = new MeshPhysicalMaterial({
@@ -29,7 +30,7 @@ export class CupView {
       clearcoat: 1,
       clearcoatRoughness: 0.08,
       emissive: "#fff1df",
-      emissiveIntensity: 0.12,
+      emissiveIntensity: theme.lampsLit ? 0.3 : 0.12,
       side: DoubleSide,
     });
     const stripe = new MeshPhysicalMaterial({ color: "#d9457c", roughness: 0.25, clearcoat: 1, side: DoubleSide });
@@ -81,7 +82,8 @@ export class CupView {
     this.group.add(handle);
 
     this.hangSign(at(0), outer);
-    this.meadow(level, materials, road);
+    this.floor(level, road);
+    if (theme.ground.finish !== "water") this.meadow(level, theme, materials, road);
 
     const crema = new MeshPhysicalMaterial({ map: this.cremaTexture(), roughness: 0.2, envMapIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.05 });
     this.coffee = new Mesh(new RingGeometry(0, FinishCup.RADIUS, 64, 22), crema);
@@ -140,18 +142,28 @@ export class CupView {
     this.group.add(new Mesh(board.build(), wood), new Mesh(writer.build(), painter.material));
   }
 
-  /** Grass around the cup, so there is no hole in the world. */
-  private meadow({ plan }: Level, materials: Materials, road: number): void {
-    const grass = new MeshPhysicalMaterial({ map: materials.grass.map, normalMap: materials.grass.normalMap, roughness: 0.95, side: DoubleSide });
+  /** Land around the cup, so there is no hole in the world. */
+  private meadow({ plan }: Level, { ground }: Theme, materials: Materials, road: number): void {
+    const name = ground.finish === "water" ? "grass" : ground.finish;
+    const land = ground.isLandTinted && name === ground.land ? materials.tintedSurface(name) : materials.surface(name);
     const ring = new RingGeometry(FinishCup.RADIUS + 0.1, 70, 48, 1);
     const uv = ring.getAttribute("uv");
     const position = ring.getAttribute("position");
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / 3, position.getY(i) / 3);
-    const lawn = new Mesh(ring, grass);
+    const colour = new Float32Array(position.count * 3);
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, position.getX(i) / 3, position.getY(i) / 3);
+      ground.landTint.toArray(colour, i * 3);
+    }
+    ring.setAttribute("color", new BufferAttribute(colour, 3));
+    const lawn = new Mesh(ring, land);
     lawn.rotation.x = -Math.PI / 2;
     lawn.position.set(0, road - 0.28, -(plan.length + 5));
     lawn.receiveShadow = true;
     this.group.add(lawn);
+  }
+
+  /** Bottom of the cup, under the coffee. */
+  private floor({ plan }: Level, road: number): void {
     const bottom = new Mesh(new CircleGeometry(FinishCup.RADIUS, 48), new MeshPhysicalMaterial({ color: "#3a2016" }));
     bottom.rotation.x = -Math.PI / 2;
     bottom.position.set(0, road - DEEP, -(plan.length + 5));

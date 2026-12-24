@@ -1,0 +1,45 @@
+import type { RunTally } from "../Run";
+
+/** What a mission can look at after a run. */
+export interface RunFacts extends RunTally {
+  street: string;
+  distance: number;
+  score: number;
+  /** km/h, as shown on the screen. */
+  topSpeed: number;
+  combo: number;
+  reachedCup: boolean;
+}
+
+/** A small goal with a reward in coins. */
+export abstract class Mission {
+  constructor(
+    readonly id: string,
+    /** What to do, in one short sentence. */
+    readonly text: string,
+    readonly goal: number,
+    readonly reward: number,
+    protected readonly measure: (run: RunFacts) => number,
+  ) {}
+
+  /** New progress after a run. */
+  abstract advance(progress: number, run: RunFacts): number;
+
+  isDone(progress: number): boolean {
+    return progress >= this.goal;
+  }
+}
+
+/** Has to be done within one run. */
+export class OneRunMission extends Mission {
+  advance(progress: number, run: RunFacts): number {
+    return Math.max(progress, this.measure(run));
+  }
+}
+
+/** Adds up over many runs. */
+export class TotalMission extends Mission {
+  advance(progress: number, run: RunFacts): number {
+    return progress + this.measure(run);
+  }
+}

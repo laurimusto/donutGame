@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { PlayerProfile, type FinishedRun } from "../../src/game/PlayerProfile";
+import { STREETS } from "../../src/level/streets";
+import { DailyStreet } from "../../src/level/streets/DailyStreet";
+import { ICINGS, TOPPINGS } from "../../src/looks/catalogue";
+import { MOD_CATALOGUE } from "../../src/mods/catalogue";
+import { SaveReader } from "../../src/save/SaveReader";
+import { DoubleCoins } from "../../src/shop/catalogue";
+
+const DAY = "2026-12-24";
+const [bakery, winter] = [STREETS[0]!, STREETS[1]!];
+const tally = { coins: 0, smashes: 0, pads: 0, close: 0, over: 0, hops: 0, saves: 0, longestFlight: 0 };
+const result: FinishedRun = {
+  distance: 140.7, distanceCoins: 20, pickedCoins: 5, reachedCup: false, score: 320, topSpeed: 20, tally, sheet: { bestMultiplier: 1 },
+};
+const newProfile = () => new PlayerProfile(MOD_CATALOGUE);
+
+describe("PlayerProfile", () => {
+  it("pays coins and remembers the best run", () => {
+    const profile = newProfile();
+    const start = profile.coins;
+    const first = profile.finishRun(result, bakery, DAY);
+    expect(first.isBest).toBe(true);
+    expect(first.pay.total).toBe(25);
+    expect(profile.coins).toBe(start + 25);
+    expect(profile.finishRun({ ...result, score: 100 }, bakery, DAY)).toMatchObject({ isBest: false, place: 2 });
+    expect(profile.scores.best(bakery.id)).toBe(320);
+  });
+
+  it("opens the next street with a bronze medal, once", () => {
+    const profile = newProfile();
+    expect(profile.atlas.isOpen(winter.id)).toBe(false);
+    const report = profile.finishRun({ ...result, score: bakery.medals[0] }, bakery, DAY);
+    expect(report).toMatchObject({ medalsBefore: 0, medals: 1 });
+    expect(report.opened?.id).toBe(winter.id);
+    expect(profile.atlas.isOpen(winter.id)).toBe(true);
+    expect(profile.finishRun({ ...result, score: bakery.medals[0] }, bakery, DAY).opened).toBeNull();
+  });
+
+  it("pays the bonus of the Daily Street once a day", () => {
+    const profile = newProfile();
+    const daily = new DailyStreet(DAY).plan;
+    expect(profile.finishRun(result, daily, DAY).pay.daily).toBe(60);
+    expect(profile.finishRun(result, daily, DAY).pay.daily).toBe(0);
+    expect(profile.finishRun(result, daily, "2026-12-25").pay.daily).toBe(60);
+    expect(profile.finishRun(result, bakery, "2026-12-26").pay.daily).toBe(0);
+  });
+
+  it("doubles the pay after double coins were bought", () => {
+    const profile = newProfile();
+    new DoubleCoins().deliver(profile);
+    expect(profile.finishRun(result, bakery, DAY).pay).toMatchObject({ isDoubled: true, total: 50 });
+  });
+
+  it("only sells what the player can pay for", () => {
+    const profile = newProfile();
+    const band = MOD_CATALOGUE[0]!;
+    expect(profile.buy(band)).toBe(false);
+    profile.earn(100);
+    const before = profile.coins;
+    expect(profile.buy(band)).toBe(true);
+    expect(profile.coins).toBe(before - band.priceOf(1));
+  });
+
+  it("lets a new player buy something after a short first run", () => {
+    const profile = newProfile();
+    expect(profile.canBuySomething).toBe(false);
+    profile.finishRun({ ...result, distance: 45, distanceCoins: 6, pickedCoins: 0 }, bakery, DAY);
+    expect(profile.canBuySomething).toBe(true);
+  });
+
+  it("sells looks for coins and gives others for medals", () => {
+    const profile = newProfile();
+    const forCoins = ICINGS.find(({ unlock }) => unlock.by === "coins")!;
+    const forMedals = TOPPINGS.find(({ unlock }) => unlock.by === "medals")!;
+    expect(profile.buyLook(forCoins)).toBe(false);
+    profile.earn(20000);
+    expect(profile.buyLook(forCoins)).toBe(true);
+    expect(profile.wardrobe.isWorn(forCoins)).toBe(true);
+    expect(profile.buyLook(forCoins)).toBe(false); // not twice
+    expect(profile.buyLook(forMedals)).toBe(false); // not for sale
+    expect(profile.wardrobe.owns(forMedals)).toBe(false);
+    for (const plan of STREETS) profile.finishRun({ ...result, score: plan.medals[2] }, plan, DAY);
+    expect(profile.wardrobe.owns(forMedals)).toBe(true);
+  });
+});
+
+describe("saving", () => {
+  it("brings everything back", () => {
+    const profile = newProfile();
+    profile.finishRun({ ...result, score: 6000, reachedCup: true, tally: { ...tally, coins: 30 } }, bakery, DAY);
+    profile.finishRun(result, new DailyStreet(DAY).plan, DAY);
+    profile.earn(5000);
+    profile.buy(MOD_CATALOGUE[0]!);
+    profile.buyLook(ICINGS.find(({ unlock }) => unlock.by === "coins")!);
+    new DoubleCoins().deliver(profile);
+    profile.street = winter.id;
+    const copy = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify(profile.toSave())));
+    expect(copy.toSave()).toEqual(profile.toSave());
+    expect(copy.hasDoubleCoins).toBe(true);
+  });
+
+  it("keeps the progress of the first version of the game", () => {
+    const old = '{"version":1,"coins":240,"runs":9,"best":412,"mods":{"glaze":3,"band":2},"muted":true}';
+    const profile = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(old));
+    expect(profile).toMatchObject({ coins: 240, runs: 9, muted: true, street: bakery.id });
+    expect(profile.loadout.toJSON()).toMatchObject({ glaze: 3, band: 2, crust: 0 });
+    expect(profile.scores.furthest(bakery.id)).toBe(412);
+  });
+
+  it("ignores broken save files", () => {
+    expect(SaveReader.read("not json")).toBeNull();
+    expect(SaveReader.read('{"version":7}')).toBeNull();
+    expect(SaveReader.read('{"version":2,"coins":-5,"mods":null,"records":{"bakery-hill":{"top":"x"}}}')).toMatchObject({ coins: 0, mods: {}, street: "bakery-hill" });
+  });
+});

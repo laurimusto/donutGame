@@ -1,0 +1,65 @@
+import { Rivals } from "../game/Rivals";
+import { DailyStreet } from "../level/streets/DailyStreet";
+import { STREETS } from "../level/streets";
+import { thousands } from "../numbers";
+import type { GameActions, GameView } from "./GameUi";
+import { ICONS } from "./icons";
+import { medalRow, Sheet } from "./Panel";
+
+/** The list of streets, with today's street on top. */
+export class StreetsPanel extends Sheet {
+  constructor(parent: HTMLElement, actions: GameActions) {
+    super(
+      parent,
+      "streets",
+      { depth: 58, drips: 26, seed: 63 },
+      `<header><h2>Streets</h2><span class="total"></span></header>
+       <ul class="body scroll">${[DailyStreet.ID, ...STREETS.map(({ id }) => id)].map((id) => StreetsPanel.card(id)).join("")}</ul>
+       <footer><button class="btn" data-leave>Back</button></footer>`,
+    );
+    this.onTap("[data-leave]", actions.roll);
+    for (const id of [DailyStreet.ID, ...STREETS.map((plan) => plan.id)]) {
+      this.onTap(`#street-${id} .go`, () => actions.travel(id));
+      this.onTap(`#street-${id} .list`, () => actions.openBoard(id));
+    }
+  }
+
+  private static card(id: string): string {
+    return `<li id="street-${id}">
+      <button class="go"><i class="view"></i><span><h3></h3><p></p><span class="medal-slot"></span></span></button>
+      <button class="round list" aria-label="Highscores">${ICONS.list}</button>
+    </li>`;
+  }
+
+  refresh(view: GameView): void {
+    view.refreshDay();
+    const { profile, daily } = view;
+    this.write(".total", `${profile.atlas.medals} of ${STREETS.length * 3} medals`);
+    for (const plan of [daily.plan, ...STREETS]) {
+      const card = `#street-${plan.id}`;
+      const isDaily = plan.id === DailyStreet.ID;
+      const isOpen = profile.atlas.isOpen(plan.id);
+      const best = profile.scores.best(plan.id);
+      const item = this.find(card);
+      item.classList.toggle("locked", !isOpen);
+      item.classList.toggle("here", plan.id === view.plan.id);
+      this.find(`${card} .view`).className = `view ${plan.theme}`;
+      this.write(`${card} h3`, isDaily ? "Daily Street" : plan.name);
+      this.write(`${card} p`, isOpen ? this.describe(view, best, plan.length, plan.about, isDaily) : this.lockText(plan.id));
+      this.find(`${card} .medal-slot`).innerHTML = isOpen ? medalRow(new Rivals(plan).beatenBy(best)) : "";
+      this.find<HTMLButtonElement>(`${card} .go`).disabled = !isOpen;
+      this.find(`${card} .list`).hidden = !isOpen;
+    }
+  }
+
+  private describe({ profile, daily }: GameView, best: number, length: number, about: string, isDaily: boolean): string {
+    if (best) return `${about}. Best ${thousands(best)}`;
+    if (isDaily && profile.isDailyBonusOpen(daily.day)) return `${about}. First run today: +60 coins`;
+    return `${about}. ${thousands(length)} m`;
+  }
+
+  private lockText(id: string): string {
+    const before = STREETS[STREETS.findIndex((plan) => plan.id === id) - 1]!;
+    return `Win bronze on ${before.name} to open it: ${thousands(before.medals[0])} points`;
+  }
+}

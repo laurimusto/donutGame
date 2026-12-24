@@ -4,7 +4,7 @@ import { GroundSample, type Ground } from "../physics/Ground";
 import type { Pushable } from "../physics/Pushable";
 import { GRAVITY } from "../physics/forces/Gravity";
 
-export type PropKind = "cup" | "cone" | "crate" | "milk";
+export type PropKind = "cup" | "cone" | "crate" | "milk" | "snowman" | "gift" | "barrel" | "pumpkin" | "popcorn";
 
 interface PropBuild {
   mass: number;
@@ -18,6 +18,11 @@ export const PROP_BUILDS: Record<PropKind, PropBuild> = {
   cone: { mass: 4, radius: 0.26, height: 0.8 },
   crate: { mass: 14, radius: 0.42, height: 0.74 },
   milk: { mass: 18, radius: 0.36, height: 1.15 },
+  snowman: { mass: 9, radius: 0.36, height: 1.25 },
+  gift: { mass: 5, radius: 0.36, height: 0.66 },
+  barrel: { mass: 20, radius: 0.36, height: 1 },
+  pumpkin: { mass: 7, radius: 0.38, height: 0.62 },
+  popcorn: { mass: 3, radius: 0.3, height: 0.86 },
 };
 
 const turn = new Quaternion();

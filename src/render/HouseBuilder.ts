@@ -4,6 +4,7 @@ import type { Materials } from "./Materials";
 import type { MeshWriter } from "./MeshWriter";
 import type { SignPainter } from "./SignPainter";
 import type { StaticBatch } from "./StaticBatch";
+import type { HouseStyle } from "./themes/Theme";
 
 const WHITE = new Color("#f3efe6");
 const STONE = new Color("#a39c92");
@@ -11,6 +12,8 @@ const SILL = new Color("#d9d3c7");
 const DARK = new Color("#2b2d2e");
 const GLASS = new Color(0.035, 0.05, 0.065);
 const CURTAIN = new Color(0.42, 0.4, 0.36);
+/** Rooms with the light on. */
+const ROOM_LIGHT = [new Color(2.3, 1.45, 0.62), new Color(1.8, 1.2, 0.6), new Color(1.5, 1.15, 0.8), new Color(1.1, 0.62, 0.3)];
 
 export type WallStyle = "plaster" | "brick" | "siding";
 
@@ -39,25 +42,31 @@ export class HouseBuilder {
   private wallMesh!: MeshWriter;
   private trim!: MeshWriter;
   private glass!: MeshWriter;
+  private glow!: MeshWriter;
   private roof!: MeshWriter;
   private stone!: MeshWriter;
   private chimney!: MeshWriter;
+  private readonly roofTint: Color;
 
   constructor(
     private readonly batch: StaticBatch,
     private readonly materials: Materials,
     private readonly signs: SignPainter,
+    private readonly style: HouseStyle,
     private readonly random: () => number,
-  ) {}
+  ) {
+    this.roofTint = new Color(style.roofTint);
+  }
 
   build(plan: HousePlan, frame: LocalFrame, s: number): void {
     const { batch, materials } = this;
-    this.wallMesh = batch.at(s, materials[plan.wall]);
+    this.wallMesh = batch.at(s, materials.surface(plan.wall));
     this.trim = batch.at(s, materials.trim);
     this.glass = batch.at(s, materials.glass, false);
-    this.roof = batch.at(s, materials.roof);
-    this.stone = batch.at(s, materials.pavement);
-    this.chimney = batch.at(s, materials.brick);
+    this.glow = batch.at(s, materials.glow, false);
+    this.roof = batch.at(s, materials.surface(this.style.roof));
+    this.stone = batch.at(s, materials.surface("pavement"));
+    this.chimney = batch.at(s, materials.surface("brick"));
 
     const eaves = plan.floors * plan.floorHeight + 0.35;
     this.walls(plan, frame, eaves);
@@ -102,7 +111,7 @@ export class HouseBuilder {
     const [u, v] = [(r - l) / 2, slope / 2.1];
     const top = eaves + rise;
     const low = eaves - drop;
-    const shade = WHITE;
+    const shade = this.roofTint;
     this.roof.quad([p(l, low, over), p(r, low, over), p(r, top, mid), p(l, top, mid)], shade, [[0, 0], [u, 0], [u, v], [0, v]]);
     this.roof.quad([p(r, low, -depth - over), p(l, low, -depth - over), p(l, top, mid), p(r, top, mid)], shade, [[0, 0], [u, 0], [u, v], [0, v]]);
 
@@ -135,8 +144,8 @@ export class HouseBuilder {
     const slope = Math.hypot(half + over, rise + drop);
     const [u, v] = [(depth + front) / 2, slope / 2.1];
     const map = [[0, 0], [u, 0], [u, v], [0, v]] as const;
-    this.roof.quad([p(half + over, low, front), p(half + over, low, -depth), p(0, top, -depth), p(0, top, front)], WHITE, map);
-    this.roof.quad([p(-half - over, low, -depth), p(-half - over, low, front), p(0, top, front), p(0, top, -depth)], WHITE, map);
+    this.roof.quad([p(half + over, low, front), p(half + over, low, -depth), p(0, top, -depth), p(0, top, front)], this.roofTint, map);
+    this.roof.quad([p(-half - over, low, -depth), p(-half - over, low, front), p(0, top, front), p(0, top, -depth)], this.roofTint, map);
 
     const tint = wall === "brick" ? WHITE : colour;
     const w = width / 3;
@@ -180,10 +189,10 @@ export class HouseBuilder {
   }
 
   private window(frame: LocalFrame, x: number, y: number, w: number, h: number, accent: Color, shutters: boolean): void {
-    const glass = this.random() > 0.62 ? CURTAIN : GLASS;
+    const roll = this.random();
     const half = w / 2;
     const p = (px: number, py: number) => frame.point(x + px, y + py, 0.02);
-    this.glass.quad([p(-half, -h / 2), p(half, -h / 2), p(half, h / 2), p(-half, h / 2)], glass);
+    this.pane([p(-half, -h / 2), p(half, -h / 2), p(half, h / 2), p(-half, h / 2)], roll > 0.62 ? CURTAIN : GLASS);
 
     const t = 0.1;
     this.trim.box(size(w + t * 2, t * 1.2, 0.13), frame.at(x, y + h / 2 + t / 2, 0.05), WHITE);
@@ -195,6 +204,17 @@ export class HouseBuilder {
     for (const side of [-1, 1]) {
       this.trim.box(size(half * 0.92, h + 0.06, 0.05), frame.at(x + side * (half * 1.5 + t + 0.02), y, 0.04), accent);
     }
+  }
+
+  /** Dark glass, or a warm room behind it. */
+  private pane(corners: readonly [Vector3, Vector3, Vector3, Vector3], dark: Color): void {
+    const { lit } = this.style;
+    if (lit === 0 || this.random() > lit) {
+      this.glass.quad(corners, dark);
+      return;
+    }
+    const light = ROOM_LIGHT[Math.floor(this.random() * ROOM_LIGHT.length)]!;
+    this.glow.quad(corners, light, undefined, [0.75, 0.75, 1.1, 1.1]);
   }
 
   private door(frame: LocalFrame, x: number, accent: Color): void {
@@ -220,12 +240,12 @@ export class HouseBuilder {
       const x = from + (i + 0.5) * paneWidth;
       const p = (px: number, py: number) => frame.point(x + px, py, 0.085);
       const w = paneWidth / 2 - 0.09;
-      this.glass.quad([p(-w, 0.62), p(w, 0.62), p(w, top - 0.32), p(-w, top - 0.32)], GLASS);
+      this.pane([p(-w, 0.62), p(w, 0.62), p(w, top - 0.32), p(-w, top - 0.32)], GLASS);
       this.trim.box(size(w * 2 + 0.1, 0.08, 0.16), frame.at(x, 0.58, 0.1), WHITE);
     }
     const p = (px: number, py: number) => frame.point(doorX + px, py, 0.1);
     this.trim.box(size(1.1, 2.3, 0.06), frame.at(doorX, 1.15, 0.06), WHITE);
-    this.glass.quad([p(-0.4, 0.4), p(0.4, 0.4), p(0.4, 2.1), p(-0.4, 2.1)], GLASS);
+    this.pane([p(-0.4, 0.4), p(0.4, 0.4), p(0.4, 2.1), p(-0.4, 2.1)], GLASS);
     this.awning(frame, top - 0.12, inner, accent);
   }
 

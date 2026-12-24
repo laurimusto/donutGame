@@ -5,19 +5,15 @@ import { CoinField } from "./CoinField";
 import { FinishCup } from "./FinishCup";
 import { HeightProfile } from "./HeightProfile";
 import { IcingLane } from "./IcingLane";
-import type { LevelPlan, VehicleKind } from "./LevelPlan";
+import type { LevelPlan } from "./LevelPlan";
+import { Obstacle } from "./Obstacle";
 import { Prop } from "./Prop";
 import { Ramp } from "./Ramp";
 import { StreetGround } from "./StreetGround";
 import { StreetSection } from "./StreetSection";
+import { SugarPad } from "./SugarPad";
 
 const BLOCK = 20; // m, size of one search block
-
-/** Half width, half height, half length in metres. */
-const VEHICLE_SIZES: Record<VehicleKind, Vector3> = {
-  van: new Vector3(1.05, 1.15, 2.6),
-  hatchback: new Vector3(0.88, 0.75, 1.95),
-};
 
 /** Stacked flour sacks that close the pavements at the end of the street. */
 export const END_WALL = { x: 7, half: new Vector3(1.6, 0.9, 0.6) };
@@ -27,6 +23,9 @@ export class Level implements ColliderSource {
   readonly hills: HeightProfile;
   readonly lanes: readonly IcingLane[];
   readonly ramps: readonly Ramp[];
+  readonly pads: readonly SugarPad[];
+  /** Sorted by distance from the slingshot. */
+  readonly obstacles: readonly Obstacle[];
   readonly ground: StreetGround;
   readonly props: readonly Prop[];
   readonly coins: CoinField;
@@ -38,8 +37,12 @@ export class Level implements ColliderSource {
     this.hills = new HeightProfile(plan.hills);
     this.lanes = plan.lanes.map((lane) => new IcingLane(lane));
     this.ramps = plan.ramps.map((ramp) => new Ramp(ramp));
+    this.pads = plan.pads.map((pad) => new SugarPad(pad));
+    this.obstacles = plan.obstacles
+      .map((obstacle) => new Obstacle(obstacle, this.placeAt(obstacle.x, obstacle.at)))
+      .sort((a, b) => a.plan.at - b.plan.at);
     this.cup = new FinishCup(plan.length, this.hills.heightAt(plan.length));
-    this.ground = new StreetGround(this.hills, plan.paving, this.lanes, this.ramps, plan.length, this.cup.floorHeight);
+    this.ground = new StreetGround(this.hills, plan.road, plan.paving, this.lanes, this.ramps, plan.length, this.cup.floorHeight);
     this.props = plan.props.map(({ kind, at, x }) => new Prop(kind, this.placeAt(x, at)));
     this.coins = new CoinField(plan.coins, (x, s) => this.placeAt(x, s).y);
     this.fillBlocks();
@@ -57,15 +60,12 @@ export class Level implements ColliderSource {
 
   reset(): void {
     for (const prop of this.props) prop.reset();
+    for (const { collider } of this.obstacles) collider.enabled = true;
     this.coins.reset();
   }
 
   private fillBlocks(): void {
-    for (const { kind, at, x, yaw = 0 } of this.plan.vehicles) {
-      const half = VEHICLE_SIZES[kind];
-      const centre = this.placeAt(x, at).setY(this.placeAt(x, at).y + half.y);
-      this.addCollider(new BoxCollider(centre, half, yaw));
-    }
+    for (const { collider } of this.obstacles) this.addCollider(collider);
     for (const side of [-1, 1]) {
       const centre = this.placeAt(side * END_WALL.x, this.plan.length - END_WALL.half.z);
       centre.y += END_WALL.half.y;

@@ -12,6 +12,8 @@
       #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
       #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: #e14a85; color: #fff; font: 700 17px/1.4 ui-rounded, system-ui, sans-serif; transition: opacity .45s; }
       #loading.done { opacity: 0; pointer-events: none; }
+      #loading.busy svg { animation: turn .9s linear infinite; }
+      @keyframes turn { to { transform: rotate(270deg); } }
       #loading svg { width: 132px; height: 132px; transform: rotate(-90deg); }
       #loading circle { fill: none; stroke-width: 30; }
       #loading .dough { stroke: #d9964a; }

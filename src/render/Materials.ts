@@ -1,36 +1,37 @@
-import { Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from "three";
-import type { SurfaceName, TextureLibrary } from "./TextureLibrary";
+import { Color, DoubleSide, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Vector2, type Texture } from "three";
+import { Surface } from "../physics/Surface";
+import type { BumpName, SurfaceName, TextureLibrary } from "./TextureLibrary";
 
-/** Shared materials. One material = one draw call per street block. */
+/** How strong the bumps of each surface look. */
+const BUMPS: Partial<Record<SurfaceName, number>> = { asphalt: 1.1, cobbles: 1.3, snow: 1.5, planks: 1.2, gravel: 1.3, brick: 1.2, plaster: 0.9, siding: 1.1, roof: 1.1 };
+
+/** Which picture belongs to which physics surface, and how many metres it covers. */
+const ROADS = new Map<Surface, { name: SurfaceName; tile: number }>([
+  [Surface.Asphalt, { name: "asphalt", tile: 4 }],
+  [Surface.Cobbles, { name: "cobbles", tile: 2.4 }],
+  [Surface.Snow, { name: "snow", tile: 3.2 }],
+  [Surface.Planks, { name: "planks", tile: 2.4 }],
+  [Surface.Gravel, { name: "gravel", tile: 3 }],
+]);
+
+/** Shared materials of one street. One material = one draw call per street block. */
 export class Materials {
-  readonly asphalt: MeshStandardMaterial;
-  readonly cobbles: MeshStandardMaterial;
-  readonly pavement: MeshStandardMaterial;
-  readonly grass: MeshStandardMaterial;
-  readonly brick: MeshStandardMaterial;
-  readonly plaster: MeshStandardMaterial;
-  readonly siding: MeshStandardMaterial;
-  readonly roof: MeshStandardMaterial;
-  readonly wood: MeshStandardMaterial;
   readonly waffle: MeshStandardMaterial;
   /** Painted wood and metal trim. Colour comes from the mesh. */
   readonly trim: MeshStandardMaterial;
   readonly glass: MeshStandardMaterial;
+  /** Things that shine by themselves: lamps, bulbs, lit windows. */
+  readonly glow: MeshBasicMaterial;
   readonly carPaint: MeshPhysicalMaterial;
   readonly spilledIcing: MeshPhysicalMaterial;
   readonly roadPaint: MeshStandardMaterial;
   readonly leaves: MeshStandardMaterial;
+  /** Same leaves, but in any colour: snow, autumn. */
+  readonly tintedLeaves: MeshStandardMaterial;
+
+  private readonly tiled = new Map<string, MeshStandardMaterial>();
 
   constructor(private readonly textures: TextureLibrary) {
-    this.asphalt = this.tiled("asphalt", 1.1);
-    this.cobbles = this.tiled("cobbles", 1.3);
-    this.pavement = this.tiled("pavement", 1);
-    this.grass = this.tiled("grass", 1);
-    this.brick = this.tiled("brick", 1.2);
-    this.plaster = this.tiled("plaster", 0.9);
-    this.siding = this.tiled("siding", 1.1);
-    this.roof = this.tiled("roof", 1.1);
-    this.wood = this.tiled("wood", 1, 0.6);
     this.waffle = new MeshStandardMaterial({
       vertexColors: true,
       normalMap: textures.normals("plaster"),
@@ -40,6 +41,7 @@ export class Materials {
 
     this.trim = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
     this.glass = new MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.25, envMapIntensity: 1.5 });
+    this.glow = new MeshBasicMaterial({ vertexColors: true });
     this.carPaint = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06 });
 
     this.spilledIcing = new MeshPhysicalMaterial({
@@ -67,46 +69,55 @@ export class Materials {
       side: DoubleSide,
       roughness: 0.75,
     });
+    this.tintedLeaves = Materials.tintable(this.leaves.clone(), 6.7);
   }
 
-  /** Everything a mod could change on the donut gets its own copy. */
-  dough(): MeshPhysicalMaterial {
-    const { map, normalMap, roughnessMap } = this.textures.surface("dough");
-    return new MeshPhysicalMaterial({
-      map,
-      normalMap,
-      roughnessMap,
-      normalScale: new Vector2(1.1, 1.1),
-      vertexColors: true,
-      clearcoat: 0.12,
-      clearcoatRoughness: 0.45,
-      sheen: 0.35,
-      sheenRoughness: 0.6,
-      sheenColor: new Color("#ffcf8a"),
-    });
-  }
-
-  icing(colour: string): MeshPhysicalMaterial {
-    return new MeshPhysicalMaterial({
-      color: new Color(colour),
-      normalMap: this.textures.normals("icing"),
-      normalScale: new Vector2(0.55, 0.55),
-      vertexColors: true,
-      roughness: 0.34,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.16,
-    });
-  }
-
-  private tiled(name: SurfaceName, bump: number, roughness = 1): MeshStandardMaterial {
+  /** A surface that repeats, such as brick or grass. */
+  surface(name: SurfaceName): MeshStandardMaterial {
+    const known = this.tiled.get(name);
+    if (known) return known;
     const { map, normalMap, roughnessMap } = this.textures.surface(name);
-    return new MeshStandardMaterial({
+    const bump = BUMPS[name] ?? 1;
+    const material = new MeshStandardMaterial({
       map,
       normalMap,
       roughnessMap,
-      roughness: roughnessMap ? 1 : Math.min(roughness, 0.92),
+      roughness: roughnessMap ? 1 : name === "wood" ? 0.6 : 0.92,
       normalScale: new Vector2(bump, bump),
       vertexColors: true,
     });
+    this.tiled.set(name, material);
+    return material;
+  }
+
+  /** The same surface, but only its light and dark. The mesh brings the colour. */
+  tintedSurface(name: SurfaceName): MeshStandardMaterial {
+    const key = `tinted-${name}`;
+    const known = this.tiled.get(key) ?? Materials.tintable(this.surface(name).clone(), name === "grass" ? 8.8 : 2);
+    this.tiled.set(key, known);
+    return known;
+  }
+
+  /** What a physics surface looks like, and the size of one tile in metres. */
+  road(surface: Surface): { material: MeshStandardMaterial; tile: number } {
+    const { name, tile } = ROADS.get(surface) ?? ROADS.get(Surface.Asphalt)!;
+    return { material: this.surface(name), tile };
+  }
+
+  /** Turns the picture grey. `gain` brings its average back to 1. */
+  private static tintable(material: MeshStandardMaterial, gain: number): MeshStandardMaterial {
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `vec4 picture = texture2D( map, vMapUv );
+        diffuseColor *= vec4( vec3( dot( picture.rgb, vec3( 0.3, 0.6, 0.1 ) ) * ${gain.toFixed(2)} ), picture.a );`,
+      );
+    };
+    material.customProgramCacheKey = () => `tinted-${gain}`;
+    return material;
+  }
+
+  bumps(name: BumpName): Texture {
+    return this.textures.normals(name);
   }
 }

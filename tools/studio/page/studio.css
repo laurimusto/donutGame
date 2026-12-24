@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #b9d6ea; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hook { position: fixed; inset: 22% 22px auto; margin: 0; text-align: center; color: #fff; font: 400 33px/1.12 var(--display); -webkit-text-stroke: 8px var(--cocoa); paint-order: stroke fill; }
+.end-card { position: fixed; inset: 0 0 auto; transform: translateY(-120%); transition: transform .5s cubic-bezier(.25, 1.25, .5, 1); text-align: center; color: #fff; font-family: var(--display); }
+.end-card.on { transform: none; }
+.end-card > div { position: relative; padding-top: 70px; }
+.end-card h1 { font: 400 43px/1.05 var(--display); text-shadow: 0 3px 0 var(--icing-deep); }
+.end-card p { position: relative; }
+.end-card .points { margin-top: 122px; font-size: 78px; line-height: 1; }
+.end-card .where { margin-top: 4px; font-size: 23px; }
+.end-card .dare { margin-top: 18px; font-size: 33px; }
+.end-card .points, .end-card .where, .end-card .dare { -webkit-text-stroke: 9px var(--cocoa); paint-order: stroke fill; }

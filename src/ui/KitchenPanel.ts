@@ -1,55 +1,47 @@
-import type { PlayerProfile } from "../game/PlayerProfile";
+import { MOD_CATALOGUE } from "../mods/catalogue";
 import type { DonutMod } from "../mods/DonutMod";
+import { thousands } from "../numbers";
+import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
-import { IcingEdge } from "./IcingEdge";
-import { Panel } from "./Panel";
+import { COIN, Sheet } from "./Panel";
 
-export interface KitchenActions {
-  buy(mod: DonutMod): void;
-  leave(): void;
-}
-
-/** The shop. Each mod is a loyalty card: one donut stamp per level. */
-export class KitchenPanel extends Panel {
-  constructor(
-    parent: HTMLElement,
-    private readonly profile: PlayerProfile,
-    actions: KitchenActions,
-  ) {
+/** All upgrades. Each card names the annoying thing it fixes and has ten levels. */
+export class KitchenPanel extends Sheet {
+  constructor(parent: HTMLElement, actions: GameActions) {
     super(
       parent,
-      "section",
-      "sheet kitchen",
-      `<header><h2>Kitchen</h2><span class="purse"><i class="coin"></i><b></b></span></header>
-       <ul class="body">${profile.loadout.catalogue.map((mod) => KitchenPanel.card(mod)).join("")}</ul>
-       <footer><button class="btn" data-leave>Roll</button></footer>`,
+      "kitchen",
+      { depth: 58, drips: 26, seed: 47 },
+      `<header><h2>Upgrades</h2><button class="purse" data-shop aria-label="Get coins">${COIN}<b></b><i class="plus"></i></button></header>
+       <ul class="body scroll">${MOD_CATALOGUE.map((mod) => KitchenPanel.card(mod)).join("")}</ul>
+       <footer><button class="btn" data-leave>Roll</button><button class="btn plain" data-shop-too>Shop</button></footer>`,
     );
-    this.root.prepend(new IcingEdge(58, 26, 47).element);
-    this.onTap("[data-leave]", actions.leave);
-    for (const mod of profile.loadout.catalogue) {
-      this.onTap(`#mod-${mod.id} button`, () => actions.buy(mod));
-    }
+    this.onTap("[data-leave]", actions.roll);
+    this.onTap("[data-shop]", actions.openShop);
+    this.onTap("[data-shop-too]", actions.openShop);
+    for (const mod of MOD_CATALOGUE) this.onTap(`#mod-${mod.id} button`, () => actions.upgrade(mod));
   }
 
-  private static card({ id, title, summary, maxLevel }: DonutMod): string {
+  private static card({ id, title, problem, fix, maxLevel }: DonutMod): string {
     return `<li id="mod-${id}">
       <span class="icon">${ICONS[id]}</span>
-      <div><h3>${title}</h3><p>${summary}</p><p class="change"></p>
+      <div><h3>${title}<em></em></h3><p><b>${problem}</b> ${fix}</p><p class="change"></p>
         <span class="stamps" role="img">${"<i></i>".repeat(maxLevel)}</span></div>
-      <button class="price"><i class="coin"></i><b></b></button>
+      <button class="price"><span>${COIN}<b></b></span><small></small></button>
     </li>`;
   }
 
-  refresh(): void {
-    const { profile } = this;
-    this.write(".purse b", String(profile.coins));
-    for (const mod of profile.loadout.catalogue) {
+  refresh({ profile, till }: GameView): void {
+    const { loadout } = profile;
+    this.write(".purse b", thousands(profile.coins));
+    for (const mod of loadout.catalogue) {
       const card = `#mod-${mod.id}`;
-      const level = profile.loadout.levelOf(mod);
-      const price = profile.loadout.nextPrice(mod);
-      const now = mod.read(profile.loadout.build());
-      const next = mod.read(profile.loadout.build(mod));
-      this.write(`${card} .change`, `${mod.measure} ${price === null ? now : `${now} → ${next}`} ${mod.unit}`.trim());
+      const level = loadout.levelOf(mod);
+      const price = loadout.nextPrice(mod);
+      const now = mod.read(loadout.build());
+      const next = mod.read(loadout.build(mod));
+      this.write(`${card} h3 em`, price === null ? "Top level" : `Level ${level}`);
+      this.write(`${card} .change`, price === null ? now : `${now} → ${KitchenPanel.tail(now, next)}`);
 
       const stamps = this.find(`${card} .stamps`);
       stamps.setAttribute("aria-label", `Level ${level} of ${mod.maxLevel}`);
@@ -58,8 +50,17 @@ export class KitchenPanel extends Panel {
       const button = this.find<HTMLButtonElement>(`${card} button`);
       button.disabled = !profile.canBuy(mod);
       button.classList.toggle("full", price === null);
-      button.setAttribute("aria-label", price === null ? `${mod.title} is full` : `Buy ${mod.title} for ${price} coins`);
-      this.write(`${card} button b`, price === null ? "Full" : String(price));
+      button.setAttribute("aria-label", price === null ? `${mod.title} has the top level` : `${mod.title} level ${level + 1} for ${price} coins`);
+      this.write(`${card} button b`, price === null ? "Done" : thousands(price));
+      this.write(`${card} button small`, price === null ? "" : (till.valueOf(price) ?? ""));
     }
+  }
+
+  /** "Launch power 110%" → "120%": leaves out the words that stay the same. */
+  private static tail(now: string, next: string): string {
+    const [a, b] = [now.split(" "), next.split(" ")];
+    let same = 0;
+    while (same < b.length - 1 && a[same] === b[same]) same++;
+    return b.slice(same).join(" ");
   }
 }

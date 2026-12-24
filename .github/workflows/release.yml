@@ -1,0 +1,83 @@
+# Builds, signs and sends the app to TestFlight. You do not need your own Mac.
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# Needs a paid Apple Developer account, the app and its products in App Store
+# Connect (see README.md), and four secrets in Settings > Environments > app-store:
+#   APPLE_TEAM_ID   10 characters, from developer.apple.com > Membership
+#   ASC_KEY_ID      App Store Connect > Users and Access > Integrations. Role: Admin
+#   ASC_ISSUER_ID   on the same page
+#   ASC_KEY_P8      the whole text of the .p8 file that you can download once
+name: TestFlight
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    # This image has Xcode 26, which Capacitor 8 needs.
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: app-store
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run ios:sync
+
+      - name: Put the App Store Connect key on the machine
+        env:
+          KEY_TEXT: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$KEY_TEXT" || { echo "::error::The secret ASC_KEY_P8 is missing"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY_TEXT" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "KEY_FILE=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - name: Build and sign
+        run: |
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_FILE" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            MARKETING_VERSION="${GITHUB_REF_NAME#v}" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+
+      - name: Send it to TestFlight
+        run: |
+          sed "s/TEAM_ID/$TEAM_ID/" ios/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive \
+            -archivePath build/App.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_FILE" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

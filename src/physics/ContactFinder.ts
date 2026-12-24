@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import type { Collider } from "./Collider";
 import { Contact } from "./Contact";
 import type { DonutBody } from "./DonutBody";
@@ -11,6 +11,10 @@ const REFINE_STEPS = 4;
 
 export interface DonutFeel {
   grip: number;
+  /** How much of the lost grip on slippery ground comes back, 0..1. */
+  hold: number;
+  /** Friction of the flat sides, compared with the edge. */
+  sideGrip: number;
   rollingResistance: number;
   bounciness: number;
 }
@@ -123,7 +127,10 @@ export class ContactFinder {
 
   private setFeel(contact: Contact, body: DonutBody, feel: DonutFeel, surface: Surface): void {
     contact.surface = surface;
-    contact.feel.grip = feel.grip * surface.gripFactor;
+    const { gripFactor } = surface;
+    const held = gripFactor < 1 && contact.isGround ? MathUtils.lerp(gripFactor, 1, feel.hold) : gripFactor;
+    const lying = MathUtils.smoothstep(Math.abs(body.axis.y), 0.5, 0.85);
+    contact.feel.grip = feel.grip * held * MathUtils.lerp(1, feel.sideGrip, lying);
     contact.feel.rollingLever = feel.rollingResistance * surface.dragFactor * body.shape.outerRadius;
     contact.feel.bounciness = feel.bounciness;
   }

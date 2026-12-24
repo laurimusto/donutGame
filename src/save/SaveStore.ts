@@ -1,12 +1,23 @@
+import type { MissionSave } from "../game/missions/MissionBoard";
+import type { StreetRecords } from "../game/ScoreBook";
+import type { WardrobeSave } from "../looks/Wardrobe";
 import type { ModLevels } from "../mods/ModLoadout";
+import type { GoodsSave } from "../shop/Goods";
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   coins: number;
-  best: number;
   runs: number;
   mods: ModLevels;
   muted: boolean;
+  /** Street the player rolled on last. */
+  street: string;
+  records: StreetRecords;
+  missions: MissionSave;
+  wardrobe: WardrobeSave;
+  goods: GoodsSave;
+  /** Last day the Daily Street bonus was paid. */
+  dailyBonus: string;
 }
 
 /** Where progress is kept. The game does not care how. */

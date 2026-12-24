@@ -9,14 +9,22 @@ import type { Contact } from "../physics/Contact";
 import { DonutBody } from "../physics/DonutBody";
 import { PhysicsWorld } from "../physics/PhysicsWorld";
 import { AirDrag } from "../physics/forces/AirDrag";
+import { CrustBounce } from "../physics/forces/CrustBounce";
 import type { ElasticBand } from "../physics/forces/ElasticBand";
 import { FizzJet } from "../physics/forces/FizzJet";
 import { Gravity } from "../physics/forces/Gravity";
 import { JellyHop } from "../physics/forces/JellyHop";
 import type { Pool } from "../physics/forces/Pool";
 import { SteeringAssist } from "../physics/forces/SteeringAssist";
+import { SugarRush } from "../physics/forces/SugarRush";
+import type { SugarPad } from "../level/SugarPad";
+import { ScoreSheet } from "./ScoreSheet";
+import { StuntJudge, type Stunt } from "./StuntJudge";
 
-const STANDARD_MASS = 69; // kg, the donut without mods
+const STANDARD_MASS = 69; // kg, the donut without upgrades
+const CRASH_SPEED = 5; // m/s
+/** A run that stops this soon after a crash was ended by it. Seconds. */
+const CRASH_MEMORY = 4;
 const STUCK_TIME = 1.6; // s without getting further = the run is over
 /**
  * The street runs a bit faster than real life. At normal speed a donut this big
@@ -28,11 +36,29 @@ const COINS_PER_SMASH = 3;
 
 export type RunPhase = "held" | "rolling" | "over";
 
+/** What the rest of the game can react to. `points` already count the combo. */
 export interface RunListener {
-  onCoin(coin: Coin): void;
-  onSmash(prop: Prop, coins: number): void;
+  onCoin(coin: Coin, points: number): void;
+  onSmash(prop: Prop, points: number): void;
+  onPad(pad: SugarPad, points: number): void;
+  onStunt(stunt: Stunt, points: number): void;
   onImpact(speed: number, contact: Contact): void;
-  onSplash(): void;
+  /** The crust bounced over something solid. */
+  onSave(savesLeft: number): void;
+  onSplash(points: number): void;
+}
+
+/** Counted during the run, for missions and the result. */
+export interface RunTally {
+  coins: number;
+  smashes: number;
+  pads: number;
+  close: number;
+  over: number;
+  hops: number;
+  saves: number;
+  /** Longest flight, seconds on the screen. */
+  longestFlight: number;
 }
 
 /** One launch: from the pulled-back band until the donut stops. */
@@ -43,19 +69,28 @@ export class Run {
   readonly steering: SteeringAssist;
   readonly fizz: FizzJet;
   readonly hop: JellyHop;
+  readonly crust: CrustBounce;
   readonly band: ElasticBand;
+  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, close: 0, over: 0, hops: 0, saves: 0, longestFlight: 0 };
+  readonly sheet = new ScoreSheet();
   listener: RunListener | null = null;
 
   private readonly pool: Pool;
+  private readonly sugar: SugarRush<SugarPad>;
+  private readonly judge: StuntJudge;
+  private readonly usedPads = new Set<SugarPad>();
   private readonly smashed = new Set<Prop>();
   private readonly previousPosition = new Vector3();
   private readonly previousOrientation = new Quaternion();
   private phaseNow: RunPhase = "held";
+  private crashedSpeed = 0;
+  private speedBefore = 0;
   private leftover = 0;
   private furthest = 0;
   private stuckFor = 0;
-  private coinsFound = 0;
   private topSpeedSeen = 0;
+  private clock = 0;
+  private lastCrash = -Infinity;
   private splashed = false;
 
   constructor(
@@ -64,15 +99,18 @@ export class Run {
   ) {
     this.donut = new DonutBody(spec.shape, spec.mass);
     this.slingshot = new Slingshot(level, spec.shape);
-    this.band = this.slingshot.hookBand(spec.bandStiffness);
+    this.band = this.slingshot.hookBand((spec.bandStiffness * spec.mass) / STANDARD_MASS);
     this.steering = new SteeringAssist(spec.steering);
-    this.fizz = new FizzJet(spec.fizzCharges, spec.fizzThrust * STANDARD_MASS);
+    this.fizz = new FizzJet(spec.fizzCharges, spec.fizzThrust * spec.mass);
     this.hop = new JellyHop(spec.hopSpeed);
+    this.crust = new CrustBounce(spec.crustSaves, spec.crustKeeps);
     this.pool = level.cup.pour();
+    this.sugar = new SugarRush(level.pads);
     const drag = new AirDrag(spec.dragCoefficient);
-    const forces = [new Gravity(), drag, this.band, this.fizz, this.hop, this.steering, this.pool];
+    const forces = [new Gravity(), drag, this.band, this.sugar, this.fizz, this.hop, this.crust, this.steering, this.pool];
     this.world = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
-    this.world.listener = { onImpact: (speed, contact) => this.listener?.onImpact(speed, contact) };
+    this.judge = new StuntJudge(level, this.donut, this.world.footing);
+    this.world.listener = { onImpact: (speed, contact) => this.reportImpact(speed, contact) };
     this.hold(0, 0);
   }
 
@@ -93,8 +131,21 @@ export class Run {
     return this.splashed;
   }
 
+  get score(): number {
+    return Math.floor(this.distance) + this.sheet.featPoints;
+  }
+
+  /** Seconds since the launch, as seen on the screen. */
+  get seconds(): number {
+    return this.clock / PLAY_SPEED;
+  }
+
+  get endedByCrash(): boolean {
+    return this.phaseNow === "over" && this.clock - this.lastCrash < CRASH_MEMORY;
+  }
+
   get pickedCoins(): number {
-    return this.coinsFound;
+    return this.tally.coins + this.tally.smashes * COINS_PER_SMASH;
   }
 
   get distanceCoins(): number {
@@ -122,6 +173,14 @@ export class Run {
     if (this.phaseNow === "held") this.phaseNow = "rolling";
   }
 
+  /** The player taps the hop button. False when the jelly is not ready. */
+  jump(): boolean {
+    if (!this.hop.isAvailable || this.hop.charge < 1) return false;
+    this.hop.request();
+    this.tally.hops++;
+    return true;
+  }
+
   /** Moves the run forward. Real time goes in, equal small steps come out. */
   advance(seconds: number): void {
     if (this.phaseNow === "held") return;
@@ -147,18 +206,72 @@ export class Run {
   private step(dt: number): void {
     this.previousPosition.copy(this.donut.position);
     this.previousOrientation.copy(this.donut.orientation);
+    this.speedBefore = this.donut.speed;
     this.world.step(dt);
+    if (this.crashedSpeed > 0) this.useCrust();
+    if (!this.splashed) this.clock += dt;
+    this.sheet.pass(dt / PLAY_SPEED);
     this.updateProps(dt);
-    for (const coin of this.level.coins.collect(this.donut.position)) {
-      this.coinsFound++;
-      this.listener?.onCoin(coin);
-    }
+    this.countFeats();
     this.topSpeedSeen = Math.max(this.topSpeedSeen, this.donut.speed);
-    if (this.pool.isTouched && !this.splashed) {
-      this.splashed = true;
-      this.listener?.onSplash();
-    }
     this.checkEnd(dt);
+    if (this.pool.isTouched && !this.splashed) this.splash();
+  }
+
+  private countFeats(): void {
+    if (this.splashed) return;
+    for (const coin of this.level.coins.collect(this.donut.position, this.spec.coinReach)) {
+      this.tally.coins++;
+      const points = this.sheet.award("coin");
+      this.listener?.onCoin(coin, points);
+    }
+    const pad = this.sugar.active;
+    if (pad && !this.usedPads.has(pad)) {
+      this.usedPads.add(pad);
+      this.tally.pads++;
+      const points = this.sheet.award("pad");
+      this.listener?.onPad(pad, points);
+    }
+    for (const stunt of this.judge.watch()) {
+      if (stunt.feat === "air") {
+        this.tally.longestFlight = Math.max(this.tally.longestFlight, (stunt.amount * 0.5) / PLAY_SPEED);
+      } else {
+        this.tally[stunt.feat]++;
+      }
+      const points = this.sheet.award(stunt.feat, stunt.amount);
+      this.listener?.onStunt(stunt, points);
+    }
+  }
+
+  private splash(): void {
+    this.splashed = true;
+    const points = this.sheet.reachCup(this.level.plan.length, this.seconds);
+    this.listener?.onSplash(points);
+  }
+
+  private reportImpact(speed: number, contact: Contact): void {
+    if (!contact.isGround && !contact.target) {
+      this.judge.spoil();
+      if (speed > CRASH_SPEED && contact.normal.y < 0.7) this.crashedSpeed = this.speedBefore;
+    }
+    this.listener?.onImpact(speed, contact);
+  }
+
+  /** After a crash into something solid. A wall beside the street does not count. */
+  private useCrust(): void {
+    const speed = this.crashedSpeed;
+    this.crashedSpeed = 0;
+    this.lastCrash = this.clock;
+    const s = -this.donut.position.z;
+    const { x } = this.donut.position;
+    const hit = this.level.obstacles.find(
+      ({ plan, halfDepth, halfSpan }) => Math.abs(plan.at - s) < halfDepth + 1 && Math.abs(plan.x - x) < halfSpan + 1,
+    );
+    if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) return;
+    hit.collider.enabled = false;
+    this.lastCrash = -Infinity;
+    this.tally.saves++;
+    this.listener?.onSave(this.crust.saves);
   }
 
   private updateProps(dt: number): void {
@@ -166,8 +279,9 @@ export class Run {
       prop.update(dt, this.level.ground);
       if (!prop.isKnocked || this.smashed.has(prop)) continue;
       this.smashed.add(prop);
-      this.coinsFound += COINS_PER_SMASH;
-      this.listener?.onSmash(prop, COINS_PER_SMASH);
+      this.tally.smashes++;
+      const points = this.sheet.award("smash");
+      this.listener?.onSmash(prop, points);
     }
   }
 

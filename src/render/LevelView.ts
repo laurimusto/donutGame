@@ -5,21 +5,24 @@ import { Scenery } from "./Scenery";
 import { StaticBatch, type StaticStreet } from "./StaticBatch";
 import { VIEW_DISTANCE } from "./Stage";
 import { StreetView } from "./StreetView";
+import type { Theme } from "./themes/Theme";
 
-/** The whole street as one object. */
+/** Road and scenery: everything that never changes during a run. */
 export class LevelView {
   readonly group = new Group();
   private readonly blocks: StaticStreet;
+  private readonly scenery: Scenery;
 
-  constructor(level: Level, materials: Materials) {
+  constructor(level: Level, theme: Theme, materials: Materials) {
     const batch = new StaticBatch();
-    const street = new StreetView(level, materials, batch);
-    new Scenery(level, materials, batch);
+    const street = new StreetView(level, theme, materials, batch);
+    this.scenery = new Scenery(level, theme, materials, batch);
     this.blocks = batch.build();
-    this.group.add(street.group, this.blocks.group);
+    this.group.add(street.group, this.blocks.group, this.scenery.group);
   }
 
-  update(viewer: Vector3): void {
+  update(dt: number, viewer: Vector3): void {
     this.blocks.showNear(viewer, VIEW_DISTANCE);
+    this.scenery.update(dt, viewer);
   }
 }

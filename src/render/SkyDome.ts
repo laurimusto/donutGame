@@ -39,6 +39,10 @@ export class SkyDome {
     this.mesh.renderOrder = -1;
   }
 
+  set picture(picture: Texture) {
+    (this.mesh.material as MeshBasicMaterial).map = picture;
+  }
+
   centreOn(point: Vector3): void {
     this.mesh.position.copy(point);
   }

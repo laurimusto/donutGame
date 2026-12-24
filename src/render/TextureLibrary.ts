@@ -1,13 +1,25 @@
 import { MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture } from "three";
 
-const SURFACES = ["dough", "asphalt", "cobbles", "pavement", "grass", "brick", "plaster", "siding", "roof", "wood"] as const;
-const BUMPS_ONLY = ["icing"] as const;
-const WITH_ROUGHNESS: readonly string[] = ["dough", "asphalt", "cobbles", "pavement"];
-const PICTURES = ["leaves", "paint", "sky"] as const;
+export type SurfaceName =
+  | "dough" | "asphalt" | "cobbles" | "pavement" | "snow" | "planks" | "gravel"
+  | "grass" | "brick" | "plaster" | "siding" | "roof" | "wood";
+export type BumpName = SurfaceName | "icing" | "water";
+export type SkyName = "sky" | "sky-winter" | "sky-sunset" | "sky-autumn" | "sky-night";
+export type PictureName = SkyName | "leaves" | "paint";
 
-export type SurfaceName = (typeof SURFACES)[number];
-export type BumpName = SurfaceName | (typeof BUMPS_ONLY)[number];
-export type PictureName = (typeof PICTURES)[number];
+/** What a street needs besides the things every street has. */
+export interface TextureList {
+  surfaces?: readonly SurfaceName[];
+  bumps?: readonly BumpName[];
+  pictures?: readonly PictureName[];
+}
+
+const WITH_ROUGHNESS: readonly SurfaceName[] = ["dough", "asphalt", "cobbles", "pavement", "snow", "planks", "gravel"];
+const EVERYWHERE: TextureList = {
+  surfaces: ["dough", "asphalt", "pavement", "grass", "brick", "plaster", "siding", "roof", "wood"],
+  bumps: ["icing"],
+  pictures: ["leaves", "paint"],
+};
 
 export interface SurfaceMaps {
   map: Texture;
@@ -15,29 +27,25 @@ export interface SurfaceMaps {
   roughnessMap: Texture | null;
 }
 
-/** Loads every image once and hands them out by name. */
+/** Loads every image once, when a street first needs it. */
 export class TextureLibrary {
   private readonly images = new Map<string, Texture>();
+  private readonly loader: TextureLoader;
 
-  private constructor() {}
+  constructor(folder: string) {
+    this.loader = new TextureLoader().setPath(folder);
+  }
 
-  static async load(folder: string, onProgress: (done: number) => void): Promise<TextureLibrary> {
-    const library = new TextureLibrary();
-    const loader = new TextureLoader().setPath(folder);
-    const files = [
-      ...SURFACES.flatMap((name) => [`${name}-colour.webp`, `${name}-normal.jpg`]),
-      ...BUMPS_ONLY.map((name) => `${name}-normal.jpg`),
-      ...WITH_ROUGHNESS.map((name) => `${name}-rough.jpg`),
-      ...PICTURES.map((name) => `${name}.webp`),
-    ];
+  /** Makes sure that everything on the list is here. */
+  async need(list: TextureList, onProgress: (done: number) => void = () => {}): Promise<void> {
+    const missing = [...TextureLibrary.filesOf(EVERYWHERE), ...TextureLibrary.filesOf(list)].filter((file) => !this.images.has(file));
     let done = 0;
     await Promise.all(
-      files.map(async (file) => {
-        library.images.set(file, library.prepare(await loader.loadAsync(file), file));
-        onProgress(++done / files.length);
+      missing.map(async (file) => {
+        this.images.set(file, this.prepare(await this.loader.loadAsync(file), file));
+        onProgress(++done / missing.length);
       }),
     );
-    return library;
   }
 
   get all(): Iterable<Texture> {
@@ -60,6 +68,15 @@ export class TextureLibrary {
     return this.get(`${name}.webp`);
   }
 
+  private static filesOf({ surfaces = [], bumps = [], pictures = [] }: TextureList): string[] {
+    return [
+      ...surfaces.flatMap((name) => [`${name}-colour.webp`, `${name}-normal.jpg`]),
+      ...surfaces.filter((name) => WITH_ROUGHNESS.includes(name)).map((name) => `${name}-rough.jpg`),
+      ...bumps.map((name) => `${name}-normal.jpg`),
+      ...pictures.map((name) => `${name}.webp`),
+    ];
+  }
+
   private get(file: string): Texture {
     const texture = this.images.get(file);
     if (!texture) throw new Error(`Texture not loaded: ${file}`);
@@ -67,10 +84,10 @@ export class TextureLibrary {
   }
 
   private prepare(texture: Texture, file: string): Texture {
-    const isColour = file.endsWith(".webp");
-    if (isColour) texture.colorSpace = SRGBColorSpace;
-    texture.wrapS = file === "sky.webp" ? MirroredRepeatWrapping : RepeatWrapping;
-    texture.wrapT = file === "sky.webp" ? texture.wrapT : RepeatWrapping;
+    const isSky = file.startsWith("sky");
+    if (file.endsWith(".webp")) texture.colorSpace = SRGBColorSpace;
+    texture.wrapS = isSky ? MirroredRepeatWrapping : RepeatWrapping;
+    texture.wrapT = isSky ? texture.wrapT : RepeatWrapping;
     texture.anisotropy = 8;
     return texture;
   }

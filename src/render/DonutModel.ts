@@ -5,6 +5,7 @@ import {
   Group,
   InstancedMesh,
   LatheGeometry,
+  MathUtils,
   Matrix4,
   Mesh,
   MeshPhysicalMaterial,
@@ -13,18 +14,18 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three";
-import type { ModLevels } from "../mods/ModLoadout";
+import type { Icing, Outfit } from "../looks/Cosmetic";
 import type { DonutSpec } from "../mods/DonutSpec";
+import type { ModLevels } from "../mods/ModLoadout";
+import { seededRandom } from "../seededRandom";
 import { DonutGeometry } from "./DonutGeometry";
-import type { Materials } from "./Materials";
-import { seededRandom } from "./seededRandom";
+import type { KitchenMaterials } from "./KitchenMaterials";
+import { ToppingView } from "./ToppingView";
 
-const SPRINKLE_COLOURS = ["#ffffff", "#ffd447", "#46d3b4", "#4a9cf0", "#e23b52", "#ff9736"];
 const MAX_SPRINKLES = 300;
-const ICING_MATT = new Color("#f58db4");
-const ICING_WET = new Color("#ef4f8c");
+const FULL_LEVEL = 10;
 
-/** The donut you see. Every mod changes how it looks, not only how it rolls. */
+/** The donut you see. Upgrades change how it looks, and so does the outfit. */
 export class DonutModel {
   readonly group = new Group();
   private parts: Mesh[] = [];
@@ -33,29 +34,56 @@ export class DonutModel {
   private readonly sprinkle = new MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.12 });
   private readonly jam = new MeshPhysicalMaterial({ color: "#8f0d1f", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
   private readonly bottle = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1 });
+  private readonly toppings = new ToppingView();
 
-  constructor(materials: Materials) {
+  constructor(materials: KitchenMaterials) {
     this.dough = materials.dough();
-    this.icing = materials.icing("#f58db4");
+    this.icing = materials.icing();
   }
 
-  /** Rebuilds the donut for a new set of mods. */
-  dress(spec: DonutSpec, mods: ModLevels): void {
+  /** Rebuilds the donut for a new set of upgrades or a new outfit. */
+  dress(spec: DonutSpec, mods: ModLevels, { icing, topping }: Outfit): void {
     this.clear();
     const geometry = new DonutGeometry(spec.shape);
-    const wet = Math.min(1, (mods.glaze ?? 0) / 8);
-    this.icing.color.lerpColors(ICING_MATT, ICING_WET, wet);
-    this.icing.roughness = 0.4 - wet * 0.3;
-    this.icing.clearcoat = 0.45 + wet * 0.55;
-    this.icing.clearcoatRoughness = 0.22 - wet * 0.19;
-    this.dough.clearcoat = 0.08 + wet * 0.8;
-    this.dough.clearcoatRoughness = 0.5 - wet * 0.4;
+    const share = (id: string) => Math.min(1, (mods[id] ?? 0) / FULL_LEVEL);
+    this.paint(icing, share("glaze"), share("crust"), share("honey"));
 
     this.addPart(geometry.dough(), this.dough);
-    this.addPart(geometry.icing(), this.icing);
-    this.addSprinkles(geometry, mods.studs ?? 0);
-    if (mods.jelly) this.addPart(geometry.jam(mods.jelly / 8), this.jam);
+    this.addPart(this.coat(geometry, icing), this.icing);
+    this.addSprinkles(geometry, mods.studs ?? 0, icing.sprinkles);
+    const top = this.toppings.build(topping, geometry);
+    if (top) this.addMesh(top);
+    if (mods.jelly) this.addPart(geometry.jam(share("jelly")), this.jam);
     if (mods.fizz) this.addPart(this.bottleGeometry(spec), this.bottle);
+  }
+
+  /** Glaze makes it wet, crust bakes it darker, honey makes the dough shine. */
+  private paint(look: Icing, wet: number, baked: number, sticky: number): void {
+    const { metal = 0, shimmer = 0, glow = 0 } = look;
+    this.icing.color.set(look.colour).lerp(new Color(look.wet), wet);
+    this.icing.metalness = metal;
+    this.icing.roughness = MathUtils.lerp(0.4 - wet * 0.3, 0.16, metal);
+    this.icing.clearcoat = 0.45 + wet * 0.55;
+    this.icing.clearcoatRoughness = 0.22 - wet * 0.19;
+    this.icing.iridescence = shimmer;
+    this.icing.emissive.set(look.wet);
+    this.icing.emissiveIntensity = glow;
+    this.dough.color.set(look.dough).lerp(new Color("#a8693a"), baked * 0.55);
+    this.dough.clearcoat = Math.min(1, 0.08 + sticky * 0.9 + wet * 0.2);
+    this.dough.clearcoatRoughness = 0.5 - sticky * 0.42;
+  }
+
+  private coat(geometry: DonutGeometry, look: Icing): BufferGeometry {
+    const coat = geometry.icing();
+    if (!look.isRainbow) return coat;
+    const colours = coat.getAttribute("color");
+    const uv = coat.getAttribute("uv");
+    const paint = new Color();
+    for (let i = 0; i < colours.count; i++) {
+      paint.setHSL((uv.getX(i) / 4) % 1, 0.85, 0.6).multiplyScalar(colours.getX(i));
+      colours.setXYZ(i, paint.r, paint.g, paint.b);
+    }
+    return coat;
   }
 
   private clear(): void {
@@ -78,9 +106,9 @@ export class DonutModel {
     this.group.add(mesh);
   }
 
-  private addSprinkles(geometry: DonutGeometry, level: number): void {
-    const wanted = Math.min(MAX_SPRINKLES, 105 + level * 22);
-    const size = 1 + level * 0.045;
+  private addSprinkles(geometry: DonutGeometry, level: number, colours: readonly string[]): void {
+    const wanted = Math.min(MAX_SPRINKLES, 105 + level * 18);
+    const size = 1 + level * 0.038;
     const mesh = new InstancedMesh(new CapsuleGeometry(0.0092 * size, 0.05 * size, 3, 8), this.sprinkle, wanted);
     const random = seededRandom(77);
     const placed: Vector3[] = [];
@@ -104,7 +132,7 @@ export class DonutModel {
       lay.setFromUnitVectors(up, along);
       matrix.makeRotationFromQuaternion(lay).setPosition(point.position);
       mesh.setMatrixAt(placed.length, matrix);
-      mesh.setColorAt(placed.length, colour.set(SPRINKLE_COLOURS[Math.floor(random() * SPRINKLE_COLOURS.length)]!));
+      mesh.setColorAt(placed.length, colour.set(colours[Math.floor(random() * colours.length)]!));
       placed.push(point.position.clone());
     }
     mesh.count = placed.length;
@@ -124,8 +152,7 @@ export class DonutModel {
     const paint = new Color();
     for (let i = 0; i < position.count; i++) {
       const y = position.getY(i);
-      paint.set(y > 0.362 ? "#f4c542" : "#16563b");
-      paint.toArray(colours, i * 3);
+      paint.set(y > 0.362 ? "#f4c542" : "#16563b").toArray(colours, i * 3);
     }
     geometry.setAttribute("color", new BufferAttribute(colours, 3));
     geometry.rotateZ(-Math.PI / 2);

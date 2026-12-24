@@ -2,7 +2,7 @@ import { InstancedMesh, LatheGeometry, MathUtils, Matrix4, MeshStandardMaterial,
 import type { Coin } from "../level/CoinField";
 
 const DRAW_RANGE = 130; // m
-const POP_TIME = 0.32; // s
+const POP_TIME = 0.26; // s
 const UP = new Vector3(0, 1, 0);
 const UPRIGHT = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 
@@ -37,7 +37,8 @@ export class CoinView {
     this.popped.clear();
   }
 
-  update(dt: number, viewerZ: number): void {
+  /** Taken coins fly to the `donut`, however far away they were. */
+  update(dt: number, viewerZ: number, donut: Vector3): void {
     this.time += dt;
     let shown = 0;
     for (const coin of this.coins) {
@@ -48,7 +49,8 @@ export class CoinView {
       const since = coin.taken ? this.time - (this.popped.get(coin) ?? -1) : 0;
       if (since > POP_TIME) continue;
       const t = since / POP_TIME;
-      this.position.copy(coin.position).setY(coin.position.y + t * 1.5);
+      this.position.copy(coin.position).lerp(donut, t * t);
+      this.position.y += Math.sin(t * Math.PI) * 0.9;
       this.turn.setFromAxisAngle(UP, this.time * 2.6 + coin.position.z * 0.35 + t * 9).multiply(UPRIGHT);
       this.scale.setScalar((1 - t * t) * passed);
       this.mesh.setMatrixAt(shown++, this.matrix.compose(this.position, this.turn, this.scale));

@@ -1,7 +1,5 @@
 import { Vector3 } from "three";
 
-const PICKUP_RADIUS = 1.15; // m, measured from the donut centre
-
 export interface CoinRow {
   from: number;
   to: number;
@@ -32,11 +30,11 @@ export class CoinField {
     }
   }
 
-  /** Takes every coin the donut touches and returns them. */
-  collect(donut: Vector3): Coin[] {
+  /** Takes every coin within `reach` metres of the donut centre and returns them. */
+  collect(donut: Vector3, reach: number): Coin[] {
     return this.coins.filter((coin) => {
-      if (coin.taken || Math.abs(coin.position.z - donut.z) > PICKUP_RADIUS) return false;
-      coin.taken = coin.position.distanceTo(donut) < PICKUP_RADIUS;
+      if (coin.taken || Math.abs(coin.position.z - donut.z) > reach) return false;
+      coin.taken = coin.position.distanceTo(donut) < reach;
       return coin.taken;
     });
   }

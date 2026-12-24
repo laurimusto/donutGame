@@ -1,0 +1,11 @@
+.shop li { display: grid; grid-template-columns: 58px 1fr auto; gap: 13px; align-items: center; padding: 12px 0; }
+.shop li p { margin-top: 2px; font-size: 14px; line-height: 1.28; color: var(--cocoa-soft); }
+.shop .lead { padding-bottom: 4px; }
+.goods { position: relative; width: 58px; height: 58px; --one: radial-gradient(circle, transparent 0 17%, #a86400 18% 27%, var(--gold) 28% 58%, #d98a00 60% 70%, transparent 72%); background-repeat: no-repeat; }
+.goods.coins_small { background-image: var(--one), var(--one), var(--one); background-size: 32px 32px; background-position: 4px 24px, 24px 26px, 13px 4px; }
+.goods.coins_medium { background-image: linear-gradient(#e14a85 0 0), radial-gradient(closest-side, #b8305f 98%, transparent), var(--one), var(--one), var(--one); background-size: 44px 26px, 44px 14px, 26px 26px, 26px 26px, 26px 26px; background-position: 7px 27px, 7px 46px, 2px 8px, 30px 8px, 16px 1px; }
+.goods.coins_large { background-image: radial-gradient(circle, #3a1a22 0 60%, transparent 64%), radial-gradient(circle, #3a1a22 0 60%, transparent 64%), linear-gradient(#e14a85 0 0), linear-gradient(#b8305f 0 0), var(--one), var(--one), var(--one); background-size: 16px 16px, 16px 16px, 38px 20px, 17px 27px, 22px 22px, 22px 22px, 22px 22px; background-position: 7px 42px, 38px 42px, 1px 28px, 40px 21px, 0 14px, 18px 14px, 9px 3px; }
+.goods.double_coins { background-image: var(--one), var(--one); background-size: 40px 40px; background-position: 0 9px, 18px 9px; }
+.goods.upgrade_box { border-radius: 14px; background-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0), linear-gradient(#e14a85 0 0), linear-gradient(#b8305f 0 0); background-size: 9px 46px, 48px 7px, 48px 34px, 54px 13px; background-position: 25px 7px, 5px 30px, 5px 19px, 2px 8px; }
+.toast { position: absolute; left: 50%; bottom: calc(var(--bottom) + 84px); max-width: 88%; padding: 9px 16px 10px; border-radius: 18px; background: var(--cocoa); color: #fff; font-size: 15px; font-weight: 650; text-align: center; opacity: 0; transform: translate(-50%, 10px); transition: .2s; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }

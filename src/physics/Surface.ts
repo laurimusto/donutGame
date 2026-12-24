@@ -11,7 +11,10 @@ export class Surface {
   static readonly Asphalt = new Surface("asphalt", 1, 1);
   static readonly Cobbles = new Surface("cobbles", 0.9, 1.9);
   static readonly Pavement = new Surface("pavement", 1, 1.25);
-  static readonly Icing = new Surface("icing", 0.12, 0.35);
+  static readonly Snow = new Surface("snow", 0.55, 1.2);
+  static readonly Planks = new Surface("planks", 0.9, 1.3);
+  static readonly Gravel = new Surface("gravel", 0.7, 1.55);
+  static readonly Icing = new Surface("icing", 0.2, 0.35);
   static readonly Waffle = new Surface("waffle", 1.1, 1);
   static readonly Wall = new Surface("wall", 0.5, 0);
 }

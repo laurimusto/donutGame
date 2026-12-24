@@ -1,0 +1,163 @@
+import { MathUtils } from "three";
+import type { Contact } from "../../physics/Contact";
+import { Surface } from "../../physics/Surface";
+import type { Game } from "../Game";
+import { GameState } from "../GameState";
+import { Rivals, type Rival } from "../Rivals";
+import type { Run, RunListener } from "../Run";
+import { ResultState } from "./ResultState";
+
+const FULL_STEER = 58; // px
+const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
+
+/** The donut is on its way. One finger steers, buttons hop and boost. */
+export class RollState extends GameState implements RunListener {
+  private finger: number | null = null;
+  private steer = 0;
+  private time = 0;
+  private endWait = 0;
+  private toldAboutIcing = false;
+  private readonly rivals: Rivals;
+  private rival: Rival | null;
+
+  constructor(
+    game: Game,
+    readonly run: Run,
+  ) {
+    super(game);
+    this.rivals = new Rivals(game.plan);
+    this.rival = this.rivals.after(0);
+  }
+
+  override enter(): void {
+    this.run.listener = this;
+    this.game.scene.mode = "chase";
+    this.game.ui.hud.open();
+    if (this.game.profile.runs < 3) this.game.ui.hud.say("Slide your finger left or right to steer", 3.2);
+  }
+
+  override leave(): void {
+    this.run.listener = null;
+    this.game.ui.hud.close();
+    this.game.sound.roll(0, Surface.Asphalt, false);
+    this.game.sound.fizz(false);
+  }
+
+  override onDragStart(): void {
+    this.finger = 0;
+  }
+
+  override onDrag(dx: number): void {
+    const extra = dx > FULL_STEER ? dx - FULL_STEER : dx < -FULL_STEER ? dx + FULL_STEER : 0;
+    if (extra) this.game.input.recentre(extra);
+    const share = MathUtils.clamp(dx / FULL_STEER, -1, 1);
+    // Reacts early: a small move of the finger already turns the donut.
+    this.finger = Math.sign(share) * Math.abs(share) ** 0.8;
+  }
+
+  override onDragEnd(): void {
+    this.finger = null;
+  }
+
+  /** Steers without a finger, for the bot in the films. */
+  set wheel(steer: number) {
+    this.finger = MathUtils.clamp(steer, -1, 1);
+  }
+
+  override onKey(key: string): void {
+    if (key === "ArrowUp" || key === "KeyW") this.onHop();
+    if (key === "Space") this.onFizz();
+  }
+
+  override onHop(): void {
+    if (!this.run.jump()) return;
+    this.game.sound.hop();
+    this.game.haptics.tap("medium");
+  }
+
+  override onFizz(): void {
+    if (this.run.fizz.fire()) this.game.haptics.tap("heavy");
+  }
+
+  override update(dt: number): void {
+    const { run, game } = this;
+    this.time += dt;
+    const wish = this.finger ?? game.keyboard.steer;
+    this.steer += (wish - this.steer) * Math.min(1, dt * 20);
+    run.steering.steer = this.steer;
+    run.advance(dt);
+
+    const { footing } = run.world;
+    game.sound.roll(run.speed, footing.surface, footing.grounded);
+    game.sound.fizz(run.fizz.isBurning);
+    game.ui.hud.update(run);
+    this.watchRivals();
+    this.teachIcing(footing.surface);
+
+    if (run.reachedCup || run.phase === "over") this.endWait += dt;
+    if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(new ResultState(game, run));
+  }
+
+  onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
+    this.game.scene.effects.onCoin(coin, points);
+    this.game.sound.coin();
+  }
+
+  onSmash(...[prop, points]: Parameters<RunListener["onSmash"]>): void {
+    this.game.scene.effects.onSmash(prop, points);
+    this.game.sound.smash();
+    this.game.haptics.tap("medium");
+    this.game.ui.hud.float(`+${points}`);
+  }
+
+  onPad(...[pad, points]: Parameters<RunListener["onPad"]>): void {
+    this.game.scene.effects.onPad(pad, points);
+    this.game.sound.boost();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.float(`Sugar rush! +${points}`);
+  }
+
+  onStunt(...[stunt, points]: Parameters<RunListener["onStunt"]>): void {
+    this.game.sound.stunt(stunt.feat === "close" ? 0 : 1);
+    this.game.ui.hud.float(`${STUNT_NAMES[stunt.feat]} +${points}`);
+  }
+
+  onImpact(speed: number, contact: Contact): void {
+    if (contact.target) return; // counted as a smash
+    this.game.scene.effects.onImpact(speed, contact);
+    const force = MathUtils.clamp(speed / 9, 0, 1);
+    if (force < 0.18) return;
+    this.game.sound.thud(force);
+    this.game.haptics.tap(force > 0.55 ? "heavy" : "medium");
+  }
+
+  onSave(savesLeft: number): void {
+    this.game.scene.effects.onSave(savesLeft);
+    this.game.sound.boing();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.say(savesLeft > 0 ? `Saved by the crust! ${savesLeft} left` : "Saved by the crust!", 1.4);
+  }
+
+  onSplash(points: number): void {
+    this.game.scene.effects.onSplash(points);
+    this.game.scene.mode = "cup";
+    this.game.sound.splash();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.say(`Dunked! +${points}`, 3);
+  }
+
+  /** Tells the player when a pastry on the highscore list falls behind. */
+  private watchRivals(): void {
+    // At the coffee the result sheet tells it.
+    if (!this.rival || this.run.reachedCup || this.run.score < this.rival.score) return;
+    this.game.ui.hud.say(`You passed ${this.rival.name}!`, 1.8);
+    this.game.sound.buy();
+    this.rival = this.rivals.after(this.run.score);
+  }
+
+  private teachIcing(surface: Surface): void {
+    if (this.toldAboutIcing || this.time < 3.4 || this.game.profile.runs > 1 || surface !== Surface.Icing) return;
+    this.toldAboutIcing = true;
+    this.game.ui.hud.say("Pink icing is slippery: stay on it to keep your speed", 3);
+  }
+}

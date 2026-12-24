@@ -1,0 +1,27 @@
+.streets .total { font: 400 17px/1 var(--display); }
+.streets li { display: flex; align-items: center; gap: 6px; padding: 10px 0; }
+.streets .go { flex: 1; min-width: 0; display: grid; grid-template-columns: 84px 1fr; gap: 13px; align-items: center; }
+.streets .go > span { min-width: 0; }
+.streets p { margin-top: 2px; font-size: 14px; line-height: 1.27; color: var(--cocoa-soft); }
+.streets .medal-slot { display: block; height: 20px; margin-top: 5px; }
+.streets .view { width: 84px; height: 84px; border-radius: 18px; background: var(--crease) center / cover; box-shadow: 0 3px 0 var(--crease); }
+.streets .here .view { box-shadow: 0 0 0 3px var(--sugar), 0 0 0 6px var(--icing); }
+.streets .locked .view { filter: grayscale(.85) opacity(.55); }
+.streets .locked h3 { color: var(--cocoa-soft); }
+.streets .locked .medal-slot { display: none; }
+.streets .list { flex: none; color: var(--icing-deep); }
+.view.spring { background-image: url("/streets/spring.webp"); }
+.view.winter { background-image: url("/streets/winter.webp"); }
+.view.harbour { background-image: url("/streets/harbour.webp"); }
+.view.autumn { background-image: url("/streets/autumn.webp"); }
+.view.night { background-image: url("/streets/night.webp"); }
+
+.board ol { margin-top: 10px; }
+.board li { display: grid; grid-template-columns: 26px 24px 1fr auto; gap: 9px; align-items: center; padding: 11px 10px; font-size: 17px; }
+.board li b { text-align: right; font-weight: 700; color: var(--cocoa-soft); font-variant-numeric: tabular-nums; }
+.board li i { width: 24px; height: 24px; border-radius: 50%; }
+.board li i.none { background: none; }
+.board li strong { font: 400 20px/1 var(--display); }
+.board .you { border-radius: 14px; background: #ffe3ee; border-color: transparent; }
+.board .you + li { border-color: transparent; }
+.board .you span { font-weight: 750; }

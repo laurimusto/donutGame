@@ -15,6 +15,7 @@ export interface PavingPlan {
 export class StreetGround implements Ground {
   constructor(
     private readonly hills: HeightProfile,
+    private readonly road: Surface,
     private readonly paving: readonly PavingPlan[],
     private readonly lanes: readonly IcingLane[],
     private readonly ramps: readonly Ramp[],
@@ -57,6 +58,6 @@ export class StreetGround implements Ground {
     for (const lane of this.lanes) {
       if (lane.contains(x, s)) return Surface.Icing;
     }
-    return this.paving.find(({ from, to }) => s >= from && s < to)?.surface ?? Surface.Asphalt;
+    return this.paving.find(({ from, to }) => s >= from && s < to)?.surface ?? this.road;
   }
 }

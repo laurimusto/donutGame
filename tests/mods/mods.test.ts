@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ButterGlaze, DenseDough, FizzBottle, JellyCore, LiquoriceBand, MOD_CATALOGUE, SprinkleStuds } from "../../src/mods/catalogue";
+import { ButterGlaze, CrispyCrust, DenseDough, FizzBottle, HoneyCoat, JellyCore, LiquoriceBand, MOD_CATALOGUE, SprinkleStuds } from "../../src/mods/catalogue";
 import type { DonutMod } from "../../src/mods/DonutMod";
 import { DonutSpec } from "../../src/mods/DonutSpec";
 import { ModLoadout } from "../../src/mods/ModLoadout";
@@ -10,20 +10,35 @@ const withMod = (mod: DonutMod, level: number) => {
   return spec;
 };
 const plain = new DonutSpec();
+/** Bigger is better for all of these. */
+const strengths = (spec: DonutSpec) => [
+  spec.bandStiffness, spec.steering, spec.grip, spec.hold, -spec.rollingResistance, -spec.sideGrip, spec.mass,
+  spec.hopSpeed, spec.bounciness, spec.fizzCharges, spec.fizzThrust, spec.crustSaves, spec.crustKeeps, spec.coinReach,
+];
 
-describe("mods", () => {
-  it("butter glaze makes the donut slippery", () => {
-    const spec = withMod(new ButterGlaze(), 4);
-    expect(spec.grip).toBeLessThan(plain.grip * 0.6);
-    expect(spec.rollingResistance).toBeLessThan(plain.rollingResistance);
+describe("upgrades", () => {
+  it("each one fixes the annoying thing it names", () => {
+    expect(withMod(new LiquoriceBand(), 1).bandStiffness).toBeGreaterThan(plain.bandStiffness * 1.15);
+    expect(withMod(new SprinkleStuds(), 1).steering).toBeGreaterThan(plain.steering * 1.1);
+    expect(withMod(new ButterGlaze(), 1).rollingResistance).toBeLessThan(plain.rollingResistance * 0.95);
+    expect(withMod(new CrispyCrust(), 1).crustSaves).toBe(1);
+    expect(withMod(new JellyCore(), 1).hopSpeed).toBeGreaterThan(2);
+    expect(withMod(new DenseDough(), 1).mass).toBeGreaterThan(plain.mass * 1.1);
+    expect(withMod(new HoneyCoat(), 1).coinReach).toBeGreaterThan(plain.coinReach + 0.2);
+    expect(withMod(new FizzBottle(), 1).fizzCharges).toBe(1);
   });
 
-  it("every mod changes what its label says", () => {
-    expect(withMod(new LiquoriceBand(), 2).bandStiffness).toBeGreaterThan(plain.bandStiffness);
-    expect(withMod(new DenseDough(), 2).mass).toBeGreaterThan(plain.mass);
-    expect(withMod(new JellyCore(), 1).hopSpeed).toBeGreaterThan(2);
-    expect(withMod(new SprinkleStuds(), 2).steering).toBeGreaterThan(plain.steering);
-    expect(withMod(new FizzBottle(), 3).fizzCharges).toBe(3);
+  it.each(MOD_CATALOGUE.map((mod) => [mod.id, mod] as const))("%s has ten levels, and each one is better than the last", (_id, mod) => {
+    expect(mod.maxLevel).toBe(10);
+    for (let level = 1; level <= mod.maxLevel; level++) {
+      const before = withMod(mod, level - 1);
+      const after = withMod(mod, level);
+      expect(mod.read(after), `text of level ${level}`).not.toBe(mod.read(before));
+      const [a, b] = [strengths(before), strengths(after)];
+      // No upgrade ever makes something worse.
+      b.forEach((value, i) => expect(value).toBeGreaterThanOrEqual(a[i]!));
+      expect(b.some((value, i) => value > a[i]!)).toBe(true);
+    }
   });
 
   it("level 0 changes nothing", () => {
@@ -37,20 +52,20 @@ describe("mods", () => {
   });
 
   it("the heaviest donut still floats in coffee", () => {
-    expect(withMod(new DenseDough(), 8).density).toBeLessThan(1000);
+    expect(withMod(new DenseDough(), 10).density).toBeLessThan(1000);
   });
 });
 
 describe("ModLoadout", () => {
   it("previews one level more without buying it", () => {
-    const loadout = new ModLoadout(MOD_CATALOGUE, { glaze: 2 });
-    const glaze = MOD_CATALOGUE[0]!;
-    expect(loadout.build(glaze).grip).toBeLessThan(loadout.build().grip);
-    expect(loadout.levelOf(glaze)).toBe(2);
+    const loadout = new ModLoadout(MOD_CATALOGUE, { band: 2 });
+    const band = MOD_CATALOGUE.find(({ id }) => id === "band")!;
+    expect(loadout.build(band).bandStiffness).toBeGreaterThan(loadout.build().bandStiffness);
+    expect(loadout.levelOf(band)).toBe(2);
   });
 
   it("repairs impossible saved levels", () => {
     const loadout = new ModLoadout(MOD_CATALOGUE, { glaze: 99, band: -3, studs: Number.NaN });
-    expect(loadout.toJSON()).toMatchObject({ glaze: 8, band: 0, studs: 0 });
+    expect(loadout.toJSON()).toMatchObject({ glaze: 10, band: 0, studs: 0 });
   });
 });
