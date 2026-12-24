@@ -1,3 +1,4 @@
+import { Outline } from "../physics/Outline";
 import type { DonutMod } from "./DonutMod";
 import { DonutSpec } from "./DonutSpec";
 
@@ -10,6 +11,8 @@ export class ModLoadout {
   constructor(
     readonly catalogue: readonly DonutMod[],
     saved: ModLevels = {},
+    /** The outline the player drew. */
+    public wish: Outline = Outline.ROUND,
   ) {
     for (const mod of catalogue) {
       const level = Math.floor(Number(saved[mod.id]) || 0);
@@ -36,6 +39,7 @@ export class ModLoadout {
   /** The finished donut. Pass a mod to preview it one level higher. */
   build(preview?: DonutMod): DonutSpec {
     const spec = new DonutSpec();
+    spec.wish = this.wish;
     for (const mod of this.catalogue) {
       const extra = mod === preview && !this.isMaxed(mod) ? 1 : 0;
       mod.applyTo(spec, this.levelOf(mod) + extra);

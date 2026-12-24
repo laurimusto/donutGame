@@ -1,8 +1,9 @@
 # Donut Downhill
 
 Pull a giant donut back in a slingshot, let go, and roll it down the street into
-a cup of coffee. Five streets, a new Daily Street every day, highscores, eight
-upgrades with ten levels each, and far too many kinds of icing.
+a cup of coffee. The donut starts out lumpy. You roll it round, or shape it with
+your finger. Ten streets, a new Daily Street every day, six power-ups on the road,
+highscores, eleven upgrades with ten levels each, and far too many kinds of icing.
 
 TypeScript + Three.js, packaged as an iPhone app with Capacitor.
 How the game works inside is in [PLAN.md](PLAN.md).
@@ -28,7 +29,7 @@ To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local
 | Command | What it does |
 | --- | --- |
 | `npm test` | Checks physics, streets, upgrades, points, saving and the shop |
-| `npm run balance` | A bot plays a whole career and prints how long everything takes |
+| `npm run balance` | A bot plays whole careers and prints how long everything takes. Add `-- careers` to skip the tables |
 | `npm run clip` | Films a vertical clip of today's Daily Street, with sound. Needs Chrome and ffmpeg |
 | `npm run pictures` | Takes the small pictures for the menus again |
 | `npm run textures` | Bakes all textures again from code |
@@ -78,9 +79,14 @@ and tax details in App Store Connect.
 | Daily Street | Recurring, every day at 00:00 UTC | `donutdownhill.score.daily` |
 | Bakery Hill | Classic | `donutdownhill.score.bakery_hill` |
 | Winter Market | Classic | `donutdownhill.score.winter_market` |
+| Candy Forest | Classic | `donutdownhill.score.candy_forest` |
 | Harbour Run | Classic | `donutdownhill.score.harbour_run` |
+| Cinnamon Canyon | Classic | `donutdownhill.score.cinnamon_canyon` |
 | Farm Road | Classic | `donutdownhill.score.farm_road` |
+| Rainy Avenue | Classic | `donutdownhill.score.rainy_avenue` |
 | Night Fair | Classic | `donutdownhill.score.night_fair` |
+| Lava Peak | Classic | `donutdownhill.score.lava_cake_peak` |
+| Moon Cake | Classic | `donutdownhill.score.moon_cake` |
 
 All lists: whole number, high to low.
 
@@ -88,7 +94,7 @@ All lists: whole number, high to low.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0
+git tag v0.3.0 && git push origin v0.3.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

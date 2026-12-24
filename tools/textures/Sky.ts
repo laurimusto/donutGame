@@ -25,6 +25,8 @@ export interface SkyMood {
   /** Moves the cloud map, so every mood has its own clouds. */
   shift: number;
   stars?: boolean;
+  /** The Earth, seen from the Moon: where it is, and half its width in degrees. */
+  earth?: { at: [number, number, number]; size: number };
 }
 
 const mood = (it: SkyMood): SkyMood => ({ ...it, sun: normalise(it.sun) });
@@ -84,6 +86,61 @@ export const SKIES: readonly SkyMood[] = [
     shift: 0.13,
     stars: true,
   }),
+  mood({
+    name: "sky-candy",
+    sun: [-0.4, 0.55, 0.5],
+    low: [1, 0.72, 0.78],
+    high: [0.3, 0.4, 0.86],
+    glow: { colour: [0.3, 0.16, 0.12], focus: 2 },
+    cloudLight: [1.08, 0.72, 0.86],
+    cloudShade: [0.66, 0.42, 0.72],
+    clearness: 0.4,
+    shift: 0.21,
+  }),
+  mood({
+    name: "sky-desert",
+    sun: [0.5, 0.42, 0.6],
+    low: [0.98, 0.8, 0.58],
+    high: [0.07, 0.25, 0.6],
+    glow: { colour: [0.4, 0.26, 0.1], focus: 2 },
+    cloudLight: [1, 0.84, 0.66],
+    cloudShade: [0.6, 0.48, 0.48],
+    clearness: 0.6,
+    shift: 0.44,
+  }),
+  mood({
+    name: "sky-rain",
+    sun: [0.3, 0.6, 0.5],
+    low: [0.36, 0.42, 0.5],
+    high: [0.13, 0.17, 0.24],
+    cloudLight: [0.2, 0.22, 0.26],
+    cloudShade: [0.17, 0.2, 0.26],
+    clearness: 0.06,
+    shift: 0.9,
+  }),
+  mood({
+    name: "sky-lava",
+    sun: [0.1, 0.12, -0.99],
+    low: [0.2, 0.032, 0.01],
+    high: [0.018, 0.01, 0.018],
+    glow: { colour: [0.36, 0.07, 0.01], focus: 12 },
+    cloudLight: [0.24, 0.045, 0.014],
+    cloudShade: [0.03, 0.018, 0.024],
+    clearness: 0.16,
+    shift: 0.67,
+  }),
+  mood({
+    name: "sky-space",
+    sun: [0.5, 0.5, 0.7],
+    low: [0.004, 0.004, 0.008],
+    high: [0.001, 0.001, 0.004],
+    cloudLight: [0, 0, 0],
+    cloudShade: [0, 0, 0],
+    clearness: 2,
+    shift: 0,
+    stars: true,
+    earth: { at: [0.24, 0.3, -0.92], size: 7.5 },
+  }),
 ];
 
 function normalise([x, y, z]: [number, number, number]): [number, number, number] {
@@ -137,8 +194,11 @@ export class Sky extends Picture {
       b += glow.colour[2] * near;
     }
     if (stars) {
-      const shine = this.star(dx, dy, dz) * smooth(0.03, 0.22, dy);
-      const moon = this.moon(dx, dy, dz);
+      const earth = this.earth(dx, dy, dz);
+      if (earth) return earth;
+      const isSpace = this.mood.earth !== undefined;
+      const shine = this.star(dx, dy, dz) * (isSpace ? 1 : smooth(0.03, 0.22, dy));
+      const moon = isSpace ? 0 : this.moon(dx, dy, dz);
       r += shine + moon;
       g += shine + moon * 0.97;
       b += shine * 1.1 + moon * 0.86;
@@ -214,6 +274,35 @@ export class Sky extends Picture {
     const bright = pick(4) ** 5;
     const size = 0.055 + bright * 0.1;
     return Math.max(0, 1 - away / size) * (0.16 + bright * 1.1);
+  }
+
+  /** Oceans, land and clouds on a ball, half in the dark. Null beside it. */
+  private earth(dx: number, dy: number, dz: number): [number, number, number] | null {
+    const { earth, sun } = this.mood;
+    if (!earth) return null;
+    const [ax, ay, az] = normalise(earth.at);
+    const cos = dx * ax + dy * ay + dz * az;
+    const off = (Math.acos(Math.min(1, cos)) * 180) / Math.PI / earth.size;
+    const air = Math.exp(-Math.max(0, off - 1) * 16) * 0.35;
+    if (off > 1.5) return null;
+    // Two directions across the disc, then the point on the ball that faces us.
+    const side = normalise([-az, 0, ax]);
+    const up: [number, number, number] = [ay * side[2] - az * side[1], az * side[0] - ax * side[2], ax * side[1] - ay * side[0]];
+    const scale = Math.tan((earth.size * Math.PI) / 180);
+    const [px, py] = [(dx * side[0] + dz * side[2]) / cos / scale, (dx * up[0] + dy * up[1] + dz * up[2]) / cos / scale];
+    const lit = (nx: number, ny: number, nz: number) => clamp01(0.72 * nx + 0.42 * -ny + 0.5 * nz + 0.08) * (sun[1] > 0 ? 1.15 : 1);
+    if (off > 1) {
+      const glow = air * lit(px, py, 0);
+      return glow < 0.01 ? null : [glow * 0.25, glow * 0.5, glow];
+    }
+    const pz = Math.sqrt(Math.max(0, 1 - px * px - py * py));
+    const land = smooth(0.5, 0.56, this.noise.at(px * 0.3 + 4, py * 0.3 + 2, pz * 0.3) + (this.noise.at(px * 1.1, py * 1.1, pz * 1.1) - 0.5) * 0.3);
+    const dry = smooth(0.4, 0.62, this.noise.at(px * 0.5 + 9, py * 0.5, pz * 0.5));
+    const cloud = smooth(0.5, 0.74, this.noise.at(px * 0.45 + py * 0.25, py * 0.8 + 7, pz * 0.45) + (this.noise.at(px * 1.8, py * 2.4, pz * 1.8) - 0.5) * 0.36);
+    const light = lit(px, py, pz);
+    const ground = [mix(0.02, mix(0.09, 0.42, dry), land), mix(0.12, mix(0.2, 0.32, dry), land), mix(0.38, mix(0.05, 0.16, dry), land)] as const;
+    const rim = (1 - pz) ** 3 * 0.5;
+    return [0, 1, 2].map((c) => (mix(ground[c]!, 0.94, cloud) + rim * [0.25, 0.5, 1][c]!) * light) as [number, number, number];
   }
 
   private moon(dx: number, dy: number, dz: number): number {

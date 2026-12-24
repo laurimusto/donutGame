@@ -82,7 +82,7 @@ export interface Theme {
   plants: PlantStyle;
   fence: string;
   lampsLit: boolean;
-  weather: "snow" | "leaves" | null;
+  weather: "snow" | "leaves" | "rain" | "embers" | null;
   /** Everything beside and above the road. */
   parts: () => readonly SceneryPart[];
 }

@@ -4,17 +4,21 @@ The marketing and income plan is a separate document. This file is about the gam
 
 ## The game
 
-Launch, roll, earn coins, fix what annoyed you, get further. Every street ends in
-a giant cup of coffee. A run takes 15 to 90 seconds.
+Launch, roll, earn coins, fix what annoyed you, get further. You start with a
+lumpy donut and a weak slingshot. Every street ends in a giant cup of coffee.
+A run takes 15 to 100 seconds.
 
 | Part | What it does for the player |
 | --- | --- |
-| Five streets | Each one feels different: dry road, snow, harbour planks, gravel, night fair. Bronze opens the next one |
+| Ten streets | Each one feels different: dry road, snow, chocolate, harbour planks, sand, gravel, rain, night fair, lava, moon. Bronze opens the next one |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
 | Points | Metres, coins, smashes, near misses, flights. Quick feats in a row multiply up to 5x |
 | Rivals | Bagel, Pretzel and Croissant hold bronze, silver and gold. They are characters, not fake players |
-| Missions | 30 small goals, three open at a time |
-| Upgrades | 8 upgrades with 10 levels. Each one fixes one annoying thing |
+| Missions | 35 small goals, three open at a time |
+| Pink icing | Pushes the donut while it rolls on it. The arrows show where to |
+| Power-ups | Six kinds in bubbles: espresso (speed), honey magnet (coins), sugar glass shield (one free crash), giant (flattens cars), marshmallow (big jump), double sugar (points) |
+| Shape | Roll the lumps out with the rolling pin, or draw your own outline with a finger. Round rolls best, a star hops |
+| Upgrades | 11 upgrades with 10 levels: 8 for the donut, 3 for the slingshot. Each one fixes one annoying thing |
 | Looks | 17 icings, 11 toppings, 9 trails. For coins or medals. They never change how the donut rolls |
 
 After each run the sheet shows who is next on the list, what slowed the donut
@@ -37,19 +41,22 @@ regulators in Europe are going after them.
 
 ## Physics
 
-The donut is a solid torus: 1.1 m across, 69 kg.
+The donut is a solid torus: 1.1 m across, 69 kg. Its outline is a list of 60
+radii, so it can have any shape.
 
 | Effect | Formula | Upgrade that changes it |
 | --- | --- | --- |
-| Slingshot | E = ½·k·x² | Liquorice band raises k |
+| Slingshot | E = ½·k·x² | Liquorice band raises k, bigger posts raise x |
+| Launch without sliding | The band presses a little above the middle, at I / (m·R). Then the donut leaves already rolling | None |
+| Lumps | The road pushes at the lowest point of the outline. If that is not under the middle, the donut hops and brakes. Above 7 m/s dough is too soft to feel all of it | Rolling pin makes the outline rounder |
 | Friction | F ≤ μ·N | Sprinkle studs raise μ and win back lost grip on snow and icing |
 | Rolling resistance | F = c·N | Butter glaze and dense dough lower c |
 | Falling flat | F = μ·N with a lower μ on the sides | Butter glaze: slides on instead of stopping |
 | Wind | F = ½·ρ·C·A·v² | Dense dough: same wind, more mass |
-| Spin | v = v₀ / (1 + β), β = I / (m·r²) = 0.52 | None. Starting to spin costs a third of the launch speed |
+| Landing | Only the lowest point of the ring touches first. The rest of the speed stays | Jelly core bounces more |
 | Hop | h = v² / 2g | Jelly core |
 | Crash | bounces over the roof with part of its speed | Crispy crust |
-| Soda jet, caramel arrows | constant push | Fizz bottle |
+| Soda jet, caramel, pink icing, espresso | constant push | Fizz bottle, caramel runway |
 | Floating | Archimedes | None. Dough is lighter than coffee |
 
 The clock runs 1.35 times faster than real life (`PLAY_SPEED` in `Run.ts`),
@@ -58,6 +65,9 @@ because a donut this big looks slow on a small screen.
 Steering only turns and leans the donut. The road pushes it sideways through
 friction, so every surface steers differently without any special rules.
 
+Every street goes down in steps: a steep hill (28 to 37 %), a flat part, then a
+short climb with icing on it. The donut always ends lower than it started.
+
 ## Structure (OOP)
 
 ```
@@ -65,20 +75,23 @@ src/
   physics/   DonutBody, Contact, PhysicsWorld, forces/*     no graphics, no game rules
   level/     Level, StreetDesigner, pieces/*, streets/*     a street is only data
   mods/      DonutMod and its subclasses, ModLoadout        one class per upgrade
+             ShapeBench                                     the outline the player draws
   looks/     Cosmetic, catalogue, Wardrobe
   game/      Game, Run, PlayerProfile, Coach, missions/*    rules
+             powerups/*                                     one class per power-up
              states/*                                       one state per screen
   shop/      Product and its subclasses, Shop, Till         knows nothing about coins on screen
   render/    GameScene, StreetSet, themes/*, scenery/*      reads the physics, never changes it
   ui/  audio/  input/  save/  platform/
 tools/       textures, balance bot, clip studio
-tests/       more than 270 tests
+tests/       more than 430 tests
 ```
 
 Rules that keep it clean:
 
 - **New upgrade** = new subclass of `DonutMod` + one line in `MOD_CATALOGUE`.
 - **New street** = one file in `level/streets/`. A new look = one file in `render/themes/`.
+- **New power-up** = new subclass of `PowerUp` + one line in `POWER_UPS`, and a kind in `PowerUpField.ts`.
 - **New product** = new subclass of `Product` + one line in `PRODUCTS`.
 - **New mission** = one line in `missions/catalogue.ts`.
 - **New force** = new class with `apply()`. The solver stays untouched.
@@ -88,12 +101,15 @@ Rules that keep it clean:
 
 `npm run balance` lets a bot play a whole career. Last result:
 
-| Player | All streets open | All 15 medals |
+| Player | All ten streets open | All 30 medals |
 | --- | --- | --- |
-| Good | after 13 minutes | after 1 hour |
-| Average | after 22 minutes | after 2.4 hours |
-| Average, with double coins | after 14 minutes | after 1.4 hours |
-| Beginner | after 35 minutes | not within 3.5 hours |
+| Good | after 12 minutes | after 1.2 hours |
+| Average | after 17 minutes | after 3.9 hours |
+| Average, with double coins | after 17 minutes | after 2.7 hours |
+| Beginner | after 1.2 hours | 22 of 30 after 9.4 hours |
+
+This is time on the road, without the menus. The bot never gets tired and never
+looks away, so expect real people to need longer.
 
 Nothing is locked behind money. A bag of coins saves time, it does not open anything.
 
@@ -104,11 +120,12 @@ into `main` when the "done when" line is true. Every push to `main` builds the a
 
 | Phase | Branch | Done when |
 | --- | --- | --- |
-| 1. Streets, points, shop | `feature/streets-and-shop` | Done: this version |
-| 2. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
-| 3. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
-| 4. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
-| 5. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
+| 1. Streets, points, shop | `feature/streets-and-shop` | Done |
+| 2. Speed, shape, power-ups, slingshot | `feature/speed-and-shape` | Done: this version |
+| 3. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
+| 4. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
+| 5. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
+| 6. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
 
 ## Known limits
 

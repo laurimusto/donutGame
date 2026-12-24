@@ -19,6 +19,7 @@ import type { GameState } from "./GameState";
 import type { PlayerProfile, RunReport } from "./PlayerProfile";
 import { Run } from "./Run";
 import { AimState } from "./states/AimState";
+import { BenchState } from "./states/BenchState";
 import { BoardState, KitchenState, LooksState, ShopState, StreetsState } from "./states/sheets";
 
 const LONGEST_FRAME = 0.1; // s
@@ -88,6 +89,9 @@ export class Game implements GameView {
       hop: () => this.state.onHop(),
       fizz: () => this.state.onFizz(),
       upgrade: (mod) => this.state.onUpgrade(mod),
+      turnKitchen: (part) => this.state.onTurnTo(part),
+      openBench: () => this.go(new BenchState(this)),
+      takeShape: (idea) => this.state.onShapeIdea(idea),
       tryLook: (item) => this.state.onTryLook(item),
       takeLook: (item) => this.state.onTakeLook(item),
       share: (text) => this.sharer.share(text),
@@ -137,6 +141,13 @@ export class Game implements GameView {
     const run = new Run(this.level, loadout.build());
     this.scene.show(run, loadout, this.profile.wardrobe.outfit, this.profile.scores.furthest(this.plan.id));
     return run;
+  }
+
+  /** Shows the player's own donut and slingshot again, after an upgrade. */
+  rebuild(): void {
+    this.level.reset();
+    const { loadout, wardrobe, scores } = this.profile;
+    this.scene.show(new Run(this.level, loadout.build()), loadout, wardrobe.outfit, scores.furthest(this.plan.id));
   }
 
   /** Changes the donut on screen to the player's own one, for example while trying something on. */

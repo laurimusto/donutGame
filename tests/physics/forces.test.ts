@@ -4,7 +4,7 @@ import { DonutBody } from "../../src/physics/DonutBody";
 import { SlopeGround, type Ground } from "../../src/physics/Ground";
 import { PhysicsWorld } from "../../src/physics/PhysicsWorld";
 import { TorusShape } from "../../src/physics/TorusShape";
-import { BoxCollider, PostCollider } from "../../src/physics/Collider";
+import { BoxCollider, PostCollider, TubCollider } from "../../src/physics/Collider";
 import { CrustBounce } from "../../src/physics/forces/CrustBounce";
 import { ElasticBand } from "../../src/physics/forces/ElasticBand";
 import { Gravity, GRAVITY } from "../../src/physics/forces/Gravity";
@@ -12,6 +12,7 @@ import { JellyHop } from "../../src/physics/forces/JellyHop";
 import { Pool } from "../../src/physics/forces/Pool";
 import { SteeringAssist } from "../../src/physics/forces/SteeringAssist";
 import { SugarRush } from "../../src/physics/forces/SugarRush";
+import { Yeast } from "../../src/physics/forces/Yeast";
 import { Surface } from "../../src/physics/Surface";
 
 const shape = new TorusShape(0.36, 0.19);
@@ -29,23 +30,57 @@ function run(world: PhysicsWorld, seconds: number): void {
   for (let i = 0; i < Math.round(seconds / PhysicsWorld.STEP); i++) world.step();
 }
 
+describe("a donut that grows", () => {
+  it("rolls on at the same speed, gets heavier, and can shrink again", () => {
+    const donut = rollingDonut(12);
+    const yeast = new Yeast();
+    const world = new PhysicsWorld(donut, feel, new SlopeGround(0), [new Gravity(), yeast]);
+    yeast.goal = 1.7;
+    run(world, 1.5);
+    expect(donut.mass).toBeCloseTo(MASS * 1.7 ** 3, 6);
+    expect(donut.speed).toBeCloseTo(12, 0);
+    expect(world.footing.slipSpeed).toBeLessThan(0.05);
+    yeast.goal = 1;
+    run(world, 0.5);
+    run(world, 1);
+    expect(donut.mass).toBeCloseTo(MASS, 9);
+    expect(donut.speed).toBeCloseTo(12, 0);
+  });
+});
+
+describe("the cup", () => {
+  it("catches a donut that comes in much too fast and much too high", () => {
+    for (const high of [0.6, 12]) {
+      const tub = new TubCollider(new Vector3(0, -1.3, -25), 7, -20, -0.1);
+      const donut = rollingDonut(32);
+      donut.position.y = high;
+      const world = new PhysicsWorld(donut, feel, new SlopeGround(0), [new Gravity()], { near: () => [tub] });
+      run(world, 0.95);
+      expect(-donut.position.z).toBeGreaterThan(24);
+      expect(-donut.position.z).toBeLessThan(32);
+    }
+  });
+});
+
 describe("ElasticBand", () => {
-  it("turns stored spring energy into speed: ½·k·x² = ½·m·v²", () => {
+  it("turns stored spring energy into speed and spin: ½·k·x² = ½·m·v²·(1 + β)", () => {
     const k = 1200;
     const left = new Vector3(-1.35, 0, 0);
     const right = new Vector3(1.35, 0, 0);
     const band = new ElasticBand(left, right, k);
     const donut = new DonutBody(shape, MASS);
-    donut.reset(new Vector3(0, 0, 3 - shape.outerRadius));
+    donut.reset(new Vector3(0, 50, 3 - shape.backAt(shape.sweetSpot)));
     const noGround = new SlopeGround(0);
-    donut.position.y = 50;
-    left.y = right.y = 50;
+    left.y = right.y = 50 + shape.sweetSpot;
     run(new PhysicsWorld(donut, feel, noGround, [band]), 1);
 
     const stretch = Math.hypot(1.35, 3) - 1.35;
-    const speed = Math.sqrt((2 * k * stretch ** 2) / MASS);
+    const beta = shape.axialInertia(1) / shape.outerRadius ** 2;
+    const speed = Math.sqrt((2 * k * stretch ** 2) / (MASS * (1 + beta)));
     expect(band.isHooked).toBe(false);
     expect(donut.speed / speed).toBeCloseTo(1, 1);
+    // It leaves the band rolling, so the road has nothing to brake.
+    expect((-donut.angularVelocity.x * shape.outerRadius) / donut.speed).toBeCloseTo(1, 1);
   });
 });
 
@@ -99,7 +134,7 @@ describe("JellyHop", () => {
 describe("SugarRush", () => {
   it("pushes the donut only while it is on the pad", () => {
     const pad = { contains: (_x: number, s: number) => s > 1 && s < 6 };
-    const rush = new SugarRush([pad]);
+    const rush = new SugarRush([pad], 18);
     const world = new PhysicsWorld(rollingDonut(8), feel, new SlopeGround(0), [new Gravity(), rush]);
     run(world, 0.1);
     expect(rush.active).toBeNull();

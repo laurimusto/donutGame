@@ -1,7 +1,10 @@
 import type { DonutSpec } from "./DonutSpec";
 
+/** What an upgrade belongs to. The kitchen has one tab for each. */
+export type ModPart = "donut" | "slingshot";
+
 const LEVELS = 10;
-const PRICE_GROWTH = 1.7;
+const PRICE_GROWTH = 1.82;
 
 /**
  * One upgrade line with ten levels. Every level makes the donut a bit better,
@@ -9,6 +12,7 @@ const PRICE_GROWTH = 1.7;
  */
 export abstract class DonutMod {
   readonly maxLevel: number = LEVELS;
+  readonly part: ModPart = "donut";
 
   protected constructor(
     readonly id: string,

@@ -4,7 +4,7 @@ import { GroundSample, type Ground } from "../physics/Ground";
 import type { Pushable } from "../physics/Pushable";
 import { GRAVITY } from "../physics/forces/Gravity";
 
-export type PropKind = "cup" | "cone" | "crate" | "milk" | "snowman" | "gift" | "barrel" | "pumpkin" | "popcorn";
+export type PropKind = "cup" | "cone" | "crate" | "milk" | "snowman" | "gift" | "barrel" | "pumpkin" | "popcorn" | "cactus" | "gumdrop";
 
 interface PropBuild {
   mass: number;
@@ -23,6 +23,8 @@ export const PROP_BUILDS: Record<PropKind, PropBuild> = {
   barrel: { mass: 20, radius: 0.36, height: 1 },
   pumpkin: { mass: 7, radius: 0.38, height: 0.62 },
   popcorn: { mass: 3, radius: 0.3, height: 0.86 },
+  cactus: { mass: 7, radius: 0.24, height: 1.2 },
+  gumdrop: { mass: 4, radius: 0.36, height: 0.62 },
 };
 
 const turn = new Quaternion();
@@ -71,11 +73,11 @@ export class Prop implements Pushable {
   }
 
   /** Simple flight and bounce. Only runs after the donut has hit it. */
-  update(dt: number, ground: Ground): void {
+  update(dt: number, ground: Ground, gravity = GRAVITY): void {
     if (!this.flying) return;
     if (this.collider.enabled) this.takeOff();
 
-    this.velocity.y -= GRAVITY * dt;
+    this.velocity.y -= gravity * dt;
     this.position.addScaledVector(this.velocity, dt);
     const rate = this.spin.length();
     if (rate > 0.01) {

@@ -10,11 +10,15 @@ export class StreetAtlas {
     private readonly scores: ScoreBook,
   ) {}
 
-  /** The first street is always open. A bronze medal opens the next one. */
+  /**
+   * The first street is always open. A bronze medal opens the next one.
+   * A street that was played once stays open, also when new ones come in between.
+   */
   isOpen(street: string): boolean {
     if (street === DailyStreet.ID) return true;
     const index = this.streets.findIndex(({ id }) => id === street);
-    return index === 0 || (index > 0 && this.medalsOn(this.streets[index - 1]!) > 0);
+    if (index <= 0) return index === 0;
+    return this.scores.best(street) > 0 || this.medalsOn(this.streets[index - 1]!) > 0;
   }
 
   find(street: string): LevelPlan | null {

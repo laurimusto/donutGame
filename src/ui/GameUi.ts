@@ -2,10 +2,12 @@ import type { PlayerProfile } from "../game/PlayerProfile";
 import type { LevelPlan } from "../level/LevelPlan";
 import type { DailyStreet } from "../level/streets/DailyStreet";
 import type { AnyCosmetic } from "../looks/Cosmetic";
-import type { DonutMod } from "../mods/DonutMod";
+import type { DonutMod, ModPart } from "../mods/DonutMod";
+import type { ShapeIdea } from "../mods/ShapeBench";
 import type { Leaderboard } from "../platform/Leaderboard";
 import type { ShareOutcome } from "../platform/Sharer";
 import type { Till } from "../shop/Till";
+import { BenchPanel } from "./BenchPanel";
 import { BoardPanel } from "./BoardPanel";
 import { Hud } from "./Hud";
 import { KitchenPanel } from "./KitchenPanel";
@@ -40,6 +42,10 @@ export interface GameActions {
   hop(): void;
   fizz(): void;
   upgrade(mod: DonutMod): void;
+  /** Shows the upgrades of the donut, or those of the slingshot. */
+  turnKitchen(part: ModPart): void;
+  openBench(): void;
+  takeShape(idea: ShapeIdea): void;
   tryLook(item: AnyCosmetic): void;
   takeLook(item: AnyCosmetic): void;
   share(text: string): Promise<ShareOutcome>;
@@ -51,6 +57,7 @@ export class GameUi {
   readonly hud: Hud;
   readonly result: ResultPanel;
   readonly kitchen: KitchenPanel;
+  readonly bench: BenchPanel;
   readonly streets: StreetsPanel;
   readonly board: BoardPanel;
   readonly looks: LooksPanel;
@@ -61,6 +68,7 @@ export class GameUi {
     this.hud = new Hud(root, actions);
     this.result = new ResultPanel(root, actions);
     this.kitchen = new KitchenPanel(root, actions);
+    this.bench = new BenchPanel(root, actions);
     this.streets = new StreetsPanel(root, actions);
     this.board = new BoardPanel(root, actions);
     this.looks = new LooksPanel(root, actions);

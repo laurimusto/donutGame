@@ -21,15 +21,48 @@ export class DonutBody {
 
   private readonly momentum = new Vector3();
   private readonly spin = new Vector3();
-  private readonly axialInertia: number;
-  private readonly transverseInertia: number;
+  private shapeNow: TorusShape;
+  private massNow: number;
+  private axialInertia = 0;
+  private transverseInertia = 0;
+  private scale = 1;
 
   constructor(
-    readonly shape: TorusShape,
-    readonly mass: number,
+    private readonly normalShape: TorusShape,
+    private readonly normalMass: number,
   ) {
-    this.axialInertia = shape.axialInertia(mass);
-    this.transverseInertia = shape.transverseInertia(mass);
+    this.shapeNow = normalShape;
+    this.massNow = normalMass;
+    this.weigh();
+  }
+
+  get shape(): TorusShape {
+    return this.shapeNow;
+  }
+
+  get mass(): number {
+    return this.massNow;
+  }
+
+  /** 1 = as big as it was baked. */
+  get size(): number {
+    return this.scale;
+  }
+
+  /** Jumps up at `speed` m/s, whatever it was doing before. */
+  leap(speed: number): void {
+    this.velocity.y = Math.max(this.velocity.y, 0) + speed;
+  }
+
+  /** Grows or shrinks. It goes on at the same speed, and rolls instead of sliding. */
+  resize(size: number): void {
+    if (size === this.scale) return;
+    const spin = this.spin.clone().multiplyScalar(this.scale / size);
+    this.scale = size;
+    this.shapeNow = this.normalShape.scaled(size);
+    this.massNow = this.normalMass * size ** 3;
+    this.weigh();
+    this.setMotion(this.velocity, spin);
   }
 
   /** Spin rate in rad/s, world space. Read only: change it with impulses. */
@@ -80,6 +113,13 @@ export class DonutBody {
     this.refreshSpin();
   }
 
+  /** Which angle of the dough points in this direction. The direction must lie in the plane of the ring. */
+  angleOf(direction: Vector3): number {
+    const up = scratch.set(0, 1, 0).applyQuaternion(this.orientation).dot(direction);
+    const back = scratch.set(0, 0, 1).applyQuaternion(this.orientation).dot(direction);
+    return Math.atan2(back, up);
+  }
+
   /** Velocity of the point of the dough that sits at `arm` from the centre. */
   velocityAt(arm: Vector3, out: Vector3): Vector3 {
     return out.crossVectors(this.spin, arm).add(this.velocity);
@@ -115,6 +155,11 @@ export class DonutBody {
     }
     this.orientation.normalize();
     this.refresh();
+  }
+
+  private weigh(): void {
+    this.axialInertia = this.shapeNow.axialInertia(this.massNow);
+    this.transverseInertia = this.shapeNow.transverseInertia(this.massNow);
   }
 
   private refresh(): void {

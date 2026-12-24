@@ -82,28 +82,31 @@ class Career {
 const ground = new Playground();
 const all = (level: number): ModLevels => Object.fromEntries(MOD_CATALOGUE.map(({ id }) => [id, level]));
 
-console.log("Metres (cups out of 5) and score, when all upgrades have the same level. Good player.");
-for (const plan of STREETS) {
-  console.log(`\n${plan.name}, ${plan.length} m, medals at ${plan.medals.join(", ")}`);
-  for (let n = 0; n <= 10; n++) {
-    const { metres, score, cups } = ground.average(plan, all(n), 0.9);
-    console.log(`  level ${n}  ${String(metres).padStart(5)} m  ${cups} cups  ${String(score).padStart(6)} points`);
+/** `npm run balance -- careers` leaves out the tables and only plays the careers. */
+if (process.argv[2] !== "careers") {
+  console.log("Metres (cups out of 5) and score, when all upgrades have the same level. Good player.");
+  for (const plan of STREETS) {
+    console.log(`\n${plan.name}, ${plan.length} m, medals at ${plan.medals.join(", ")}`);
+    for (const n of [0, 2, 4, 6, 8, 10]) {
+      const { metres, score, cups } = ground.average(plan, all(n), 0.9, 4);
+      console.log(`  level ${n}  ${String(metres).padStart(5)} m  ${cups} cups  ${String(score).padStart(6)} points`);
+    }
   }
+  
+  console.log("\nWhat one upgrade is worth: three levels more, starting from level 2 everywhere. Average share of the street.");
+  const share = (mods: ModLevels) =>
+    Math.round((STREETS.reduce((sum, plan) => sum + ground.average(plan, mods, 0.9, 4).metres / plan.length, 0) / STREETS.length) * 100);
+  console.log(`  nothing more       ${share(all(2))} %`);
+  for (const { id, title } of MOD_CATALOGUE) console.log(`  ${title.padEnd(18)} ${share({ ...all(2), [id]: 5 })} %`);
+  
+  console.log("\nDaily Street, next 30 days, good player, best of 3:");
+  const start = Date.now();
+  const results = Array.from({ length: 30 }, (_, day) => {
+    const { plan, recipe } = new DailyStreet(DailyStreet.dayOf(new Date(start + day * 864e5)));
+    return Math.max(...[1, 2, 3].map(() => ground.roll(plan, new ModLoadout(MOD_CATALOGUE, recipe), 0.92).score));
+  });
+  console.log(`  ${results.join(" ")}`);
 }
-
-console.log("\nWhat one upgrade is worth: three levels more, starting from level 2 everywhere. Average share of the street.");
-const share = (mods: ModLevels) =>
-  Math.round((STREETS.reduce((sum, plan) => sum + ground.average(plan, mods, 0.9, 4).metres / plan.length, 0) / STREETS.length) * 100);
-console.log(`  nothing more       ${share(all(2))} %`);
-for (const { id, title } of MOD_CATALOGUE) console.log(`  ${title.padEnd(18)} ${share({ ...all(2), [id]: 5 })} %`);
-
-console.log("\nDaily Street, next 30 days, good player, best of 3:");
-const start = Date.now();
-const results = Array.from({ length: 30 }, (_, day) => {
-  const { plan, recipe } = new DailyStreet(DailyStreet.dayOf(new Date(start + day * 864e5)));
-  return Math.max(...[1, 2, 3].map(() => ground.roll(plan, new ModLoadout(MOD_CATALOGUE, recipe), 0.92).score));
-});
-console.log(`  ${results.join(" ")}`);
 
 for (const [label, skill, doubled] of [
   ["Good player", 0.92, false],
@@ -112,6 +115,6 @@ for (const [label, skill, doubled] of [
   ["Beginner", 0.3, false],
 ] as const) {
   const career = new Career(ground, skill, doubled);
-  career.play(200);
+  career.play(400);
   console.log(`\n${label}:\n${career.log.join("\n")}`);
 }

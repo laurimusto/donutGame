@@ -6,12 +6,16 @@ import { GRAVITY } from "./Gravity";
 
 const SPARE_HEIGHT = 0.3; // m
 const SLOWEST = 5; // m/s
+/** Share of the speed that is left when the shield takes the crash. */
+const SHIELD_KEEPS = 0.95;
 
 /**
  * A crispy crust does not stop at a car. The donut bounces straight up,
  * and goes on over the roof as soon as it is high enough.
  */
 export class CrustBounce implements Force {
+  /** A shield takes the next crash, so the crust does not have to. */
+  isShielded = false;
   private clearHeight: number | null = null;
   private onward = 0;
   private readonly motion = new Vector3();
@@ -21,6 +25,7 @@ export class CrustBounce implements Force {
     private savesLeft: number,
     /** Share of the speed that is left after a crash. */
     private readonly keeps: number,
+    private readonly gravity = GRAVITY,
   ) {}
 
   get saves(): number {
@@ -29,13 +34,14 @@ export class CrustBounce implements Force {
 
   /** Call right after a crash. Returns true when the crust saved the donut. */
   catch(body: DonutBody, speedBefore: number, roofHeight: number): boolean {
-    if (this.savesLeft <= 0 || this.clearHeight !== null) return false;
-    this.savesLeft--;
-    this.onward = Math.max(SLOWEST, speedBefore * this.keeps);
+    if (this.clearHeight !== null || (this.savesLeft <= 0 && !this.isShielded)) return false;
+    if (!this.isShielded) this.savesLeft--;
+    this.onward = Math.max(SLOWEST, speedBefore * (this.isShielded ? SHIELD_KEEPS : this.keeps));
+    this.isShielded = false;
     this.clearHeight = roofHeight + body.shape.outerRadius;
     const climb = Math.max(0.5, this.clearHeight + SPARE_HEIGHT - body.position.y);
     body.reset(body.position);
-    this.move(body, 1.5, Math.sqrt(2 * GRAVITY * climb));
+    this.move(body, 1.5, Math.sqrt(2 * this.gravity * climb));
     return true;
   }
 

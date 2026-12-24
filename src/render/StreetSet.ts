@@ -1,14 +1,20 @@
 import { CanvasTexture, Group, InstancedMesh, Mesh, Points, Sprite, type BufferGeometry, type Material, type Vector3 } from "three";
 import type { Coin } from "../level/CoinField";
 import type { Level } from "../level/Level";
+import type { Obstacle } from "../level/Obstacle";
+import { SugarPad } from "../level/SugarPad";
 import { BestMarker } from "./BestMarker";
+import { CaramelView } from "./CaramelView";
 import { CoinView } from "./CoinView";
 import { ContactShadow } from "./ContactShadow";
 import { CupView } from "./CupView";
+import { IcingView } from "./IcingView";
 import { LevelView } from "./LevelView";
 import { Materials } from "./Materials";
-import { PadView } from "./PadView";
+import { ObstacleView } from "./ObstacleView";
+import { PowerUpView } from "./PowerUpView";
 import { PropView } from "./PropView";
+import { RoadTrack } from "./RoadTrack";
 import type { TextureLibrary } from "./TextureLibrary";
 import type { Theme } from "./themes/Theme";
 import { Weather } from "./Weather";
@@ -18,12 +24,16 @@ export class StreetSet {
   readonly group = new Group();
   readonly shadow: ContactShadow;
   readonly best: BestMarker;
+  readonly track: RoadTrack;
 
   private readonly view: LevelView;
   private readonly props: PropView;
   private readonly coins: CoinView;
   private readonly cup: CupView;
-  private readonly pads: PadView;
+  private readonly pads: CaramelView;
+  private readonly icing: IcingView;
+  private readonly obstacles: ObstacleView;
+  private readonly powerUps: PowerUpView;
   private readonly weather: Weather | null;
 
   constructor(
@@ -34,19 +44,32 @@ export class StreetSet {
     const materials = new Materials(textures);
     this.view = new LevelView(level, theme, materials);
     this.props = new PropView(level.props, materials);
-    this.coins = new CoinView(level.coins.coins);
+    this.coins = new CoinView(level.coins.items);
+    this.icing = new IcingView(level, materials);
+    this.obstacles = new ObstacleView(level, theme, materials);
+    this.powerUps = new PowerUpView(level);
+    this.track = new RoadTrack(level.ground);
     this.cup = new CupView(level, theme, materials);
-    this.pads = new PadView(level);
+    const { LENGTH, HALF_WIDTH } = SugarPad;
+    this.pads = new CaramelView(level, level.pads.map(({ plan }) => ({ from: plan.at, length: LENGTH, x: plan.x, halfWidth: HALF_WIDTH })));
     this.best = new BestMarker(level);
     this.shadow = new ContactShadow(level.ground);
     this.weather = theme.weather ? new Weather(theme.weather) : null;
     this.group.add(this.view.group, this.props.group, this.coins.mesh, this.cup.group, this.pads.mesh, this.best.group, this.shadow.mesh);
+    this.group.add(this.icing.group, this.obstacles.group, this.powerUps.group, this.track.mesh);
     if (this.weather) this.group.add(this.weather.points);
   }
 
   /** Puts everything back for a new run. */
   reset(): void {
     this.coins.reset();
+    this.obstacles.reset();
+    this.powerUps.reset();
+    this.track.reset();
+  }
+
+  crush(obstacle: Obstacle): void {
+    this.obstacles.crush(obstacle);
   }
 
   popCoin(coin: Coin): void {
@@ -57,12 +80,16 @@ export class StreetSet {
     this.cup.splash(point);
   }
 
-  update(dt: number, viewer: Vector3, donut: Vector3, pixels: number): void {
+  /** @param isOnIcing the donut is on a stripe right now */
+  update(dt: number, viewer: Vector3, donut: Vector3, pixels: number, isOnIcing: boolean): void {
     this.view.update(dt, viewer);
     this.props.update(donut.z);
     this.coins.update(dt, donut.z, donut);
     this.cup.update(dt, viewer.z);
     this.pads.update(dt);
+    this.icing.update(dt, isOnIcing);
+    this.obstacles.update(dt, viewer);
+    this.powerUps.update(dt, viewer);
     this.weather?.update(dt, viewer, pixels);
   }
 

@@ -135,12 +135,19 @@ export class DonutGeometry {
     geometry.setAttribute("uv", new BufferAttribute(uv, 2));
     geometry.setAttribute("color", new BufferAttribute(colour, 3));
     geometry.setIndex(index);
-    geometry.computeVertexNormals();
-    this.joinSeam(geometry, columns, rows);
+    geometry.userData = { columns, rows };
+    DonutGeometry.smooth(geometry);
     return geometry;
   }
 
-  private joinSeam(geometry: BufferGeometry, columns: number, rows: number): void {
+  /** Fresh normals for a sheet, for example after it was bent. */
+  static smooth(geometry: BufferGeometry): void {
+    const { columns, rows } = geometry.userData as { columns: number; rows: number };
+    geometry.computeVertexNormals();
+    DonutGeometry.joinSeam(geometry, columns, rows);
+  }
+
+  private static joinSeam(geometry: BufferGeometry, columns: number, rows: number): void {
     const normal = geometry.getAttribute("normal");
     const position = geometry.getAttribute("position");
     const a = new Vector3();

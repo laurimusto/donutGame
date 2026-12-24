@@ -5,6 +5,7 @@ import type { AnyCosmetic } from "../looks/Cosmetic";
 import { Wardrobe } from "../looks/Wardrobe";
 import type { DonutMod } from "../mods/DonutMod";
 import { ModLoadout } from "../mods/ModLoadout";
+import { ShapeBench } from "../mods/ShapeBench";
 import type { SaveData } from "../save/SaveStore";
 import { DoubleCoins } from "../shop/catalogue";
 import { Goods } from "../shop/Goods";
@@ -71,7 +72,7 @@ export class PlayerProfile {
   private dailyBonus: string;
 
   constructor(catalogue: readonly DonutMod[], saved: SaveData | null = null) {
-    this.loadout = new ModLoadout(catalogue, saved?.mods);
+    this.loadout = new ModLoadout(catalogue, saved?.mods, ShapeBench.read(saved?.shape));
     this.scores = new ScoreBook(saved?.records);
     this.atlas = new StreetAtlas(STREETS, this.scores);
     this.missions = new MissionBoard(MISSIONS, saved?.missions);
@@ -162,6 +163,7 @@ export class PlayerProfile {
       coins: this.purse,
       runs: this.runCount,
       mods: this.loadout.toJSON(),
+      shape: this.loadout.wish.isRound ? [] : this.loadout.wish.points.map((radius) => Math.round(radius * 1000) / 1000),
       muted: this.muted,
       street: this.street,
       records: this.scores.toJSON(),

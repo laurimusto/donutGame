@@ -9,6 +9,8 @@ export interface SaveData {
   coins: number;
   runs: number;
   mods: ModLevels;
+  /** The outline the player drew, as shares of the radius. Empty = round. */
+  shape: number[];
   muted: boolean;
   /** Street the player rolled on last. */
   street: string;

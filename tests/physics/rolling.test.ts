@@ -83,6 +83,33 @@ describe("free flight", () => {
   });
 });
 
+describe("landing", () => {
+  /** A rolling donut comes down on a street that goes up in front of it. */
+  const land = (forward: number, fall: number, grade: number, bounciness: number) => {
+    const world = onSlope(-Math.atan(grade), { bounciness });
+    const { donut } = world;
+    donut.reset(new Vector3(0, 3, 0));
+    donut.setMotion(new Vector3(0, -fall, -forward), new Vector3(-forward / shape.outerRadius, 0, 0));
+    while (world.footing.airTime > 0 || !world.footing.grounded) world.step();
+    return donut.velocity;
+  };
+
+  it("only takes the speed that goes into the road, however fast it comes in", () => {
+    const [forward, fall, grade] = [40, 16, 0.19];
+    const flat = 1 / Math.hypot(1, grade);
+    const into = (fall + forward * grade) * flat;
+    const after = land(forward, fall, grade, 0.28);
+    // Into the road it bounces back with 28 %. Along the road only a little friction works.
+    expect(after.y * flat + after.z * grade * flat).toBeCloseTo(into * 0.28, 0);
+    expect(after.length()).toBeGreaterThan(36);
+    expect(after.y).toBeLessThan(14);
+  });
+
+  it("loses almost nothing where the street goes down as steeply as the donut falls", () => {
+    expect(land(30, 9, -0.3, 0).length()).toBeGreaterThan(Math.hypot(30, 9) * 0.99);
+  });
+});
+
 describe("falling over", () => {
   it("wobbles, falls flat and comes to rest", () => {
     const world = onSlope(0, { rollingResistance: 0.05, bounciness: 0.2 });

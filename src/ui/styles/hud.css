@@ -2,7 +2,25 @@
 .hud b { font-weight: 400; font-variant-numeric: tabular-nums; }
 .hud > p { position: absolute; top: calc(var(--top) + 10px); font-size: 20px; line-height: 1; }
 .hud .score { inset-inline: 0; top: calc(var(--top) + 2px); text-align: center; font-size: 52px; -webkit-text-stroke-width: 7px; }
-.hud .speed { left: var(--side); }
+.hud .speed { left: var(--side); top: calc(var(--top) + 4px); display: grid; grid-template-columns: auto auto; column-gap: 7px; align-items: center; transition: color .12s; }
+.hud .speed b { font-size: 36px; }
+.hud .speed span { font-size: 15px; -webkit-text-stroke-width: 4px; margin-top: -2px; }
+.hud .speed i { width: 0; height: 0; border: 9px solid transparent; border-top-width: 0; border-bottom: 14px solid #63e07b; opacity: 0; transition: opacity .15s, transform .15s; filter: drop-shadow(0 1px 1px var(--cocoa)); }
+.hud .speed.up i { opacity: 1; animation: climb .5s infinite alternate ease-in-out; }
+.hud .speed.down i { opacity: 1; border-bottom-color: #ff9d5c; transform: rotate(180deg); }
+.hud .speed.iced { color: #ffc0dc; }
+.hud .speed.hot { color: #ffc27a; }
+.hud .speed.iced b, .hud .speed.hot b { animation: throb .36s infinite alternate ease-in-out; }
+@keyframes climb { to { transform: translateY(-5px); } }
+@keyframes throb { to { transform: scale(1.12); } }
+
+/* Power-ups that work right now: the ring runs out */
+.powers { position: absolute; left: var(--side); top: calc(var(--top) + 72px); display: grid; gap: 9px; }
+.powers li { position: relative; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(#fff calc(var(--left, 1) * 360deg), rgb(58 26 34 / .55) 0); box-shadow: 0 0 0 3px var(--cocoa); color: #fff; animation: grow .35s cubic-bezier(.3, 1.9, .5, 1); }
+.powers li::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--tint); }
+.powers svg { position: relative; width: 31px; height: 31px; }
+.powers .ending { animation: blink .3s infinite alternate; }
+@keyframes blink { to { opacity: .45; } }
 .hud .picked { right: var(--side); }
 .hud .picked .coin { -webkit-text-stroke: 0; }
 .hud .track { position: absolute; top: calc(var(--top) + 66px); left: 50%; width: min(52vw, 240px); height: 10px; margin-left: calc(min(52vw, 240px) / -2); border-radius: 5px; background: rgb(58 26 34 / .45); }
@@ -18,7 +36,7 @@
 .combo.up { animation: grow .35s cubic-bezier(.3, 1.9, .5, 1); }
 @keyframes grow { from { transform: scale(1.7) rotate(-12deg); } }
 
-.hud .note { top: 27%; inset-inline: 24px; text-align: center; font-size: 25px; line-height: 1.2; opacity: 0; transform: translateY(8px); transition: .25s; }
+.hud .note { top: 27%; inset-inline: 24px; text-align: center; font-size: 25px; line-height: 1.2; text-wrap: balance; opacity: 0; transform: translateY(8px); transition: .25s; }
 .hud .note.on { opacity: 1; transform: none; }
 .actions { position: absolute; right: var(--side); bottom: calc(var(--bottom) + 22px); display: grid; gap: 16px; }
 .round.big { position: relative; width: 76px; height: 76px; background: conic-gradient(var(--icing) calc(var(--charge, 1) * 360deg), rgb(58 26 34 / .5) 0); box-shadow: 0 0 0 4px #fff, 0 6px 12px rgb(58 26 34 / .35); -webkit-text-stroke: 0; }

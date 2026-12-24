@@ -8,6 +8,8 @@ const LIQUID_DENSITY = 1000; // coffee is mostly water
 const THICKNESS = 3.2; // 1/s
 /** How hard the water turns a floating donut flat, N·m per kg. */
 const RIGHTING = 10;
+/** The coffee is stirred: it flows to the middle, this many m/s for every metre away from it. */
+const STIR = 0.45;
 
 /** Coffee: lifts the donut (Archimedes) and slows it down. */
 export class Pool implements Force {
@@ -18,6 +20,7 @@ export class Pool implements Force {
   constructor(
     private readonly centre: Vector3,
     private readonly radius: number,
+    private readonly gravity = GRAVITY,
   ) {}
 
   get isTouched(): boolean {
@@ -33,8 +36,9 @@ export class Pool implements Force {
     if (under <= 0) return;
     this.touched = true;
 
-    this.push.set(0, LIQUID_DENSITY * shape.volume * under * GRAVITY, 0);
-    this.push.addScaledVector(velocity, -THICKNESS * mass * under);
+    this.push.set(0, LIQUID_DENSITY * shape.volume * under * this.gravity, 0);
+    this.level.set(this.centre.x - position.x, 0, this.centre.z - position.z).multiplyScalar(STIR).sub(velocity);
+    this.push.addScaledVector(this.level, THICKNESS * mass * under);
     body.applyForce(this.push, dt);
 
     const spinLoss = Math.min(1, 1.5 * under * dt) * shape.transverseInertia(mass);

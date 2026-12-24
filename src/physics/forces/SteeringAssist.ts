@@ -44,7 +44,8 @@ export class SteeringAssist implements Force {
     const up = footing.normal;
     this.travel.copy(body.velocity).addScaledVector(up, -body.velocity.dot(up));
     const speed = this.travel.length();
-    const strength = MathUtils.smoothstep(speed, FADE_START, FADE_END) * (footing.grounded ? 1 : 0.35);
+    const { isRolling } = footing;
+    const strength = MathUtils.smoothstep(speed, FADE_START, FADE_END) * (isRolling ? 1 : 0.35);
     if (strength <= 0) return;
     this.travel.divideScalar(speed);
 
@@ -57,10 +58,10 @@ export class SteeringAssist implements Force {
     if (this.heading.lengthSq() < 0.02) this.heading.copy(this.travel);
     this.heading.normalize();
 
-    const yaw = this.yawStep(up, speed, footing.grounded);
+    const yaw = this.yawStep(up, speed, isRolling);
     this.heading.applyAxisAngle(up, yaw);
 
-    const leanGoal = footing.grounded ? this.wish * MAX_LEAN : 0;
+    const leanGoal = isRolling ? this.wish * MAX_LEAN : 0;
     this.lean += (leanGoal - this.lean) * Math.min(1, dt / 0.12);
     this.target
       .crossVectors(this.heading, up)
@@ -70,9 +71,9 @@ export class SteeringAssist implements Force {
     this.turnAxisTo(body, strength, dt);
   }
 
-  private yawStep(up: Vector3, speed: number, grounded: boolean): number {
+  private yawStep(up: Vector3, speed: number, isRolling: boolean): number {
     const slipAngle = Math.atan2(this.turn.crossVectors(this.travel, this.heading).dot(up), this.travel.dot(this.heading));
-    const wanted = grounded ? (-this.wish * this.authority) / Math.max(speed, 5) : 0;
+    const wanted = isRolling ? (-this.wish * this.authority) / Math.max(speed, 5) : 0;
     return (wanted - slipAngle * SELF_ALIGN) * RESPONSE;
   }
 

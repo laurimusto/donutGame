@@ -1,10 +1,30 @@
-.kitchen li { display: grid; grid-template-columns: 50px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; }
+.kitchen li { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; }
 .kitchen .icon svg { display: block; width: 50px; height: 50px; }
 .kitchen h3 em { margin-left: 7px; color: var(--cocoa-soft); font-size: 13.5px; font-weight: 650; font-style: normal; white-space: nowrap; }
 .kitchen li p { margin-top: 2px; font-size: 14px; line-height: 1.28; color: var(--cocoa-soft); }
 .kitchen li p b { color: var(--cocoa); }
 .kitchen li .change { color: var(--icing-deep); font-weight: 700; font-variant-numeric: tabular-nums; }
 .stamps { display: flex; gap: 3px; margin-top: 6px; }
-.stamps i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, transparent 0 21%, var(--crease) 23%); }
+.stamps i { flex: 0 1 14px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, transparent 0 21%, var(--crease) 23%); }
 .stamps i.on { background: radial-gradient(circle, transparent 0 21%, var(--icing) 23% 55%, var(--dough) 58%); animation: stamp .3s cubic-bezier(.3, 1.8, .5, 1); }
 .price.full .coin { display: none; }
+.kitchen .scroll { margin-top: 2px; padding-top: 2px; }
+.kitchen .badge { position: relative; display: inline-block; right: auto; top: -6px; width: 13px; height: 13px; margin-left: 5px; border-width: 0; vertical-align: top; }
+.chip { min-height: 38px; margin-top: 9px; padding: 5px 16px 7px; border-radius: 19px; background: var(--crease); color: var(--icing-deep); font: 400 16px/1 var(--display); }
+
+/* The shaping bench */
+.bench .body { padding: 40px 20px 6px; }
+.bench .ride { display: grid; grid-template-columns: auto 1fr 3em; align-items: center; gap: 10px; margin: 10px 0 8px; font-weight: 700; }
+.bench .ride i { display: block; height: 14px; border-radius: 7px; background: var(--crease); overflow: hidden; }
+.bench .ride i b { display: block; height: 100%; border-radius: 7px; background: var(--icing); transition: width .12s; }
+.bench .ride em { font: 400 18px/1 var(--display); text-align: right; color: var(--icing-deep); }
+.ideas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: 12px -8px 4px; }
+.ideas button { display: grid; justify-items: center; gap: 3px; min-height: 66px; padding: 4px 0; border-radius: 14px; font-size: 13px; font-weight: 650; color: var(--cocoa-soft); }
+.ideas svg { width: 44px; height: 44px; }
+.ideas button:active { background: var(--crease); }
+
+@media (max-width: 350px) {
+  .kitchen li { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 9px; }
+  .kitchen .icon svg { width: 38px; height: 38px; }
+  .bench .body { padding-top: 34px; }
+}

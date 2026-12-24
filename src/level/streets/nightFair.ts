@@ -4,24 +4,24 @@ import { DoubleJump, RushHour, Slalom, SugarJump, WaffleJump } from "../pieces/s
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
 
-/** Level 5. The longest street, and the fastest one. */
+/** Level 8. More sugar pads than any other street. */
 export const nightFair = new StreetDesigner({
   id: "night-fair",
   name: "Night Fair",
   about: "Long, fast and crowded",
   theme: "night",
-  medals: [5000, 14000, 25000],
+  medals: [15000, 31000, 54000],
   road: Surface.Asphalt,
   seed: 58,
   kit: STREET_KITS.night,
 })
-  .hill({ steep: 0.17, flat: -0.005 }, new RushHour(), new SugarStrip())
-  .hill({ steep: 0.16, flat: -0.015 }, new SugarJump(), new SmashAlley(), new Zigzag())
-  .hill({ steep: 0.16, flat: -0.02 }, new Slalom(), new CrateWall(), new SugarStrip())
-  .hill({ steep: 0.16, flat: -0.02 }, new DoubleJump(), new ParkedMess(), new SmashAlley())
-  .hill({ steep: 0.16, flat: -0.02 }, new RushHour(), new IcingRun(), new CrateWall())
-  .hill({ steep: 0.16, flat: -0.02 }, new WaffleJump(), new SugarStrip(), new Zigzag())
-  .hill({ steep: 0.165, flat: -0.025 }, new SugarJump(), new ParkedMess(), new SmashAlley())
-  .hill({ steep: 0.165, flat: -0.025 }, new Slalom(), new SugarStrip(), new CrateWall())
-  .hill({ steep: 0.17, flat: -0.025 }, new SugarJump(), new IcingRun(), new SmashAlley())
+  .hill({ steep: 0.3, flat: -0.005, climb: 8 }, new RushHour(), new SugarStrip())
+  .hill({ steep: 0.29, flat: -0.015, climb: 9 }, new SugarJump(), new SmashAlley(), new Zigzag())
+  .hill({ steep: 0.29, flat: -0.02, climb: 10 }, new Slalom(), new CrateWall(), new SugarStrip())
+  .hill({ steep: 0.29, flat: -0.02, climb: 11 }, new DoubleJump(), new ParkedMess(), new SmashAlley())
+  .hill({ steep: 0.29, flat: -0.02, climb: 11 }, new RushHour(), new IcingRun(), new CrateWall())
+  .hill({ steep: 0.29, flat: -0.02, climb: 12 }, new WaffleJump(), new SugarStrip(), new Zigzag())
+  .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new SugarJump(), new ParkedMess(), new SmashAlley())
+  .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new Slalom(), new SugarStrip(), new CrateWall())
+  .hill({ steep: 0.3, flat: -0.025, climb: 7 }, new SugarJump(), new IcingRun(), new SmashAlley())
   .finish();

@@ -24,7 +24,7 @@ export class FinishCup {
   }
 
   /** A fresh pool of coffee for one run. */
-  pour(): Pool {
-    return new Pool(this.centre, FinishCup.RADIUS);
+  pour(gravity?: number): Pool {
+    return new Pool(this.centre, FinishCup.RADIUS, gravity);
   }
 }

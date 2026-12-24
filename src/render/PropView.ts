@@ -17,43 +17,53 @@ import {
 import { PROP_BUILDS, type Prop, type PropKind } from "../level/Prop";
 import type { Materials } from "./Materials";
 import { MeshWriter } from "./MeshWriter";
+import { cactus } from "./scenery/Canyon";
+import { gumdrop } from "./scenery/sweets";
 
 const DRAW_RANGE = 170; // m ahead of the donut
 const BEHIND = 9; // m
 const ONE = new Vector3(1, 1, 1);
+/** Kinds that come in many colours. */
+const TINTS: Partial<Record<PropKind, readonly Color[]>> = {
+  gumdrop: ["#ff5f9a", "#58cfa8", "#ffb02e", "#8f6ae6", "#5cb8ff"].map((hex) => new Color(hex)),
+};
 const size = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 /** Cups, crates, snowmen and the rest. One draw call per kind. */
 export class PropView {
   readonly group = new Group();
-  private readonly sets: { mesh: InstancedMesh; props: Prop[] }[] = [];
+  private readonly sets: { mesh: InstancedMesh; props: Prop[]; tints?: readonly Color[] }[] = [];
   private readonly matrix = new Matrix4();
 
   constructor(props: readonly Prop[], materials: Materials) {
     for (const kind of Object.keys(PROP_BUILDS) as PropKind[]) {
       const mine = props.filter((prop) => prop.kind === kind);
       if (mine.length === 0) continue;
-      const material: Material = kind === "crate" ? materials.surface("wood") : materials.trim;
+      const material: Material = kind === "crate" ? materials.surface("wood") : kind === "gumdrop" ? materials.carPaint : materials.trim;
       const mesh = new InstancedMesh(this.shape(kind), material, mine.length);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
-      this.sets.push({ mesh, props: mine });
+      const tints = TINTS[kind];
+      if (tints) mine.forEach((_, i) => mesh.setColorAt(i, tints[i % tints.length]!));
+      this.sets.push({ mesh, props: mine, tints });
       this.group.add(mesh);
     }
   }
 
   /** Draws only what is near, so a long street costs no more than a short one. */
   update(donutZ: number): void {
-    for (const { mesh, props } of this.sets) {
+    for (const { mesh, props, tints } of this.sets) {
       let shown = 0;
-      for (const { position, orientation } of props) {
+      props.forEach(({ position, orientation }, i) => {
         const ahead = donutZ - position.z;
-        if (ahead < -BEHIND || ahead > DRAW_RANGE) continue;
+        if (ahead < -BEHIND || ahead > DRAW_RANGE) return;
+        if (tints) mesh.setColorAt(shown, tints[i % tints.length]!);
         mesh.setMatrixAt(shown++, this.matrix.compose(position, orientation, ONE));
-      }
+      });
       mesh.count = shown;
       mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
@@ -70,6 +80,8 @@ export class PropView {
       barrel: () => this.barrel(writer, down),
       pumpkin: () => this.pumpkin(writer, down),
       popcorn: () => this.popcorn(writer, down),
+      cactus: () => writer.add(cactus(), new Matrix4().makeScale(1.15, 1.15, 1.15).setPosition(0, down, 0), new Color("#ffffff")),
+      gumdrop: () => writer.add(gumdrop(), new Matrix4().makeScale(0.68, 0.62, 0.68).setPosition(0, down, 0), new Color("#ffffff")),
     };
     draw[kind]();
     return writer.build();

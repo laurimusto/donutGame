@@ -116,7 +116,7 @@ export class Studio {
       while (this.runTime < LONGEST_RUN && sinceSplash < AFTER_SPLASH) {
         this.play();
         const { run } = this; // null while the band is still pulled back
-        if (run?.phase === "over") break;
+        if (run?.phase === "over" && !run.reachedCup) break;
         if (run?.reachedCup) sinceSplash += STEP;
         scores.push(run?.score ?? 0);
       }
@@ -182,7 +182,7 @@ export class Studio {
     this.runTime = 0;
     this.bot = null;
     this.game.go(new AimState(this.game));
-    this.game.current.onDragStart();
+    this.game.current.onDragStart(0, 0);
   }
 
   /** One small step of the game with the bot at the wheel. */

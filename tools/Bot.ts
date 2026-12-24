@@ -19,7 +19,7 @@ class Wishes {
   }
 
   at(row: number): Float32Array {
-    return this.rows[Math.min(row, this.rows.length - 1)]!;
+    return this.rows[Math.max(0, Math.min(row, this.rows.length - 1))]!;
   }
 
   private rate({ plan, obstacles }: Level, s: number, smashesThings: boolean): Float32Array {
@@ -34,6 +34,7 @@ class Wishes {
         const t = (s - row.from) / (row.to - row.from);
         if (t >= 0 && t <= 1 && Math.abs(x - (row.fromX + (row.toX - row.fromX) * t)) < 0.6) wish += 0.35;
       }
+      for (const bubble of plan.powerUps) if (Math.abs(s - bubble.at) < ROW * 0.7 && Math.abs(x - bubble.x) < 0.9) wish += 2.5;
       for (const { plan: solid, halfSpan, halfDepth } of obstacles) {
         if (Math.abs(s - solid.at) < halfDepth + 2.5 && Math.abs(x - solid.x) < halfSpan + 0.55) wish -= 40;
       }

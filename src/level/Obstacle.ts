@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { BoxCollider } from "../physics/Collider";
 
-export type ObstacleKind = "van" | "hatchback" | "bale" | "boat" | "stall";
+export type ObstacleKind = "van" | "hatchback" | "bale" | "boat" | "stall" | "rock" | "cupcake" | "cheese";
 
 export interface ObstaclePlan {
   kind: ObstacleKind;
@@ -18,6 +18,9 @@ export const OBSTACLE_SIZES: Record<ObstacleKind, Vector3> = {
   bale: new Vector3(0.72, 0.68, 0.72),
   boat: new Vector3(0.85, 0.42, 1.9),
   stall: new Vector3(0.95, 1.25, 1.3),
+  rock: new Vector3(0.9, 0.72, 0.9),
+  cupcake: new Vector3(0.95, 0.95, 0.95),
+  cheese: new Vector3(0.95, 0.6, 1.15),
 };
 
 /** Something heavy on the road. It stops the donut and does not move. */

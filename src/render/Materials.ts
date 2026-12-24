@@ -3,7 +3,7 @@ import { Surface } from "../physics/Surface";
 import type { BumpName, SurfaceName, TextureLibrary } from "./TextureLibrary";
 
 /** How strong the bumps of each surface look. */
-const BUMPS: Partial<Record<SurfaceName, number>> = { asphalt: 1.1, cobbles: 1.3, snow: 1.5, planks: 1.2, gravel: 1.3, brick: 1.2, plaster: 0.9, siding: 1.1, roof: 1.1 };
+const BUMPS: Partial<Record<SurfaceName, number>> = { asphalt: 1.1, cobbles: 1.3, snow: 1.5, planks: 1.2, gravel: 1.3, brick: 1.2, plaster: 0.9, siding: 1.1, roof: 1.1, chocolate: 1.2, sand: 1.2, basalt: 1.4, moondust: 1.5 };
 
 /** Which picture belongs to which physics surface, and how many metres it covers. */
 const ROADS = new Map<Surface, { name: SurfaceName; tile: number }>([
@@ -12,6 +12,10 @@ const ROADS = new Map<Surface, { name: SurfaceName; tile: number }>([
   [Surface.Snow, { name: "snow", tile: 3.2 }],
   [Surface.Planks, { name: "planks", tile: 2.4 }],
   [Surface.Gravel, { name: "gravel", tile: 3 }],
+  [Surface.Chocolate, { name: "chocolate", tile: 2.4 }],
+  [Surface.Sand, { name: "sand", tile: 3 }],
+  [Surface.Basalt, { name: "basalt", tile: 3.4 }],
+  [Surface.MoonDust, { name: "moondust", tile: 4 }],
 ]);
 
 /** Shared materials of one street. One material = one draw call per street block. */
@@ -100,8 +104,21 @@ export class Materials {
 
   /** What a physics surface looks like, and the size of one tile in metres. */
   road(surface: Surface): { material: MeshStandardMaterial; tile: number } {
+    if (surface === Surface.Wet) return { material: this.wetAsphalt(), tile: 4 };
     const { name, tile } = ROADS.get(surface) ?? ROADS.get(Surface.Asphalt)!;
     return { material: this.surface(name), tile };
+  }
+
+  /** Darker than dry asphalt, and it mirrors the sky. */
+  private wetAsphalt(): MeshStandardMaterial {
+    const known = this.tiled.get("wet") ?? this.surface("asphalt").clone();
+    known.color.set("#8b929c");
+    known.roughness = 0.34;
+    known.metalness = 0.12;
+    known.envMapIntensity = 1.5;
+    known.normalScale.set(0.55, 0.55);
+    this.tiled.set("wet", known);
+    return known;
   }
 
   /** Turns the picture grey. `gain` brings its average back to 1. */

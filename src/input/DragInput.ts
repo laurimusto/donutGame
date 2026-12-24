@@ -1,8 +1,9 @@
 /** One finger (or mouse) on the screen. Distances are in CSS pixels. */
 export interface DragListener {
-  onDragStart?(): void;
-  /** `dx`, `dy`: how far the finger is from where it touched down. */
-  onDrag?(dx: number, dy: number): void;
+  /** `x`, `y`: where on the screen the finger touched down. */
+  onDragStart?(x: number, y: number): void;
+  /** `dx`, `dy`: how far the finger is from where it touched down. `x`, `y`: where it is now. */
+  onDrag?(dx: number, dy: number, x: number, y: number): void;
   onDragEnd?(): void;
 }
 
@@ -38,12 +39,12 @@ export class DragInput {
     } catch {
       // The finger is already gone. The up event will follow.
     }
-    this.listener?.onDragStart?.();
+    this.listener?.onDragStart?.(event.clientX, event.clientY);
   }
 
   private move(event: PointerEvent): void {
     if (event.pointerId !== this.finger) return;
-    this.listener?.onDrag?.(event.clientX - this.startX, event.clientY - this.startY);
+    this.listener?.onDrag?.(event.clientX - this.startX, event.clientY - this.startY, event.clientX, event.clientY);
   }
 
   private up(event: PointerEvent): void {

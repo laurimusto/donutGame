@@ -10,15 +10,15 @@ export const winterMarket = new StreetDesigner({
   name: "Winter Market",
   about: "Snow: half the grip, long slides",
   theme: "winter",
-  medals: [2000, 8500, 16500],
+  medals: [2500, 16000, 30000],
   road: Surface.Snow,
   seed: 12,
   kit: STREET_KITS.winter,
 })
-  .hill({ steep: 0.19, flat: 0.03 }, new WaffleJump(), new SmashAlley())
-  .hill({ steep: 0.175, flat: 0.02 }, new DoubleJump(), new IcingRun(), new SugarStrip())
-  .hill({ steep: 0.17, flat: 0.015 }, new RushHour(), new SmashAlley(), new Zigzag())
-  .hill({ steep: 0.17, flat: 0.01 }, new SugarJump(), new ParkedMess(), new IcingRun())
-  .hill({ steep: 0.175, flat: 0.005 }, new Slalom(), new SmashAlley(), new SugarStrip())
-  .hill({ steep: 0.18, flat: 0.005 }, new SugarJump(), new Zigzag())
+  .hill({ steep: 0.31, flat: 0.03, climb: 5 }, new WaffleJump(), new SmashAlley())
+  .hill({ steep: 0.295, flat: 0.02, climb: 6 }, new DoubleJump(), new IcingRun(), new SugarStrip())
+  .hill({ steep: 0.29, flat: 0.015, climb: 7 }, new RushHour(), new SmashAlley(), new Zigzag())
+  .hill({ steep: 0.29, flat: 0.01, climb: 7 }, new SugarJump(), new ParkedMess(), new IcingRun())
+  .hill({ steep: 0.295, flat: 0.005, climb: 8 }, new Slalom(), new SmashAlley(), new SugarStrip())
+  .hill({ steep: 0.3, flat: 0.005, climb: 5 }, new SugarJump(), new Zigzag())
   .finish();

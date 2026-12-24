@@ -41,12 +41,22 @@ export interface Burst {
   ring?: number;
 }
 
+/** A bubble pops: many drops in one colour. */
+export const popIn = (colour: string): Burst => ({ count: 34, colours: [colour, "#ffffff", colour], size: 0.05, spread: 5.4, life: 0.65, fall: 0.35 });
+
 export const BURSTS = {
   crumbs: { count: 14, colours: ["#d99a52", "#f1cf98", "#b8702f", "#f27fa9"], size: 0.036, spread: 3.2, life: 0.9 },
   sprinkles: { count: 40, colours: ["#ffffff", "#ffd447", "#46d3b4", "#4a9cf0", "#e23b52"], size: 0.026, spread: 3.4, life: 1.1 },
   sugar: { count: 1, colours: ["#ffffff", "#fbd3e1"], size: 0.032, spread: 1.1, life: 0.45 },
   snow: { count: 2, colours: ["#ffffff", "#eaf3ff"], size: 0.042, spread: 1.2, life: 0.55 },
+  sand: { count: 2, colours: ["#e2a66f", "#c9824f", "#f0c08c"], size: 0.03, spread: 1.2, life: 0.55 },
+  ash: { count: 2, colours: ["#b9b9c4", "#8f8f9a", "#dcdce4"], size: 0.032, spread: 1.4, life: 1.1, fall: 0.4 },
+  spray: { count: 3, colours: ["#dfeaf6", "#ffffff", "#b4c7db"], size: 0.024, spread: 1.5, life: 0.42 },
   dust: { count: 2, colours: ["#cdb48a", "#b99c70", "#dcc9a4"], size: 0.03, spread: 1.1, life: 0.5 },
+  icing: { count: 3, colours: ["#ff5fa4", "#ff8dbf", "#ffd3e6"], size: 0.034, spread: 1.7, life: 0.5 },
+  steam: { count: 3, colours: ["#ff9a3d", "#ffd08a", "#fff1dc", "#7a4526"], size: 0.034, spread: 1, life: 0.42, fall: 0.15 },
+  glass: { count: 46, colours: ["#e4f8ff", "#9fe2ff", "#ffffff"], size: 0.05, spread: 5.2, life: 0.9 },
+  wreck: { count: 30, colours: ["#c8ccd0", "#8b9299", "#ffcf6b", "#5b6066"], size: 0.062, spread: 5, life: 1 },
   caramel: { count: 16, colours: ["#ffcf3f", "#ff8a00", "#ffe27a"], size: 0.034, spread: 2.6, life: 0.7 },
   foam: { count: 7, colours: ["#ffffff", "#f6eee0"], size: 0.036, spread: 1.7, life: 0.5, fall: 0.2 },
   coffee: { count: 110, colours: ["#4a2512", "#6b3a1c", "#8d5730"], size: 0.095, spread: 4.6, life: 2.2, ring: 0.5 },

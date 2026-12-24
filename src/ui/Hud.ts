@@ -1,22 +1,29 @@
 import type { Run } from "../game/Run";
 import { thousands } from "../numbers";
 import type { GameActions } from "./GameUi";
-import { ICONS } from "./icons";
+import { POWER_UP_TINTS } from "../looks/powerUpTints";
+import { ICONS, POWER_ICONS } from "./icons";
 import { COIN, Panel } from "./Panel";
 
 const MOST_FLOATS = 3;
+/** km/h gained or lost per second before the arrow shows it. */
+const FEELS_FASTER = 3;
 
 /** Numbers and buttons you see while the donut rolls. */
 export class Hud extends Panel {
   private noteTimer = 0;
   private lastFactor = 1;
+  private lastSpeed = 0;
+  /** Smoothed change of the speed, km/h per second. */
+  private trend = 0;
 
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
       parent,
       "section",
       "hud",
-      `<p class="speed"><b>0</b> km/h</p>
+      `<p class="speed"><b>0</b><i></i><span>km/h</span></p>
+       <ul class="powers"></ul>
        <p class="score"><b>0</b></p>
        <p class="picked">${COIN}<b>0</b></p>
        <div class="track"><i></i></div>
@@ -38,10 +45,11 @@ export class Hud extends Panel {
     }
   }
 
-  update(run: Run): void {
+  update(run: Run, dt: number): void {
     this.write(".score b", thousands(run.score));
     this.write(".metres b", String(Math.floor(run.distance)));
-    this.write(".speed b", String(Math.round(run.speed * 3.6)));
+    this.showSpeed(run, dt);
+    this.showPowers(run);
     this.write(".picked b", String(run.pickedCoins));
     this.find(".track i").style.left = `${(run.progress * 100).toFixed(1)}%`;
     this.showCombo(run.sheet.multiplier, run.sheet.comboLeft);
@@ -84,6 +92,42 @@ export class Hud extends Panel {
   override close(): void {
     super.close();
     this.clear();
+    this.find(".powers").replaceChildren();
+    this.lastSpeed = this.trend = 0;
+  }
+
+  /** The number, and an arrow: up while the donut gets faster, down while it slows. */
+  private showSpeed(run: Run, dt: number): void {
+    const speed = run.speed * 3.6;
+    if (dt > 0) this.trend += ((speed - this.lastSpeed) / dt - this.trend) * Math.min(1, dt * 5);
+    this.lastSpeed = speed;
+    this.write(".speed b", String(Math.round(speed)));
+    const { classList } = this.find(".speed");
+    classList.toggle("up", this.trend > FEELS_FASTER);
+    classList.toggle("down", this.trend < -FEELS_FASTER);
+    classList.toggle("iced", run.isOnIcing);
+    classList.toggle("hot", run.turbo.isBurning || run.fizz.isBurning);
+  }
+
+  /** One round chip for each power-up that works. Its ring runs out. */
+  private showPowers({ powers }: Run): void {
+    const list = this.find(".powers");
+    const { running } = powers;
+    for (const chip of [...list.children] as HTMLElement[]) {
+      if (!running.some(({ powerUp }) => powerUp.kind === chip.dataset.kind)) chip.remove();
+    }
+    for (const { powerUp, left } of running) {
+      let chip = list.querySelector<HTMLElement>(`[data-kind="${powerUp.kind}"]`);
+      if (!chip) {
+        chip = document.createElement("li");
+        chip.dataset.kind = powerUp.kind;
+        chip.style.setProperty("--tint", POWER_UP_TINTS[powerUp.kind]);
+        chip.innerHTML = POWER_ICONS[powerUp.kind];
+        list.append(chip);
+      }
+      chip.style.setProperty("--left", left.toFixed(3));
+      chip.classList.toggle("ending", left < 0.25);
+    }
   }
 
   private showCombo(factor: number, left: number): void {

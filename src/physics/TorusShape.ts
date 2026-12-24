@@ -1,13 +1,37 @@
+import { Outline } from "./Outline";
+
 /** A solid donut. All lengths are in metres. */
 export class TorusShape {
   /**
    * @param ringRadius centre of the hole to the centre of the dough tube
    * @param tubeRadius half the thickness of the dough tube
+   * @param outline seen from the side. Weight and inertia still count it as round.
    */
   constructor(
     readonly ringRadius: number,
     readonly tubeRadius: number,
+    readonly outline: Outline = Outline.ROUND,
   ) {}
+
+  /** The same donut, `factor` times as big. */
+  scaled(factor: number): TorusShape {
+    return new TorusShape(this.ringRadius * factor, this.tubeRadius * factor, this.outline);
+  }
+
+  /** Centre of the hole to the edge, at an angle of the dough. */
+  edgeAt(angle: number, firmness = 1): number {
+    return this.outerRadius * this.outline.at(angle, firmness);
+  }
+
+  /** A push this far above the centre makes the donut roll away without sliding. */
+  get sweetSpot(): number {
+    return this.axialInertia(1) / this.outerRadius;
+  }
+
+  /** How far behind the centre the round edge is, `height` above the centre. */
+  backAt(height: number): number {
+    return Math.sqrt(this.outerRadius ** 2 - height ** 2);
+  }
 
   /** Centre of the hole to the outer edge: the "wheel" radius when it rolls. */
   get outerRadius(): number {

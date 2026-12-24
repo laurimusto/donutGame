@@ -5,17 +5,64 @@ import { DonutSpec } from "./DonutSpec";
 const STANDARD = new DonutSpec();
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-export class LiquoriceBand extends DonutMod {
+export class RollingPin extends DonutMod {
   constructor() {
-    super("band", "Liquorice band", "Weak start?", "Stronger slingshot, faster launch.", 20);
+    super("pin", "Rolling pin", "Bumpy ride?", "Rolls the lumps out. Shape the dough by hand.", 20);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
-    spec.bandStiffness *= (1 + 0.1 * level) ** 2; // energy grows with the square of speed
+    spec.kneading = level / this.maxLevel;
+  }
+
+  read(spec: DonutSpec): string {
+    return `Shape holds ${percent(spec.kneading)}`;
+  }
+}
+
+/** The slingshot is one thing made of three parts. */
+abstract class SlingshotMod extends DonutMod {
+  override readonly part = "slingshot";
+}
+
+export class LiquoriceBand extends SlingshotMod {
+  constructor() {
+    super("band", "Liquorice band", "Weak start?", "A stronger band shoots faster.", 20);
+  }
+
+  applyTo(spec: DonutSpec, level: number): void {
+    spec.bandStiffness *= (1 + 0.035 * level) ** 2; // energy grows with the square of speed
   }
 
   read(spec: DonutSpec): string {
     return `Power ${percent(Math.sqrt(spec.bandStiffness / STANDARD.bandStiffness))}`;
+  }
+}
+
+export class TallPosts extends SlingshotMod {
+  constructor() {
+    super("posts", "Bigger posts", "Short pull?", "Pull the band further back. New posts at level 3, 6 and 9.", 20);
+  }
+
+  applyTo(spec: DonutSpec, level: number): void {
+    spec.pull += 0.15 * level;
+  }
+
+  read(spec: DonutSpec): string {
+    return `Pull ${spec.pull.toFixed(2)} m`;
+  }
+}
+
+export class CaramelRunway extends SlingshotMod {
+  constructor() {
+    super("runway", "Caramel runway", "Slow first metres?", "Hot caramel right after the band pushes on.", 25);
+  }
+
+  applyTo(spec: DonutSpec, level: number): void {
+    spec.runway = 0.9 * level;
+  }
+
+  read(spec: DonutSpec): string {
+    return spec.runway === 0 ? "No runway" : `Runway ${spec.runway.toFixed(1)} m`;
   }
 }
 
@@ -71,7 +118,7 @@ export class JellyCore extends DonutMod {
 
   applyTo(spec: DonutSpec, level: number): void {
     if (level === 0) return;
-    spec.bounciness += 0.025 * level;
+    spec.bounciness += 0.01 * level;
     spec.hopSpeed = Math.sqrt(2 * GRAVITY * (0.6 + 0.2 * level));
   }
 
@@ -86,7 +133,7 @@ export class DenseDough extends DonutMod {
   }
 
   applyTo(spec: DonutSpec, level: number): void {
-    spec.density *= 1.13 ** level;
+    spec.density *= 1.07 ** level;
     spec.rollingResistance *= 0.95 ** level; // firm dough bends less
   }
 
@@ -129,6 +176,9 @@ export class FizzBottle extends DonutMod {
 /** Every upgrade in the game, in the order they are applied and shown. */
 export const MOD_CATALOGUE: readonly DonutMod[] = [
   new LiquoriceBand(),
+  new TallPosts(),
+  new CaramelRunway(),
+  new RollingPin(),
   new SprinkleStuds(),
   new ButterGlaze(),
   new CrispyCrust(),

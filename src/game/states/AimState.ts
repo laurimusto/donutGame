@@ -77,7 +77,7 @@ export class AimState extends GameState {
   private launch(): void {
     this.game.sound.launch(this.pull);
     this.game.haptics.tap("heavy");
-    this.game.scene.launch(this.pull);
+    this.game.scene.effects.launch(this.pull);
     this.run.release();
     this.game.go(new RollState(this.game, this.run));
   }

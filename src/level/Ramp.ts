@@ -1,4 +1,4 @@
-const SIDE_STEEPNESS = 2;
+const SIDE_STEEPNESS = 3;
 
 export interface RampPlan {
   at: number;

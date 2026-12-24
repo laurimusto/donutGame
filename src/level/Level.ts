@@ -1,12 +1,14 @@
 import { Vector3 } from "three";
-import { BoxCollider, type Collider } from "../physics/Collider";
+import type { Collider } from "../physics/Collider";
 import type { ColliderSource } from "../physics/PhysicsWorld";
 import { CoinField } from "./CoinField";
 import { FinishCup } from "./FinishCup";
+import { FinishFunnel } from "./FinishFunnel";
 import { HeightProfile } from "./HeightProfile";
 import { IcingLane } from "./IcingLane";
 import type { LevelPlan } from "./LevelPlan";
 import { Obstacle } from "./Obstacle";
+import { PowerUpField } from "./PowerUpField";
 import { Prop } from "./Prop";
 import { Ramp } from "./Ramp";
 import { StreetGround } from "./StreetGround";
@@ -14,9 +16,6 @@ import { StreetSection } from "./StreetSection";
 import { SugarPad } from "./SugarPad";
 
 const BLOCK = 20; // m, size of one search block
-
-/** Stacked flour sacks that close the pavements at the end of the street. */
-export const END_WALL = { x: 7, half: new Vector3(1.6, 0.9, 0.6) };
 
 /** One playable street, built from a plan. */
 export class Level implements ColliderSource {
@@ -29,7 +28,9 @@ export class Level implements ColliderSource {
   readonly ground: StreetGround;
   readonly props: readonly Prop[];
   readonly coins: CoinField;
+  readonly powerUps: PowerUpField;
   readonly cup: FinishCup;
+  readonly funnel: FinishFunnel;
 
   private readonly blocks = new Map<number, Collider[]>();
 
@@ -42,9 +43,11 @@ export class Level implements ColliderSource {
       .map((obstacle) => new Obstacle(obstacle, this.placeAt(obstacle.x, obstacle.at)))
       .sort((a, b) => a.plan.at - b.plan.at);
     this.cup = new FinishCup(plan.length, this.hills.heightAt(plan.length));
+    this.funnel = new FinishFunnel(plan.length, (x, s) => this.placeAt(x, s));
     this.ground = new StreetGround(this.hills, plan.road, plan.paving, this.lanes, this.ramps, plan.length, this.cup.floorHeight);
     this.props = plan.props.map(({ kind, at, x }) => new Prop(kind, this.placeAt(x, at)));
     this.coins = new CoinField(plan.coins, (x, s) => this.placeAt(x, s).y);
+    this.powerUps = new PowerUpField(plan.powerUps, (x, s) => this.placeAt(x, s).y);
     this.fillBlocks();
   }
 
@@ -62,15 +65,12 @@ export class Level implements ColliderSource {
     for (const prop of this.props) prop.reset();
     for (const { collider } of this.obstacles) collider.enabled = true;
     this.coins.reset();
+    this.powerUps.reset();
   }
 
   private fillBlocks(): void {
     for (const { collider } of this.obstacles) this.addCollider(collider);
-    for (const side of [-1, 1]) {
-      const centre = this.placeAt(side * END_WALL.x, this.plan.length - END_WALL.half.z);
-      centre.y += END_WALL.half.y;
-      this.addCollider(new BoxCollider(centre, END_WALL.half));
-    }
+    for (const row of this.funnel.colliders) this.addCollider(row);
     for (const prop of this.props) this.addCollider(prop.collider);
     this.addCollider(this.cup.collider);
   }

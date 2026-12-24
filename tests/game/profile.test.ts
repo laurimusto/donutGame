@@ -4,12 +4,13 @@ import { STREETS } from "../../src/level/streets";
 import { DailyStreet } from "../../src/level/streets/DailyStreet";
 import { ICINGS, TOPPINGS } from "../../src/looks/catalogue";
 import { MOD_CATALOGUE } from "../../src/mods/catalogue";
+import { ShapeBench } from "../../src/mods/ShapeBench";
 import { SaveReader } from "../../src/save/SaveReader";
 import { DoubleCoins } from "../../src/shop/catalogue";
 
 const DAY = "2026-12-24";
 const [bakery, winter] = [STREETS[0]!, STREETS[1]!];
-const tally = { coins: 0, smashes: 0, pads: 0, close: 0, over: 0, hops: 0, saves: 0, longestFlight: 0 };
+const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
 const result: FinishedRun = {
   distance: 140.7, distanceCoins: 20, pickedCoins: 5, reachedCup: false, score: 320, topSpeed: 20, tally, sheet: { bestMultiplier: 1 },
 };
@@ -98,6 +99,32 @@ describe("saving", () => {
     const copy = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify(profile.toSave())));
     expect(copy.toSave()).toEqual(profile.toSave());
     expect(copy.hasDoubleCoins).toBe(true);
+  });
+
+  it("keeps the shape the player drew", () => {
+    const profile = newProfile();
+    const bench = new ShapeBench(profile.loadout.wish);
+    bench.push(1, 0.1);
+    profile.loadout.wish = bench.outline;
+    const copy = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify(profile.toSave())));
+    copy.loadout.wish.points.forEach((radius, i) => expect(radius).toBeCloseTo(bench.outline.points[i]!, 3));
+  });
+
+  it("reads saves from before the rolling pin, and shapes that make no sense, as a round wish", () => {
+    const { shape: _, ...older } = newProfile().toSave();
+    for (const shape of [undefined, [1, 2, 3], "round", Array(60).fill(9)]) {
+      const profile = new PlayerProfile(MOD_CATALOGUE, SaveReader.read(JSON.stringify({ ...older, coins: 77, shape })));
+      expect(profile.loadout.wish.isRound).toBe(true);
+      expect(profile.coins).toBe(77);
+    }
+  });
+
+  it("keeps a street open that was played before new ones came in between", () => {
+    const later = STREETS[5]!;
+    const profile = newProfile();
+    expect(profile.atlas.isOpen(later.id)).toBe(false);
+    profile.finishRun(result, later, DAY);
+    expect(profile.atlas.isOpen(later.id)).toBe(true);
   });
 
   it("keeps the progress of the first version of the game", () => {

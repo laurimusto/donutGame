@@ -1,7 +1,18 @@
+import type { PowerUpKind } from "../level/PowerUpField";
+
 const icon = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 
 /** Small drawings, one for each mod and button. */
 export const ICONS: Record<string, string> = {
+  pin: icon(
+    `<g transform="rotate(-38 24 24)"><path fill="#8d5a24" d="M1 20.500h9v7H1a3.500 3.500 0 010-7zM38 20.500h9a3.500 3.500 0 010 7h-9z"/><rect x="8" y="14" width="32" height="20" rx="6" fill="#d9a86a"/><path fill="none" stroke="#fff3dc" stroke-width="3" stroke-linecap="round" d="M14 19.500h15"/><path fill="none" stroke="#b27b3f" stroke-width="2.400" stroke-linecap="round" d="M16 29h17"/></g>`,
+  ),
+  posts: icon(
+    `<path fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" d="M11 42V15a6 6 0 0112 0M37 42V15a6 6 0 00-12 0"/><path fill="none" stroke="#d9142f" stroke-width="8" stroke-dasharray="5 6" d="M11 42V15a6 6 0 0112 0M37 42V15a6 6 0 00-12 0"/>`,
+  ),
+  runway: icon(
+    `<path fill="#8a3d0c" d="M15 5h18l9 38H6z"/><path fill="none" stroke="#ffb01f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M13 39l11-9 11 9M16 26l8-7 8 7M19 14l5-4 5 4"/>`,
+  ),
   glaze: icon(
     `<path fill="#d9964a" d="M6 32c0 7 8 11 18 11s18-4 18-11v-6H6z"/><path fill="#ffd45a" d="M24 7C13 7 6 14 6 23v5c0 3 4 3 4 0s4-3 4 0v5c0 4 5 4 5 0v-3c0-3 5-3 5 0v7c0 4 6 4 6 0v-8c0-3 4-3 4 0s8 2 8-3v-3C42 14 35 7 24 7z"/><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M14 18c2-4 5-5 8-5"/>`,
   ),
@@ -47,4 +58,14 @@ export const ICONS: Record<string, string> = {
   soundOff: icon(
     `<path fill="currentColor" d="M6 18h8l11-9v30l-11-9H6z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M32 19l10 10M42 19L32 29"/>`,
   ),
+};
+
+/** What hangs in the bubbles, for the display. One colour is enough: the chip brings its own. */
+export const POWER_ICONS: Readonly<Record<PowerUpKind, string>> = {
+  espresso: icon(`<path fill="currentColor" d="M8 17h26v5h3a7 7 0 010 14h-4c-2 4-5 6-10 6h-4C12 42 8 37 8 30zm26 10v4h3a2 2 0 000-4z"/><path fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" d="M15 12c-3-3 3-4 0-7M24 12c-3-3 3-4 0-7"/>`),
+  magnet: icon(`<path fill="currentColor" d="M7 17h11v9a6 6 0 0012 0v-9h11v9a17 17 0 01-34 0zM7 6h11v7H7zM30 6h11v7H30z"/>`),
+  shield: icon(`<path fill="currentColor" d="M24 4c5 4 10 5 16 5 1 17-4 29-16 35C12 38 7 26 8 9c6 0 11-1 16-5z"/>`),
+  giant: icon(`<path fill="currentColor" d="M24 11a13 13 0 100 26 13 13 0 000-26zm0 8.500a4.500 4.500 0 110 9 4.500 4.500 0 010-9z"/><path fill="none" stroke="currentColor" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round" d="M5 13V5h8M43 13V5h-8M5 35v8h8M43 35v8h-8"/>`),
+  bounce: icon(`<path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M13 19L24 7l11 12M13 42h22M15 35l18-5M33 35l-18-5"/>`),
+  double: icon(`<path fill="none" stroke="currentColor" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round" d="M7 21l12 13M19 21L7 34M27 17c0-9 14-8 14 0 0 6-14 13-14 17h15"/>`),
 };

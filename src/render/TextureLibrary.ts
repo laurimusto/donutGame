@@ -2,9 +2,12 @@ import { MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, TextureLoader, 
 
 export type SurfaceName =
   | "dough" | "asphalt" | "cobbles" | "pavement" | "snow" | "planks" | "gravel"
+  | "chocolate" | "sand" | "basalt" | "moondust"
   | "grass" | "brick" | "plaster" | "siding" | "roof" | "wood";
 export type BumpName = SurfaceName | "icing" | "water";
-export type SkyName = "sky" | "sky-winter" | "sky-sunset" | "sky-autumn" | "sky-night";
+export type SkyName =
+  | "sky" | "sky-winter" | "sky-sunset" | "sky-autumn" | "sky-night"
+  | "sky-candy" | "sky-desert" | "sky-rain" | "sky-lava" | "sky-space";
 export type PictureName = SkyName | "leaves" | "paint";
 
 /** What a street needs besides the things every street has. */
@@ -14,7 +17,7 @@ export interface TextureList {
   pictures?: readonly PictureName[];
 }
 
-const WITH_ROUGHNESS: readonly SurfaceName[] = ["dough", "asphalt", "cobbles", "pavement", "snow", "planks", "gravel"];
+const WITH_ROUGHNESS: readonly SurfaceName[] = ["dough", "asphalt", "cobbles", "pavement", "snow", "planks", "gravel", "chocolate", "sand", "basalt", "moondust"];
 const EVERYWHERE: TextureList = {
   surfaces: ["dough", "asphalt", "pavement", "grass", "brick", "plaster", "siding", "roof", "wood"],
   bumps: ["icing"],

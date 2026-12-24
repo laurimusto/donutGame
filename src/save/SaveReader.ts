@@ -30,6 +30,7 @@ export class SaveReader {
       wardrobe: { bought: [], worn: {} },
       goods: { owned: [], receipts: [] },
       dailyBonus: "",
+      shape: [],
     };
   }
 
@@ -45,6 +46,8 @@ export class SaveReader {
       wardrobe: { bought: SaveReader.texts(wardrobe.bought), worn: SaveReader.textMap(wardrobe.worn) },
       goods: { owned: SaveReader.texts(goods.owned), receipts: SaveReader.texts(goods.receipts) },
       dailyBonus: SaveReader.text(data.dailyBonus),
+      // Saves from before the rolling pin have none.
+      shape: Array.isArray(data.shape) ? data.shape.filter((radius) => Number.isFinite(radius)) : [],
     };
   }
 

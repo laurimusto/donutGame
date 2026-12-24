@@ -1,12 +1,14 @@
 /** What a player can do for points. */
-export type Feat = "coin" | "smash" | "pad" | "close" | "over" | "air";
+export type Feat = "coin" | "smash" | "pad" | "power" | "close" | "over" | "crush" | "air";
 
 export const FEAT_POINTS: Record<Feat, number> = {
   coin: 10,
   smash: 25,
   pad: 30,
+  power: 30,
   close: 40,
   over: 80,
+  crush: 80,
   air: 40, // for each half second in the air
 };
 
@@ -23,6 +25,9 @@ const POINTS_PER_SECOND = 20;
  * Feats done quickly one after another multiply each other.
  */
 export class ScoreSheet {
+  /** Double sugar: points for feats count this many times. */
+  boost = 1;
+
   private feats = 0;
   private chain = 0;
   private timeLeft = 0;
@@ -52,7 +57,7 @@ export class ScoreSheet {
     this.chain++;
     this.timeLeft = COMBO_TIME;
     this.highest = Math.max(this.highest, this.multiplier);
-    const points = Math.round((FEAT_POINTS[feat] * amount * this.multiplier) / 5) * 5;
+    const points = Math.round((FEAT_POINTS[feat] * amount * this.multiplier * this.boost) / 5) * 5;
     this.feats += points;
     return points;
   }

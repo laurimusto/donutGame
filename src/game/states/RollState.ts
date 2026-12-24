@@ -41,6 +41,11 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.close();
     this.game.sound.roll(0, Surface.Asphalt, false);
     this.game.sound.fizz(false);
+    this.game.sound.icing(false);
+  }
+
+  private get effects(): RunListener {
+    return this.game.scene.effects;
   }
 
   override onDragStart(): void {
@@ -89,8 +94,9 @@ export class RollState extends GameState implements RunListener {
 
     const { footing } = run.world;
     game.sound.roll(run.speed, footing.surface, footing.grounded);
-    game.sound.fizz(run.fizz.isBurning);
-    game.ui.hud.update(run);
+    game.sound.fizz(run.fizz.isBurning || run.turbo.isBurning);
+    game.sound.icing(run.isOnIcing);
+    game.ui.hud.update(run, dt);
     this.watchRivals();
     this.teachIcing(footing.surface);
 
@@ -99,22 +105,37 @@ export class RollState extends GameState implements RunListener {
   }
 
   onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
-    this.game.scene.effects.onCoin(coin, points);
+    this.effects.onCoin(coin, points);
     this.game.sound.coin();
   }
 
   onSmash(...[prop, points]: Parameters<RunListener["onSmash"]>): void {
-    this.game.scene.effects.onSmash(prop, points);
+    this.effects.onSmash(prop, points);
     this.game.sound.smash();
     this.game.haptics.tap("medium");
     this.game.ui.hud.float(`+${points}`);
   }
 
   onPad(...[pad, points]: Parameters<RunListener["onPad"]>): void {
-    this.game.scene.effects.onPad(pad, points);
+    this.effects.onPad(pad, points);
     this.game.sound.boost();
     this.game.haptics.tap("heavy");
     this.game.ui.hud.float(`Sugar rush! +${points}`);
+  }
+
+  onPowerUp(...[powerUp, points, bubble]: Parameters<RunListener["onPowerUp"]>): void {
+    this.effects.onPowerUp(powerUp, points, bubble);
+    this.game.sound.power(powerUp.kind);
+    if (powerUp.kind === "bounce") this.game.sound.boing();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.float(powerUp.title);
+  }
+
+  onCrush(...[obstacle, points]: Parameters<RunListener["onCrush"]>): void {
+    this.effects.onCrush(obstacle, points);
+    this.game.sound.crush();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.float(`Crushed! +${points}`);
   }
 
   onStunt(...[stunt, points]: Parameters<RunListener["onStunt"]>): void {
@@ -124,22 +145,24 @@ export class RollState extends GameState implements RunListener {
 
   onImpact(speed: number, contact: Contact): void {
     if (contact.target) return; // counted as a smash
-    this.game.scene.effects.onImpact(speed, contact);
+    this.effects.onImpact(speed, contact);
     const force = MathUtils.clamp(speed / 9, 0, 1);
     if (force < 0.18) return;
     this.game.sound.thud(force);
     this.game.haptics.tap(force > 0.55 ? "heavy" : "medium");
   }
 
-  onSave(savesLeft: number): void {
-    this.game.scene.effects.onSave(savesLeft);
+  onSave(savesLeft: number, byShield: boolean): void {
+    this.effects.onSave(savesLeft, byShield);
+    if (byShield) this.game.sound.shatter();
     this.game.sound.boing();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.say(savesLeft > 0 ? `Saved by the crust! ${savesLeft} left` : "Saved by the crust!", 1.4);
+    const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
+    this.game.ui.hud.say(savesLeft > 0 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
   }
 
   onSplash(points: number): void {
-    this.game.scene.effects.onSplash(points);
+    this.effects.onSplash(points);
     this.game.scene.mode = "cup";
     this.game.sound.splash();
     this.game.haptics.tap("heavy");
@@ -156,8 +179,8 @@ export class RollState extends GameState implements RunListener {
   }
 
   private teachIcing(surface: Surface): void {
-    if (this.toldAboutIcing || this.time < 3.4 || this.game.profile.runs > 1 || surface !== Surface.Icing) return;
+    if (this.toldAboutIcing || this.game.profile.runs > 1 || surface !== Surface.Icing) return;
     this.toldAboutIcing = true;
-    this.game.ui.hud.say("Pink icing is slippery: stay on it to keep your speed", 3);
+    this.game.ui.hud.say("Pink icing pushes you: stay on it!", 2.4);
   }
 }

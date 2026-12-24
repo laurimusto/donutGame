@@ -18,10 +18,13 @@ interface Trouble {
 /** Worst trouble first. */
 const TROUBLES: readonly Trouble[] = [
   { mod: "crust", text: "A crash ended your run.", happened: (run) => run.endedByCrash },
-  { mod: "band", text: "The start was too weak.", happened: (run) => !run.reachedCup && run.distance < 160 },
+  { mod: "pin", text: "Your donut is lumpy: it hops and slides.", happened: (run) => run.spec.kneading < 0.4 },
+  { mod: "band", text: "The start was too weak.", happened: (run) => !run.reachedCup && run.distance < 260 },
   { mod: "dough", text: "The things you hit took your speed.", happened: ({ world }) => world.energy.biggest === "crashes" },
   { mod: "studs", text: "You slid sideways a lot.", happened: ({ world }) => world.energy.biggest === "sliding" },
+  { mod: "posts", text: "You needed more speed for the climb.", happened: (run) => !run.reachedCup && run.steepness < 0 },
   { mod: "glaze", text: "Rolling ate your speed.", happened: (run) => !run.reachedCup },
+  { mod: "runway", text: "A faster start gets you further.", happened: (run) => !run.reachedCup },
   { mod: "fizz", text: "You ran out of speed on flat road.", happened: (run) => !run.reachedCup },
   { mod: "honey", text: "You rolled past a lot of coins.", happened: () => true },
 ];

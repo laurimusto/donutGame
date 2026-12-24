@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 import type { Pushable } from "./Pushable";
+import { Surface } from "./Surface";
 
 const local = new Vector3();
 const outside = new Vector3();
@@ -9,12 +10,18 @@ export abstract class Collider {
   /** Set when the thing can be knocked away. Null means it does not move. */
   target: Pushable | null = null;
   enabled = true;
+  surface = Surface.Wall;
 
   protected constructor(
     readonly centre: Vector3,
     /** Nothing of this shape is further from its centre than this. */
     readonly reach: number,
   ) {}
+
+  /** Quick check, so the solver can skip things that are far away. */
+  isNear(point: Vector3, margin: number): boolean {
+    return point.distanceTo(this.centre) <= this.reach + margin;
+  }
 
   /**
    * Distance from `point` to the surface (negative = inside).
@@ -109,6 +116,12 @@ export class TubCollider extends Collider {
     private readonly sillHeight: number,
   ) {
     super(centre, radius + 1);
+    this.surface = Surface.Porcelain;
+  }
+
+  /** The back of the tub is as high as it takes: nobody flies over the finish. */
+  override isNear(point: Vector3, margin: number): boolean {
+    return Math.hypot(point.x - this.centre.x, point.z - this.centre.z) <= this.reach + margin;
   }
 
   distanceTo(point: Vector3, normal: Vector3): number {

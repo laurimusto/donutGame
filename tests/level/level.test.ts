@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HeightProfile } from "../../src/level/HeightProfile";
 import { IcingLane } from "../../src/level/IcingLane";
 import { Level } from "../../src/level/Level";
+import { POWER_UP_KINDS } from "../../src/level/PowerUpField";
 import { StreetSection } from "../../src/level/StreetSection";
 import { SugarPad } from "../../src/level/SugarPad";
 import { STREETS } from "../../src/level/streets";
@@ -69,6 +70,33 @@ describe.each([...STREETS, ...days.map((day) => new DailyStreet(day).plan)].map(
       expect(Math.abs(x)).toBeLessThan(StreetSection.ROAD);
       expect(at).toBeLessThan(plan.length);
     }
+  });
+
+  it("hangs a power-up at least every 95 m, all kinds, and never inside something", () => {
+    const { powerUps, length } = plan;
+    const spots = [...powerUps].sort((a, b) => a.at - b.at);
+    spots.forEach(({ at }, i) => expect(at - (spots[i - 1]?.at ?? 0), `gap before ${at.toFixed(0)} m`).toBeLessThan(105));
+    expect(length - spots[spots.length - 1]!.at).toBeLessThan(105);
+    expect(new Set(spots.map(({ kind }) => kind)).size).toBe(POWER_UP_KINDS.length);
+    for (const { at, x } of spots) {
+      expect(Math.abs(x)).toBeLessThan(StreetSection.ROAD - 1.5);
+      for (const { plan: solid, halfDepth, halfSpan } of level.obstacles) {
+        const isInside = Math.abs(solid.at - at) < halfDepth + 1.2 && Math.abs(solid.x - x) < halfSpan + 0.9;
+        expect(isInside, `${solid.kind} at ${solid.at.toFixed(0)} m, bubble at ${at.toFixed(0)} m`).toBe(false);
+      }
+      for (const ramp of plan.ramps) {
+        const isInside = at > ramp.at - 1 && at < ramp.at + ramp.length + 1 && Math.abs(x - ramp.x) < ramp.width / 2 + 0.5;
+        expect(isInside, `waffle at ${ramp.at.toFixed(0)} m, bubble at ${at.toFixed(0)} m`).toBe(false);
+      }
+    }
+  });
+
+  it("has real hills: steep down, and stripes that help on every climb", () => {
+    const slopes = Array.from({ length: Math.floor(plan.length - 60) }, (_, i) => level.hills.slopeAt(20 + i));
+    expect(Math.min(...slopes)).toBeLessThan(-0.28);
+    const climbing = slopes.map((slope, i) => ({ slope, s: 20 + i })).filter(({ slope }) => slope > 0.1);
+    const helped = climbing.filter(({ s }) => plan.lanes.some(({ from, to }) => s > from - 16 && s < to + 16));
+    expect(helped.length / climbing.length).toBeGreaterThan(0.85);
   });
 
   it("leaves room to launch, and never blocks the whole road", () => {

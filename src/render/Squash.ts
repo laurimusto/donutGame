@@ -22,8 +22,11 @@ export class Squash {
     this.speed = 0;
   }
 
-  /** Scales `object` around its lowest point, `radius` below its centre. */
-  update(dt: number, object: Object3D, radius: number): void {
+  /**
+   * Scales `object` around its lowest point, `radius` below its centre.
+   * @param size 1 = normal, more for a giant donut
+   */
+  update(dt: number, object: Object3D, radius: number, size = 1): void {
     const stiffness = (Math.PI * 2 * BOUNCES_PER_SECOND) ** 2;
     const steps = Math.max(1, Math.ceil(dt * 240));
     for (let i = 0; i < steps; i++) {
@@ -31,7 +34,7 @@ export class Squash {
       this.amount += this.speed * (dt / steps);
     }
     const flat = Math.max(-MOST, Math.min(MOST, this.amount));
-    object.scale.set(1 + flat * 0.45, 1 - flat, 1 + flat * 0.45);
+    object.scale.set(1 + flat * 0.45, 1 - flat, 1 + flat * 0.45).multiplyScalar(size);
     object.position.y -= flat * radius;
   }
 }

@@ -8,6 +8,10 @@ import { Surface } from "./Surface";
 /** The dough tube is checked as this many balls around the ring. */
 const RING_SAMPLES = 16;
 const REFINE_STEPS = 4;
+/** Points of the ring this close to the deepest one touch at the same time as it, m. */
+const TOGETHER = 0.02;
+/** Soft dough: above this speed (m/s) a lump has less and less time to push back. */
+const LUMP_SPEED = 7;
 
 export interface DonutFeel {
   grip: number;
@@ -29,6 +33,10 @@ export class ContactFinder {
   private readonly side = new Vector3();
   private readonly spot = new Vector3();
   private readonly normal = new Vector3();
+  /** Angle of the dough that points down right now. */
+  private lowest = 0;
+  /** How much of a lump the road can feel, 1..0. */
+  private firmness = 1;
 
   constructor(
     private readonly ground: Ground,
@@ -46,7 +54,7 @@ export class ContactFinder {
     return this.pool.slice(0, this.used);
   }
 
-  /** Lines up sample 0 with the lowest point of the ring, so rolling is smooth. */
+  /** Lines up sample 0 with the point that touches first, so rolling is smooth. */
   private aimRing(body: DonutBody): void {
     this.ground.sample(body.position.x, body.position.z, this.sample);
     const lean = this.sample.normal.dot(body.axis);
@@ -54,20 +62,24 @@ export class ContactFinder {
     if (this.down.lengthSq() < 1e-6) this.down.set(0, 0, 1).addScaledVector(body.axis, -body.axis.z);
     this.down.normalize();
     this.side.crossVectors(body.axis, this.down);
+    this.lowest = body.angleOf(this.down);
+    this.firmness = Math.min(1, LUMP_SPEED / Math.max(body.speed, 1));
   }
 
+  /** The middle of the dough tube, `angle` away from straight down. */
   private ringPoint(body: DonutBody, angle: number): Vector3 {
-    const { ringRadius } = body.shape;
+    const reach = body.shape.edgeAt(this.lowest + angle, this.firmness) - body.shape.tubeRadius;
     return this.spot
       .copy(body.position)
-      .addScaledVector(this.down, Math.cos(angle) * ringRadius)
-      .addScaledVector(this.side, Math.sin(angle) * ringRadius);
+      .addScaledVector(this.down, Math.cos(angle) * reach)
+      .addScaledVector(this.side, Math.sin(angle) * reach);
   }
 
   private touchGround(body: DonutBody, feel: DonutFeel): void {
-    const { tubeRadius } = body.shape;
+    const { tubeRadius, outline } = body.shape;
+    const foot = outline.footing(this.lowest, this.firmness);
     for (let i = 0; i < RING_SAMPLES; i++) {
-      const ball = this.ringPoint(body, (i / RING_SAMPLES) * Math.PI * 2);
+      const ball = this.ringPoint(body, foot + (i / RING_SAMPLES) * Math.PI * 2);
       const { height, normal, surface } = this.ground.sample(ball.x, ball.z, this.sample);
       const depth = tubeRadius - (ball.y - height) * normal.y;
       if (depth <= 0) continue;
@@ -75,6 +87,25 @@ export class ContactFinder {
       contact.isGround = true;
       this.setFeel(contact, body, feel, surface);
     }
+    this.keepFirstTouch();
+  }
+
+  /**
+   * After a high flight a whole piece of the ring is under the road at once. In real life
+   * only its lowest point has touched. The rest would throw a spinning donut up like a gear.
+   */
+  private keepFirstTouch(): void {
+    const { pool } = this;
+    let deepest = 0;
+    for (let i = 0; i < this.used; i++) deepest = Math.max(deepest, pool[i]!.depth);
+    let kept = 0;
+    for (let i = 0; i < this.used; i++) {
+      const contact = pool[i]!;
+      if (contact.depth < deepest - TOGETHER) continue;
+      pool[i] = pool[kept]!;
+      pool[kept++] = contact;
+    }
+    this.used = kept;
   }
 
   private touchWalls(body: DonutBody, feel: DonutFeel): void {
@@ -91,7 +122,7 @@ export class ContactFinder {
 
   private touchCollider(body: DonutBody, collider: Collider, feel: DonutFeel): void {
     const { outerRadius, tubeRadius } = body.shape;
-    if (body.position.distanceTo(collider.centre) > collider.reach + outerRadius) return;
+    if (!collider.isNear(body.position, outerRadius)) return;
 
     this.moveSpotTowards(body, collider.centre);
     for (let i = 0; i < REFINE_STEPS; i++) {
@@ -103,7 +134,7 @@ export class ContactFinder {
     if (depth <= 0) return;
     const contact = this.add(this.spot, this.normal, tubeRadius, depth);
     contact.target = collider.target;
-    this.setFeel(contact, body, feel, Surface.Wall);
+    this.setFeel(contact, body, feel, collider.surface);
   }
 
   /** Puts `spot` on the ring, as close as possible to `goal`. */
@@ -132,6 +163,6 @@ export class ContactFinder {
     const lying = MathUtils.smoothstep(Math.abs(body.axis.y), 0.5, 0.85);
     contact.feel.grip = feel.grip * held * MathUtils.lerp(1, feel.sideGrip, lying);
     contact.feel.rollingLever = feel.rollingResistance * surface.dragFactor * body.shape.outerRadius;
-    contact.feel.bounciness = feel.bounciness;
+    contact.feel.bounciness = feel.bounciness * surface.bounceFactor;
   }
 }

@@ -1,5 +1,4 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Vector3, type Material } from "three";
-import type { IcingLane } from "../level/IcingLane";
 import type { Level } from "../level/Level";
 import type { Ramp } from "../level/Ramp";
 import { StreetSection } from "../level/StreetSection";
@@ -37,7 +36,6 @@ export class StreetView {
     this.layRoad();
     for (const side of [-1, 1] as const) this.layEdges(side);
     if (theme.ground.hasMarkings) this.paintRoad();
-    for (const lane of level.lanes) this.group.add(this.pourIcing(lane));
     for (const ramp of level.ramps) this.bakeWaffle(ramp);
   }
 
@@ -159,46 +157,6 @@ export class StreetView {
       PLAIN,
       [[shift, shift], [shift + u, shift], [shift + u, shift + v], [shift, shift + v]],
     );
-  }
-
-  /** Thick, glossy icing with a round rim. Same outline as the physics uses. */
-  private pourIcing(lane: IcingLane): Mesh {
-    const { from, to, x } = lane.plan;
-    const across = 14;
-    const step = 0.2;
-    const rows = Math.round((to - from) / step);
-    const position: number[] = [];
-    const uv: number[] = [];
-    const index: number[] = [];
-    for (let r = 0; r <= rows; r++) {
-      const s = from + ((to - from) * r) / rows;
-      const left = lane.halfWidthAt(s, -1);
-      const right = lane.halfWidthAt(s, 1);
-      for (let c = 0; c <= across; c++) {
-        const q = -Math.cos((c / across) * Math.PI); // more points near the rim
-        const px = x + (q < 0 ? q * left : q * right);
-        const toRim = (1 - Math.abs(q)) * Math.min(left, right);
-        const round = Math.sqrt(1 - (1 - Math.min(1, toRim / 0.045)) ** 2);
-        const swell = 0.012 * Math.exp(-(((toRim - 0.06) / 0.05) ** 2));
-        position.push(px, this.level.hills.heightAt(s) - 0.006 + round * 0.034 + swell, -s);
-        uv.push(px / 1.6, s / 1.6);
-      }
-    }
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < across; c++) {
-        const a = r * (across + 1) + c;
-        const b = a + across + 1;
-        index.push(a, a + 1, b, b, a + 1, b + 1);
-      }
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
-    geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-    geometry.setIndex(index);
-    geometry.computeVertexNormals();
-    const mesh = new Mesh(geometry, this.materials.spilledIcing);
-    mesh.receiveShadow = true;
-    return mesh;
   }
 
   /** The grid tops of the waffle are exactly where the donut rolls. */

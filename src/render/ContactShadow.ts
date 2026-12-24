@@ -31,8 +31,8 @@ export class ContactShadow {
     this.mesh.renderOrder = 2;
   }
 
-  /** `upright` 1 = rolling on the edge, 0 = lying flat. */
-  update(donut: Vector3, lowest: number, upright: number): void {
+  /** `upright` 1 = rolling on the edge, 0 = lying flat. `size` 1 = a normal donut. */
+  update(donut: Vector3, lowest: number, upright: number, size = 1): void {
     this.ground.sample(donut.x, donut.z, this.sample);
     const gap = Math.max(0, donut.y - lowest - this.sample.height);
     this.mesh.visible = gap < 1.2;
@@ -40,7 +40,7 @@ export class ContactShadow {
     this.turn.setFromUnitVectors(FLAT, this.sample.normal);
     this.mesh.quaternion.copy(this.turn);
     this.mesh.position.set(donut.x, this.sample.height + 0.045, donut.z);
-    const spread = 1 + gap * 0.8;
+    const spread = (1 + gap * 0.8) * size;
     this.mesh.scale.set((0.46 + (1 - upright) * 0.95) * spread, (0.82 + (1 - upright) * 0.6) * spread, 1);
   }
 }

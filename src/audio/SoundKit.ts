@@ -1,3 +1,4 @@
+import type { PowerUpKind } from "../level/PowerUpField";
 import { Surface } from "../physics/Surface";
 
 /** How rough each surface sounds: [filter frequency, loudness]. */
@@ -10,7 +11,22 @@ const ROLL_SOUND = new Map<Surface, [number, number]>([
   [Surface.Snow, [330, 0.7]],
   [Surface.Planks, [560, 0.8]],
   [Surface.Gravel, [860, 0.62]],
+  [Surface.Wet, [980, 0.55]],
+  [Surface.Chocolate, [620, 0.7]],
+  [Surface.Sand, [400, 0.75]],
+  [Surface.Basalt, [700, 0.75]],
+  [Surface.MoonDust, [240, 0.45]],
 ]);
+
+/** Each power-up has its own little melody: steps of a scale, and the shape of the tone. */
+const MELODIES: Readonly<Record<PowerUpKind, readonly [steps: readonly number[], shape: OscillatorType]>> = {
+  espresso: [[0, 7, 12, 19], "sawtooth"],
+  magnet: [[0, 4, 9, 4, 9], "sine"],
+  shield: [[12, 16, 19, 24], "sine"],
+  giant: [[-12, -5, 0, 7], "square"],
+  bounce: [[0, 12, 5, 17], "triangle"],
+  double: [[7, 11, 14, 19], "triangle"],
+};
 
 /** Where the sound goes: the speaker, or a file for a promo clip. */
 export interface SoundOutput {
@@ -32,6 +48,9 @@ export class SoundKit {
   private rollGain!: GainNode;
   private rollFilter!: BiquadFilterNode;
   private fizzGain!: GainNode;
+  private icingGain!: GainNode;
+  private icingTone!: OscillatorNode;
+  private wasOnIcing = false;
   private isMuted: boolean;
   private coinStreak = 0;
   private lastCoin = 0;
@@ -83,6 +102,40 @@ export class SoundKit {
 
   fizz(on: boolean): void {
     if (this.context) this.fizzGain.gain.setTargetAtTime(on ? 0.09 : 0, this.now, 0.05);
+  }
+
+  /** A tone that climbs for as long as the donut stays on the stripe. */
+  icing(on: boolean): void {
+    if (!this.context || on === this.wasOnIcing) return;
+    this.wasOnIcing = on;
+    const { now } = this;
+    this.icingGain.gain.setTargetAtTime(on ? 0.075 : 0, now, on ? 0.04 : 0.12);
+    if (!on) return;
+    this.icingTone.frequency.cancelScheduledValues(now);
+    this.icingTone.frequency.setValueAtTime(300, now);
+    this.icingTone.frequency.exponentialRampToValueAtTime(980, now + 2.6);
+    this.hiss(2600, 0.2, 0.16);
+  }
+
+  /** A bubble pops, and its power-up plays its melody. */
+  power(kind: PowerUpKind): void {
+    const [steps, shape] = MELODIES[kind];
+    this.hiss(3000, 0.12, 0.26);
+    const loudness = shape === "sine" ? 0.2 : shape === "triangle" ? 0.17 : 0.09;
+    steps.forEach((step, i) => this.tone(523 * 2 ** (step / 12), 0.2, loudness, shape, undefined, i * 0.065));
+  }
+
+  /** A car under a giant donut. */
+  crush(): void {
+    this.tone(95, 0.3, 0.5, "square", 38);
+    this.hiss(1300, 0.34, 0.5);
+    this.hiss(3800, 0.2, 0.2);
+  }
+
+  /** The sugar glass breaks. */
+  shatter(): void {
+    this.hiss(5200, 0.35, 0.4);
+    [31, 26, 34, 29].forEach((step, i) => this.tone(330 * 2 ** (step / 12), 0.22, 0.08, "sine", undefined, i * 0.035));
   }
 
   stretch(pull: number): void {
@@ -180,6 +233,13 @@ export class SoundKit {
     spray.type = "highpass";
     spray.frequency.value = 3200;
     this.fizzGain = this.loop(spray);
+
+    this.icingGain = context.createGain();
+    this.icingGain.gain.value = 0;
+    this.icingTone = context.createOscillator();
+    this.icingTone.type = "triangle";
+    this.icingTone.connect(this.icingGain).connect(this.master);
+    this.icingTone.start();
   }
 
   private loop(filter: BiquadFilterNode): GainNode {

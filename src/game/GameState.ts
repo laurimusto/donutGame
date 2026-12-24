@@ -1,6 +1,7 @@
 import type { DragListener } from "../input/DragInput";
 import type { AnyCosmetic } from "../looks/Cosmetic";
-import type { DonutMod } from "../mods/DonutMod";
+import type { DonutMod, ModPart } from "../mods/DonutMod";
+import type { ShapeIdea } from "../mods/ShapeBench";
 import type { Product } from "../shop/Product";
 import type { Game } from "./Game";
 
@@ -14,13 +15,15 @@ export abstract class GameState implements DragListener {
   enter(): void {}
   leave(): void {}
   update(_dt: number): void {}
-  onDragStart(): void {}
-  onDrag(_dx: number, _dy: number): void {}
+  onDragStart(_x: number, _y: number): void {}
+  onDrag(_dx: number, _dy: number, _x: number, _y: number): void {}
   onDragEnd(): void {}
   onKey(_key: string): void {}
   onHop(): void {}
   onFizz(): void {}
   onUpgrade(_mod: DonutMod): void {}
+  onTurnTo(_part: ModPart): void {}
+  onShapeIdea(_idea: ShapeIdea): void {}
   onTryLook(_item: AnyCosmetic): void {}
   onTakeLook(_item: AnyCosmetic): void {}
   /** Something from the shop has arrived. */

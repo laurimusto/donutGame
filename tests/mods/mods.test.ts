@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ButterGlaze, CrispyCrust, DenseDough, FizzBottle, HoneyCoat, JellyCore, LiquoriceBand, MOD_CATALOGUE, SprinkleStuds } from "../../src/mods/catalogue";
+import { ButterGlaze, CaramelRunway, CrispyCrust, DenseDough, FizzBottle, HoneyCoat, JellyCore, LiquoriceBand, MOD_CATALOGUE, RollingPin, SprinkleStuds, TallPosts } from "../../src/mods/catalogue";
 import type { DonutMod } from "../../src/mods/DonutMod";
 import { DonutSpec } from "../../src/mods/DonutSpec";
 import { ModLoadout } from "../../src/mods/ModLoadout";
@@ -12,18 +12,21 @@ const withMod = (mod: DonutMod, level: number) => {
 const plain = new DonutSpec();
 /** Bigger is better for all of these. */
 const strengths = (spec: DonutSpec) => [
-  spec.bandStiffness, spec.steering, spec.grip, spec.hold, -spec.rollingResistance, -spec.sideGrip, spec.mass,
+  spec.bandStiffness, spec.pull, spec.runway, spec.kneading, -spec.outline.unevenness, spec.steering, spec.grip, spec.hold, -spec.rollingResistance, -spec.sideGrip, spec.mass,
   spec.hopSpeed, spec.bounciness, spec.fizzCharges, spec.fizzThrust, spec.crustSaves, spec.crustKeeps, spec.coinReach,
 ];
 
 describe("upgrades", () => {
   it("each one fixes the annoying thing it names", () => {
-    expect(withMod(new LiquoriceBand(), 1).bandStiffness).toBeGreaterThan(plain.bandStiffness * 1.15);
+    expect(withMod(new LiquoriceBand(), 1).bandStiffness).toBeGreaterThan(plain.bandStiffness * 1.05);
+    expect(withMod(new TallPosts(), 1).pull).toBeGreaterThan(plain.pull + 0.1);
+    expect(withMod(new CaramelRunway(), 1).runway).toBeGreaterThan(0.5);
+    expect(withMod(new RollingPin(), 1).outline.unevenness).toBeLessThan(plain.outline.unevenness * 0.95);
     expect(withMod(new SprinkleStuds(), 1).steering).toBeGreaterThan(plain.steering * 1.1);
     expect(withMod(new ButterGlaze(), 1).rollingResistance).toBeLessThan(plain.rollingResistance * 0.95);
     expect(withMod(new CrispyCrust(), 1).crustSaves).toBe(1);
     expect(withMod(new JellyCore(), 1).hopSpeed).toBeGreaterThan(2);
-    expect(withMod(new DenseDough(), 1).mass).toBeGreaterThan(plain.mass * 1.1);
+    expect(withMod(new DenseDough(), 1).mass).toBeGreaterThan(plain.mass * 1.05);
     expect(withMod(new HoneyCoat(), 1).coinReach).toBeGreaterThan(plain.coinReach + 0.2);
     expect(withMod(new FizzBottle(), 1).fizzCharges).toBe(1);
   });
@@ -39,6 +42,14 @@ describe("upgrades", () => {
       b.forEach((value, i) => expect(value).toBeGreaterThanOrEqual(a[i]!));
       expect(b.some((value, i) => value > a[i]!)).toBe(true);
     }
+  });
+
+  it("a rolling pin of the top level makes a perfect wheel", () => {
+    expect(withMod(new RollingPin(), 10).outline.isRound).toBe(true);
+  });
+
+  it("the slingshot has its own three upgrades", () => {
+    expect(MOD_CATALOGUE.filter(({ part }) => part === "slingshot").map(({ id }) => id)).toEqual(["band", "posts", "runway"]);
   });
 
   it("level 0 changes nothing", () => {

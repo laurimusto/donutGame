@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { PickupField, type Pickup } from "./PickupField";
 
 export interface CoinRow {
   from: number;
@@ -10,36 +11,21 @@ export interface CoinRow {
   lift?: number;
 }
 
-export interface Coin {
-  readonly position: Vector3;
-  taken: boolean;
-}
+export type Coin = Pickup;
 
-export class CoinField {
-  readonly coins: Coin[] = [];
-
+export class CoinField extends PickupField<Coin> {
   constructor(rows: readonly CoinRow[], heightAt: (x: number, s: number) => number) {
-    for (const { from, to, fromX, toX, count, lift = 0 } of rows) {
-      for (let i = 0; i < count; i++) {
-        const t = count === 1 ? 0 : i / (count - 1);
-        const s = from + (to - from) * t;
-        const x = fromX + (toX - fromX) * t;
-        const arc = lift * 4 * t * (1 - t);
-        this.coins.push({ position: new Vector3(x, heightAt(x, s) + 0.75 + arc, -s), taken: false });
-      }
-    }
+    super(rows.flatMap((row) => CoinField.string(row, heightAt)));
   }
 
-  /** Takes every coin within `reach` metres of the donut centre and returns them. */
-  collect(donut: Vector3, reach: number): Coin[] {
-    return this.coins.filter((coin) => {
-      if (coin.taken || Math.abs(coin.position.z - donut.z) > reach) return false;
-      coin.taken = coin.position.distanceTo(donut) < reach;
-      return coin.taken;
+  /** The coins of one row, like pearls on a string. */
+  private static string({ from, to, fromX, toX, count, lift = 0 }: CoinRow, heightAt: (x: number, s: number) => number): Coin[] {
+    return Array.from({ length: count }, (_, i) => {
+      const t = count === 1 ? 0 : i / (count - 1);
+      const s = from + (to - from) * t;
+      const x = fromX + (toX - fromX) * t;
+      const arc = lift * 4 * t * (1 - t);
+      return { position: new Vector3(x, heightAt(x, s) + 0.75 + arc, -s), taken: false };
     });
-  }
-
-  reset(): void {
-    for (const coin of this.coins) coin.taken = false;
   }
 }

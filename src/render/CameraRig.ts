@@ -1,11 +1,15 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import type { Level } from "../level/Level";
 
-export type CameraMode = "aim" | "chase" | "kitchen" | "rest" | "cup";
+export type CameraMode = "aim" | "chase" | "kitchen" | "bench" | "slingshot" | "rest" | "cup";
 
 const DONUT_SIZE = 1.2; // m, with some air around it
+const SLINGSHOT_WIDTH = 3.9; // m, the same
+const SLINGSHOT_HEIGHT = 2.9;
 /** Further than this (m) the camera jumps, instead of flying through houses. */
 const LONGEST_GLIDE = 25;
+/** How fast the picture slides up when a sheet opens, 1/s. */
+const LIFT_SPEED = 6;
 
 /** What the camera needs to know about the donut in this frame. */
 export interface CameraSubject {
@@ -13,9 +17,13 @@ export interface CameraSubject {
   velocity: Vector3;
   /** How far the band is pulled, 0..1. */
   pull: number;
+  /** 1 = a normal donut, more for a giant. */
+  size: number;
+  /** Something pushes right now: icing, espresso, soda. 0..1. Opens the view. */
+  rush: number;
 }
 
-const SETTLE: Record<CameraMode, number> = { aim: 5, chase: 8.5, kitchen: 4.5, rest: 2.2, cup: 2.4 };
+const SETTLE: Record<CameraMode, number> = { aim: 5, chase: 8.5, kitchen: 4.5, bench: 5.5, slingshot: 4, rest: 2.2, cup: 2.4 };
 
 /** Follows the donut smoothly and shakes on hard hits. */
 export class CameraRig {
@@ -72,28 +80,29 @@ export class CameraRig {
     this.place.lerp(this.wantedPlace, blend);
     this.look.lerp(this.wantedLook, blend);
     this.fov += (this.wantedFov - this.fov) * (1 - Math.exp(-3 * dt));
-    this.lift += (this.covered - this.lift) * blend;
+    this.lift += (this.covered - this.lift) * Math.max(blend, 1 - Math.exp(-LIFT_SPEED * dt));
     this.apply(dt);
   }
 
   private aim({ position, pull }: CameraSubject): void {
     const s = -position.z;
-    const back = 6.4 - pull * 2.2;
+    const back = 6.4 - pull * 2;
     this.put(position.x * 0.4 + 1.5 * (1 - pull), s - back, 2.35 - pull * 0.7);
     this.lookAt(position.x * 0.2 - 1.1 * (1 - pull), s + 6.5, 0.5);
     this.wantedFov = 58 - pull * 5;
   }
 
-  private chase({ position, velocity }: CameraSubject): void {
+  private chase({ position, velocity, size, rush }: CameraSubject): void {
     const speed = velocity.length();
     const s = -position.z;
     const x = MathUtils.clamp(position.x * 0.93 + velocity.x * 0.09, -7.9, 7.9);
-    this.put(x, s - 4.2 - speed * 0.045, 1.85);
-    const flying = position.y - 0.6 - this.groundAt(s);
+    const bigger = size - 1;
+    this.put(x, s - 4.2 - speed * 0.045 - bigger * 1.1, 1.85 + bigger * 1.25);
+    const flying = position.y - 0.6 * size - this.groundAt(s);
     if (flying > 0) this.wantedPlace.y += flying * 0.62;
     this.lookAt(position.x * 0.8 + velocity.x * 0.2, s + 8.5, 0.3);
     if (flying > 0) this.wantedLook.y += flying * 0.4;
-    this.wantedFov = 60 + MathUtils.clamp((speed - 7) * 0.95, 0, 17);
+    this.wantedFov = 60 + MathUtils.clamp((speed - 9) * 0.62, 0, 17) + rush * 9;
   }
 
   /** Looks at the iced side of the donut. */
@@ -107,6 +116,24 @@ export class CameraRig {
       position.z + Math.cos(angle) * distance,
     );
     this.wantedLook.copy(position);
+  }
+
+  /** Straight at the iced side: the player shapes the outline with a finger. */
+  private bench({ position }: CameraSubject): void {
+    this.wantedFov = 34;
+    const distance = this.distanceToFit(0.74);
+    this.wantedPlace.set(position.x + distance, position.y, position.z);
+    this.wantedLook.copy(position);
+  }
+
+  /** From the front and the side, so posts, band and caramel are all in the picture. */
+  private slingshot(): void {
+    this.wantedFov = 40;
+    const half = Math.tan(MathUtils.degToRad(this.wantedFov) / 2);
+    const distance = Math.max(SLINGSHOT_WIDTH / (2 * half * this.camera.aspect), SLINGSHOT_HEIGHT / (2 * half * (1 - this.covered)));
+    const angle = 0.5 + Math.sin(this.time * 0.4) * 0.05;
+    this.put(Math.sin(angle) * distance, Math.cos(angle) * distance, distance * 0.36);
+    this.lookAt(0.15, 0.3, 0.7);
   }
 
   /** Slow circle around the donut after the run. */
@@ -132,12 +159,12 @@ export class CameraRig {
     return Math.max(byHeight, byWidth);
   }
 
-  /** Stands in the doorway of the cup and looks down at the splash. */
+  /** Stands in the doorway of the cup and looks down at the splash. Steps closer when a sheet opens. */
   private cup({ position }: CameraSubject): void {
     const end = this.level.plan.length;
     const { centre } = this.level.cup;
-    this.put(position.x * 0.3, end - 1.1, 3.3);
-    this.wantedLook.set(position.x * 0.7, centre.y, position.z * 0.7 + centre.z * 0.3 + 0.8);
+    this.put(position.x * 0.3, end - 1.1 + this.covered * 2.2, 3.3 - this.covered * 1.5);
+    this.wantedLook.set(position.x * 0.7, centre.y, position.z * 0.7 + centre.z * 0.3 + 0.8 - this.covered * 1.7);
     this.wantedFov = 60;
   }
 

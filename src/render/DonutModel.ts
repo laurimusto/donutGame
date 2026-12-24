@@ -17,8 +17,10 @@ import {
 import type { Icing, Outfit } from "../looks/Cosmetic";
 import type { DonutSpec } from "../mods/DonutSpec";
 import type { ModLevels } from "../mods/ModLoadout";
+import type { Outline } from "../physics/Outline";
 import { seededRandom } from "../seededRandom";
 import { DonutGeometry } from "./DonutGeometry";
+import { DoughBender } from "./DoughBender";
 import type { KitchenMaterials } from "./KitchenMaterials";
 import { ToppingView } from "./ToppingView";
 
@@ -29,6 +31,7 @@ const FULL_LEVEL = 10;
 export class DonutModel {
   readonly group = new Group();
   private parts: Mesh[] = [];
+  private bender!: DoughBender;
   private readonly dough: MeshPhysicalMaterial;
   private readonly icing: MeshPhysicalMaterial;
   private readonly sprinkle = new MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.12 });
@@ -45,6 +48,7 @@ export class DonutModel {
   dress(spec: DonutSpec, mods: ModLevels, { icing, topping }: Outfit): void {
     this.clear();
     const geometry = new DonutGeometry(spec.shape);
+    this.bender = new DoughBender(spec.shape);
     const share = (id: string) => Math.min(1, (mods[id] ?? 0) / FULL_LEVEL);
     this.paint(icing, share("glaze"), share("crust"), share("honey"));
 
@@ -54,7 +58,14 @@ export class DonutModel {
     const top = this.toppings.build(topping, geometry);
     if (top) this.addMesh(top);
     if (mods.jelly) this.addPart(geometry.jam(share("jelly")), this.jam);
-    if (mods.fizz) this.addPart(this.bottleGeometry(spec), this.bottle);
+    this.knead(spec.outline);
+    if (mods.fizz) this.addPart(this.bottleGeometry(spec), this.bottle); // glass does not bend
+  }
+
+  /** Pushes dough, icing and everything on it into another outline. */
+  knead(outline: Outline): void {
+    this.bender.bend(outline);
+    for (const { geometry } of this.parts) if (geometry.userData.columns) DonutGeometry.smooth(geometry);
   }
 
   /** Glaze makes it wet, crust bakes it darker, honey makes the dough shine. */
@@ -103,6 +114,7 @@ export class DonutModel {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.parts.push(mesh);
+    this.bender.remember(mesh);
     this.group.add(mesh);
   }
 

@@ -126,7 +126,7 @@ export class ResultPanel extends Sheet {
     const level = loadout.levelOf(mod);
     this.find(".fix .icon").innerHTML = ICONS[mod.id]!;
     this.write(".fix > span > b", text);
-    this.write(".fix small", `${mod.title}, level ${level} → ${level + 1}`);
+    this.write(".fix small", `${mod.title}, level\u00a0${level}\u00a0→\u00a0${level + 1}`);
     this.write(".fix .price b", thousands(loadout.nextPrice(mod) ?? 0));
     button.disabled = !canBuy(mod);
   }

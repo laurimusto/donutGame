@@ -1,9 +1,10 @@
-import { InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Camera } from "three";
+import { Color, InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Camera } from "three";
 
 const COUNT = 26;
 const DEPTH = 16; // m in front of the camera
-const FROM = 11; // m/s, no lines below this speed
-const FULL = 24; // m/s
+const FROM = 13; // m/s, no lines below this speed
+const FULL = 30; // m/s
+const WHITE = new Color("#ffffff");
 const FACING = new Vector3(0, 0, 1);
 
 /** Thin white streaks that rush past when the donut is fast. */
@@ -25,12 +26,16 @@ export class SpeedLines {
     for (let i = 0; i < COUNT; i++) this.lines.push(this.scatter(Math.random() * DEPTH));
   }
 
-  update(dt: number, camera: Camera, speed: number): void {
-    const wanted = MathUtils.clamp((speed - FROM) / (FULL - FROM), 0, 1);
+  /**
+   * @param rush something pushes the donut, 0..1: more lines, in the colour of what pushes
+   */
+  update(dt: number, camera: Camera, speed: number, rush = 0, tint: Color = WHITE): void {
+    const wanted = Math.max(MathUtils.clamp((speed - FROM) / (FULL - FROM), 0, 1), rush);
+    this.mesh.material.color.lerpColors(WHITE, tint, rush);
     this.strength += (wanted - this.strength) * Math.min(1, dt * 3);
     this.mesh.visible = this.strength > 0.02;
     if (!this.mesh.visible) return;
-    this.mesh.material.opacity = this.strength * 0.5;
+    this.mesh.material.opacity = this.strength * (0.5 + rush * 0.35);
     this.lines.forEach((line, i) => {
       line.depth -= speed * 1.5 * dt;
       if (line.depth < 0) Object.assign(line, this.scatter(DEPTH));

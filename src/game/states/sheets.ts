@@ -1,5 +1,5 @@
 import type { AnyCosmetic } from "../../looks/Cosmetic";
-import type { DonutMod } from "../../mods/DonutMod";
+import type { DonutMod, ModPart } from "../../mods/DonutMod";
 import type { CameraMode } from "../../render/CameraRig";
 import type { Product } from "../../shop/Product";
 import type { Panel } from "../../ui/Panel";
@@ -7,14 +7,14 @@ import type { Game } from "../Game";
 import { GameState } from "../GameState";
 
 /** A sheet lies over the lower part of the screen, the donut waits above it. */
-abstract class SheetState extends GameState {
+export abstract class SheetState extends GameState {
   protected abstract readonly panel: Panel;
   protected readonly camera: CameraMode = "kitchen";
 
   override enter(): void {
     this.game.newRun();
     this.game.scene.mode = this.camera;
-    if (this.camera === "kitchen") this.game.dress();
+    if (this.camera !== "aim") this.game.dress();
     this.refresh();
     this.panel.open();
     this.game.scene.coveredByUi = this.panel.coverage;
@@ -32,17 +32,25 @@ abstract class SheetState extends GameState {
   }
 }
 
-/** Spend coins on upgrades. The donut in the picture changes at once. */
+/** Spend coins on upgrades. The donut or the slingshot in the picture changes at once. */
 export class KitchenState extends SheetState {
   protected readonly panel = this.game.ui.kitchen;
+  private part: ModPart = "donut";
 
   protected refresh(): void {
-    this.panel.refresh(this.game);
+    this.panel.refresh(this.game, this.part);
+  }
+
+  override onTurnTo(part: ModPart): void {
+    this.part = part;
+    this.game.sound.tick();
+    this.game.scene.mode = part === "donut" ? "kitchen" : "slingshot";
+    this.refresh();
   }
 
   override onUpgrade(mod: DonutMod): void {
     if (!this.game.upgrade(mod)) return;
-    this.game.dress();
+    this.game.rebuild();
     this.game.scene.celebrate();
     this.refresh();
   }

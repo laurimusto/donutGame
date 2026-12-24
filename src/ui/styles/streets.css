@@ -15,6 +15,11 @@
 .view.harbour { background-image: url("/streets/harbour.webp"); }
 .view.autumn { background-image: url("/streets/autumn.webp"); }
 .view.night { background-image: url("/streets/night.webp"); }
+.view.candy { background-image: url("/streets/candy.webp"); }
+.view.desert { background-image: url("/streets/desert.webp"); }
+.view.rain { background-image: url("/streets/rain.webp"); }
+.view.lava { background-image: url("/streets/lava.webp"); }
+.view.moon { background-image: url("/streets/moon.webp"); }
 
 .board ol { margin-top: 10px; }
 .board li { display: grid; grid-template-columns: 26px 24px 1fr auto; gap: 9px; align-items: center; padding: 11px 10px; font-size: 17px; }
