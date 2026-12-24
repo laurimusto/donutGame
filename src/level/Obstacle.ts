@@ -9,7 +9,14 @@ export interface ObstaclePlan {
   x: number;
   /** Turned around the vertical axis, radians. */
   yaw?: number;
+  /** Speed down the street, m/s. Below 0 it comes towards the donut. Leave it out for something parked. */
+  drive?: number;
 }
+
+/** Drives off when the donut is this close, m. */
+const WAKE_UP = 105;
+/** And stops for good after this distance, m. */
+const LONGEST_DRIVE = 130;
 
 /** Half width, half height, half length in metres. */
 export const OBSTACLE_SIZES: Record<ObstacleKind, Vector3> = {
@@ -23,23 +30,64 @@ export const OBSTACLE_SIZES: Record<ObstacleKind, Vector3> = {
   cheese: new Vector3(0.95, 0.6, 1.15),
 };
 
-/** Something heavy on the road. It stops the donut and does not move. */
+/** Something heavy on the road. It stops the donut. Most of them are parked, some drive. */
 export class Obstacle {
   readonly half: Vector3;
   readonly collider: BoxCollider;
+  /** The spot on the road under its middle. */
+  readonly foot = new Vector3();
   /** Half of the road length it takes up, whichever way it is turned. */
   readonly halfDepth: number;
   readonly halfSpan: number;
+  private driven = 0;
 
   constructor(
     readonly plan: ObstaclePlan,
-    readonly foot: Vector3,
+    private readonly placeAt: (x: number, s: number) => Vector3,
   ) {
     const { yaw = 0 } = plan;
     this.half = OBSTACLE_SIZES[plan.kind];
-    this.collider = new BoxCollider(foot.clone().setY(foot.y + this.half.y), this.half, yaw);
+    this.collider = new BoxCollider(new Vector3(), this.half, yaw);
+    this.settle();
     const [c, s] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw))];
     this.halfDepth = this.half.z * c + this.half.x * s;
     this.halfSpan = this.half.x * c + this.half.z * s;
+  }
+
+  /** Where it is right now, metres from the slingshot. */
+  get at(): number {
+    return this.plan.at + this.driven;
+  }
+
+  get canDrive(): boolean {
+    return Boolean(this.plan.drive);
+  }
+
+  /** The part of the street where it can turn up, metres from the slingshot. */
+  get range(): { from: number; to: number } {
+    const { at, drive = 0 } = this.plan;
+    const end = at + Math.sign(drive) * LONGEST_DRIVE;
+    return { from: Math.min(at, end), to: Math.max(at, end) };
+  }
+
+  reset(): void {
+    this.collider.enabled = true;
+    if (this.driven === 0) return;
+    this.driven = 0;
+    this.settle();
+  }
+
+  /** @param donutAt metres from the slingshot. Nothing drives off before the donut can see it. */
+  update(dt: number, donutAt: number): void {
+    const { at, drive = 0 } = this.plan;
+    if (!this.collider.enabled || Math.abs(this.driven) >= LONGEST_DRIVE) return; // flat, or there
+    if (this.driven === 0 && at - donutAt > WAKE_UP) return;
+    this.driven += drive * dt;
+    this.settle();
+  }
+
+  private settle(): void {
+    this.foot.copy(this.placeAt(this.plan.x, this.at));
+    this.collider.centre.copy(this.foot).y += this.half.y;
   }
 }

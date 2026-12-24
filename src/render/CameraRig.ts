@@ -97,7 +97,9 @@ export class CameraRig {
     const s = -position.z;
     const x = MathUtils.clamp(position.x * 0.93 + velocity.x * 0.09, -7.9, 7.9);
     const bigger = size - 1;
-    this.put(x, s - 4.2 - speed * 0.045 - bigger * 1.1, 1.85 + bigger * 1.25);
+    // It comes close to a small donut, so the street looks huge.
+    const [back, up] = bigger > 0 ? [bigger * 1.1, bigger * 1.25] : [bigger * 4.6, bigger * 1.9];
+    this.put(x, s - 4.2 - speed * 0.045 - back, 1.85 + up);
     const flying = position.y - 0.6 * size - this.groundAt(s);
     if (flying > 0) this.wantedPlace.y += flying * 0.62;
     this.lookAt(position.x * 0.8 + velocity.x * 0.2, s + 8.5, 0.3);

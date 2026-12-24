@@ -36,6 +36,8 @@ export interface LevelPlan {
   gravity?: number;
   /** Thickness of the air. 1 = Earth, 0 = no wind at all. */
   air?: number;
+  /** How far you can see in the fog, m. Leave it out for a clear day. */
+  sight?: number;
   /** What the road is made of, unless `paving` says something else. */
   road: Surface;
   hills: readonly HillPoint[];

@@ -1,4 +1,5 @@
 import type { StreetRecords } from "../game/ScoreBook";
+import type { TripSave } from "../game/trip/RoadTrip";
 import type { SaveData } from "./SaveStore";
 
 type Loose = Record<string, unknown>;
@@ -25,6 +26,7 @@ export class SaveReader {
     return {
       ...SaveReader.basics(data),
       street: FIRST_STREET,
+      trip: null,
       records: best ? { [FIRST_STREET]: { furthest: best, top: [{ score: best, distance: best, day: "" }] } } : {},
       missions: { done: [], progress: {} },
       wardrobe: { bought: [], worn: {} },
@@ -41,6 +43,7 @@ export class SaveReader {
     return {
       ...SaveReader.basics(data),
       street: SaveReader.text(data.street) || FIRST_STREET,
+      trip: SaveReader.trip(data.trip),
       records: SaveReader.records(data.records),
       missions: { done: SaveReader.texts(missions.done), progress: SaveReader.numbers(missions.progress) },
       wardrobe: { bought: SaveReader.texts(wardrobe.bought), worn: SaveReader.textMap(wardrobe.worn) },
@@ -73,6 +76,22 @@ export class SaveReader {
       records[street] = { furthest: SaveReader.count(record.furthest), top: top.sort((a, b) => b.score - a.score).slice(0, 5) };
     }
     return records;
+  }
+
+  /** Saves from before the road trips have none. A trip without donuts is over. */
+  private static trip(value: unknown): TripSave | null {
+    const trip = SaveReader.object(value);
+    const donuts = SaveReader.count(trip.donuts);
+    if (donuts === 0) return null;
+    return {
+      seed: SaveReader.count(trip.seed),
+      stop: Math.max(1, SaveReader.count(trip.stop)),
+      donuts,
+      banked: SaveReader.count(trip.banked),
+      here: SaveReader.count(trip.here),
+      taken: SaveReader.texts(trip.taken),
+      isChoosing: trip.isChoosing === true,
+    };
   }
 
   private static object(value: unknown): Loose {

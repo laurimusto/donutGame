@@ -1,12 +1,16 @@
 import { Rivals } from "../game/Rivals";
+import { TripRoute } from "../game/trip/TripRoute";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import { STREETS } from "../level/streets";
 import { thousands } from "../numbers";
 import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
-import { medalRow, Sheet } from "./Panel";
+import { RoadTrip } from "../game/trip/RoadTrip";
+import { donutRow, medalRow, Sheet } from "./Panel";
 
-/** The list of streets, with today's street on top. */
+const ALL = [DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
+
+/** The list of streets, with today's street and the road trip on top. */
 export class StreetsPanel extends Sheet {
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
@@ -14,11 +18,11 @@ export class StreetsPanel extends Sheet {
       "streets",
       { depth: 58, drips: 26, seed: 63 },
       `<header><h2>Streets</h2><span class="total"></span></header>
-       <ul class="body scroll">${[DailyStreet.ID, ...STREETS.map(({ id }) => id)].map((id) => StreetsPanel.card(id)).join("")}</ul>
+       <ul class="body scroll">${ALL.map((id) => StreetsPanel.card(id)).join("")}</ul>
        <footer><button class="btn" data-leave>Back</button></footer>`,
     );
     this.onTap("[data-leave]", actions.roll);
-    for (const id of [DailyStreet.ID, ...STREETS.map((plan) => plan.id)]) {
+    for (const id of ALL) {
       this.onTap(`#street-${id} .go`, () => actions.travel(id));
       this.onTap(`#street-${id} .list`, () => actions.openBoard(id));
     }
@@ -35,6 +39,7 @@ export class StreetsPanel extends Sheet {
     view.refreshDay();
     const { profile, daily } = view;
     this.write(".total", `${profile.atlas.medals} of ${STREETS.length * 3} medals`);
+    this.showTrip(view);
     for (const plan of [daily.plan, ...STREETS]) {
       const card = `#street-${plan.id}`;
       const isDaily = plan.id === DailyStreet.ID;
@@ -50,6 +55,25 @@ export class StreetsPanel extends Sheet {
       this.find<HTMLButtonElement>(`${card} .go`).disabled = !isOpen;
       this.find(`${card} .list`).hidden = !isOpen;
     }
+  }
+
+  private showTrip({ profile, plan }: GameView): void {
+    const card = `#street-${TripRoute.ID}`;
+    const isOpen = profile.atlas.isOpen(TripRoute.ID);
+    const best = profile.scores.top(TripRoute.ID)[0];
+    const { trip } = profile;
+    const item = this.find(card);
+    item.classList.toggle("locked", !isOpen);
+    item.classList.toggle("here", plan.id === TripRoute.ID);
+    this.find(`${card} .view`).className = "view trip";
+    this.write(`${card} h3`, "Road Trip");
+    const about = trip
+      ? `You are at stop ${trip.stop.number}, with ${thousands(trip.score)} points`
+      : `New streets every time, and a recipe after every cup${best ? `. Best ${thousands(best.score)}` : ""}`;
+    this.write(`${card} p`, isOpen ? about : "Win any medal to open it");
+    this.find(`${card} .medal-slot`).innerHTML = isOpen && trip ? donutRow(trip.donuts, RoadTrip.DONUTS) : "";
+    this.find<HTMLButtonElement>(`${card} .go`).disabled = !isOpen;
+    this.find(`${card} .list`).hidden = !isOpen;
   }
 
   private describe({ profile, daily }: GameView, best: number, length: number, about: string, isDaily: boolean): string {

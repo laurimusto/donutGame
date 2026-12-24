@@ -8,38 +8,45 @@ export interface RunningPower {
   readonly left: number;
 }
 
+interface Timer {
+  total: number;
+  left: number;
+}
+
 /** The power-ups that work right now, and how long they still do. */
 export class PowerRack {
-  private readonly timeLeft = new Map<PowerUp, number>();
+  private readonly timers = new Map<PowerUp, Timer>();
 
-  constructor(private readonly run: Run) {}
+  /** @param stretch power-ups work this many times longer */
+  constructor(
+    private readonly run: Run,
+    private readonly stretch = 1,
+  ) {}
 
   get running(): RunningPower[] {
-    return [...this.timeLeft].map(([powerUp, left]) => ({
-      powerUp,
-      left: Number.isFinite(powerUp.seconds) ? left / powerUp.seconds : 1,
-    }));
+    return [...this.timers].map(([powerUp, { left, total }]) => ({ powerUp, left: Number.isFinite(total) ? left / total : 1 }));
   }
 
   has(kind: PowerUpKind): boolean {
-    return [...this.timeLeft.keys()].some((powerUp) => powerUp.kind === kind);
+    return [...this.timers.keys()].some((powerUp) => powerUp.kind === kind);
   }
 
   /** A second one of the same kind starts the time again. */
   take(powerUp: PowerUp): void {
-    powerUp.begin(this.run);
-    if (powerUp.seconds > 0) this.timeLeft.set(powerUp, powerUp.seconds);
+    const total = powerUp.seconds * this.stretch;
+    powerUp.begin(this.run, total);
+    if (total > 0) this.timers.set(powerUp, { total, left: total });
   }
 
   pass(seconds: number): void {
-    for (const [powerUp, left] of this.timeLeft) {
-      this.timeLeft.set(powerUp, left - seconds);
-      if (left - seconds <= 0 || powerUp.isUsedUp(this.run)) this.drop(powerUp);
+    for (const [powerUp, timer] of this.timers) {
+      timer.left -= seconds;
+      if (timer.left <= 0 || powerUp.isUsedUp(this.run)) this.drop(powerUp);
     }
   }
 
   private drop(powerUp: PowerUp): void {
-    this.timeLeft.delete(powerUp);
+    this.timers.delete(powerUp);
     powerUp.end(this.run);
   }
 }

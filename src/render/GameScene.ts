@@ -2,7 +2,8 @@ import { Group, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import type { Run } from "../game/Run";
 import type { Level } from "../level/Level";
 import type { Outfit } from "../looks/Cosmetic";
-import type { ModLoadout } from "../mods/ModLoadout";
+import type { DonutSpec } from "../mods/DonutSpec";
+import type { ModLevels } from "../mods/ModLoadout";
 import type { Outline } from "../physics/Outline";
 import { CameraRig, type CameraMode } from "./CameraRig";
 import { DonutModel } from "./DonutModel";
@@ -70,7 +71,7 @@ export class GameScene {
     const theme = THEMES[level.plan.theme];
     await this.textures.need(theme.textures);
     this.street?.dispose();
-    this.stage.light(theme.light, this.textures);
+    this.stage.light(theme.light, this.textures, level.plan.sight);
     this.street = new StreetSet(level, theme, this.textures);
     this.effects.street = this.street;
     this.stage.scene.add(this.street.group);
@@ -80,19 +81,19 @@ export class GameScene {
   }
 
   /** Starts showing a new run. */
-  show(run: Run, loadout: ModLoadout, outfit: Outfit, furthest: number): void {
+  show(run: Run, mods: ModLevels, outfit: Outfit, furthest: number): void {
     this.run = run;
     this.pull = 0;
     this.effects.follow(run);
-    this.dress(loadout, outfit);
-    this.slingshot.setUp(run.level, run.slingshot, loadout.toJSON());
+    this.dress(run.spec, mods, outfit);
+    this.slingshot.setUp(run.level, run.slingshot, mods);
     this.street.reset();
     this.squash.reset();
     this.street.best.showAt(furthest);
   }
 
-  dress(loadout: ModLoadout, outfit: Outfit): void {
-    this.donut.dress(loadout.build(), loadout.toJSON(), outfit);
+  dress(spec: DonutSpec, mods: ModLevels, outfit: Outfit): void {
+    this.donut.dress(spec, mods, outfit);
     const mesh = this.trail.wear(outfit.trail);
     if (mesh && !mesh.parent) this.stage.scene.add(mesh);
   }
@@ -143,13 +144,14 @@ export class GameScene {
     this.wishLine.mesh.position.copy(this.position);
     this.donut.group.quaternion.copy(this.orientation);
 
-    const { shape, size } = run.donut;
+    const { shape, size: grown } = run.donut;
+    const { size } = run;
     this.axis.set(1, 0, 0).applyQuaternion(this.orientation);
     const upright = Math.sqrt(Math.max(0, 1 - this.axis.y ** 2));
     const toFloor = shape.tubeRadius + shape.ringRadius * upright;
     const isRolling = run.phase === "rolling" && !run.reachedCup;
     street.shadow.update(this.position, toFloor, upright, size);
-    this.squash.update(dt, this.soft, toFloor, size);
+    this.squash.update(dt, this.soft, toFloor, grown);
     this.markRoad(dt, isRolling);
 
     this.slingshot.update(run.slingshot, run.donut, run.band.isHooked, dt);

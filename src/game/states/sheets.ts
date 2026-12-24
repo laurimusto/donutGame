@@ -66,6 +66,16 @@ export class StreetsState extends SheetState {
   }
 }
 
+/** The road trip: how it goes, what is in the bowl, and the way back in. */
+export class TripState extends SheetState {
+  protected readonly panel = this.game.ui.trip;
+  protected override readonly camera = "aim";
+
+  protected refresh(): void {
+    this.panel.refresh(this.game);
+  }
+}
+
 /** The highscore list of one street. */
 export class BoardState extends SheetState {
   protected readonly panel = this.game.ui.board;

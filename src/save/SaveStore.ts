@@ -1,4 +1,5 @@
 import type { MissionSave } from "../game/missions/MissionBoard";
+import type { TripSave } from "../game/trip/RoadTrip";
 import type { StreetRecords } from "../game/ScoreBook";
 import type { WardrobeSave } from "../looks/Wardrobe";
 import type { ModLevels } from "../mods/ModLoadout";
@@ -14,6 +15,8 @@ export interface SaveData {
   muted: boolean;
   /** Street the player rolled on last. */
   street: string;
+  /** The road trip that is still going on. */
+  trip: TripSave | null;
   records: StreetRecords;
   missions: MissionSave;
   wardrobe: WardrobeSave;

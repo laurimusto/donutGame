@@ -3,9 +3,8 @@ import type { Contact } from "../../physics/Contact";
 import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
-import { Rivals, type Rival } from "../Rivals";
+import type { Rival } from "../Rivals";
 import type { Run, RunListener } from "../Run";
-import { ResultState } from "./ResultState";
 
 const FULL_STEER = 58; // px
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
@@ -17,7 +16,6 @@ export class RollState extends GameState implements RunListener {
   private time = 0;
   private endWait = 0;
   private toldAboutIcing = false;
-  private readonly rivals: Rivals;
   private rival: Rival | null;
 
   constructor(
@@ -25,13 +23,13 @@ export class RollState extends GameState implements RunListener {
     readonly run: Run,
   ) {
     super(game);
-    this.rivals = new Rivals(game.plan);
-    this.rival = this.rivals.after(0);
+    this.rival = game.outing.rivals?.after(0) ?? null;
   }
 
   override enter(): void {
     this.run.listener = this;
     this.game.scene.mode = "chase";
+    this.game.ui.hud.place = this.game.outing.donuts === null ? "" : `${this.game.outing.title}, `;
     this.game.ui.hud.open();
     if (this.game.profile.runs < 3) this.game.ui.hud.say("Slide your finger left or right to steer", 3.2);
   }
@@ -101,7 +99,7 @@ export class RollState extends GameState implements RunListener {
     this.teachIcing(footing.surface);
 
     if (run.reachedCup || run.phase === "over") this.endWait += dt;
-    if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(new ResultState(game, run));
+    if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(game.outing.next(game, run));
   }
 
   onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
@@ -175,7 +173,7 @@ export class RollState extends GameState implements RunListener {
     if (!this.rival || this.run.reachedCup || this.run.score < this.rival.score) return;
     this.game.ui.hud.say(`You passed ${this.rival.name}!`, 1.8);
     this.game.sound.buy();
-    this.rival = this.rivals.after(this.run.score);
+    this.rival = this.game.outing.rivals?.after(this.run.score) ?? null;
   }
 
   private teachIcing(surface: Surface): void {

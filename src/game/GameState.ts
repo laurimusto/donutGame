@@ -4,6 +4,7 @@ import type { DonutMod, ModPart } from "../mods/DonutMod";
 import type { ShapeIdea } from "../mods/ShapeBench";
 import type { Product } from "../shop/Product";
 import type { Game } from "./Game";
+import type { Recipe } from "./trip/Recipe";
 
 /**
  * One phase of the game (State pattern).
@@ -26,6 +27,8 @@ export abstract class GameState implements DragListener {
   onShapeIdea(_idea: ShapeIdea): void {}
   onTryLook(_item: AnyCosmetic): void {}
   onTakeLook(_item: AnyCosmetic): void {}
+  /** One of three recipes on a road trip. */
+  onRecipe(_recipe: Recipe): void {}
   /** Something from the shop has arrived. */
   onDelivery(_product: Product): void {}
 }

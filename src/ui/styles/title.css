@@ -15,6 +15,7 @@
 
 .goals { position: absolute; left: var(--side); top: calc(var(--top) + 252px); display: grid; justify-items: start; gap: 5px; max-width: 240px; }
 .goals li { position: relative; overflow: hidden; padding: 5px 10px 7px; border-radius: 12px; background: rgb(58 26 34 / .5); color: #fff; font-size: 13px; line-height: 1.2; font-weight: 600; }
+.goals:empty { display: none; }
 .goals i { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--share) * 100%); background: var(--gold); }
 .goals span { position: relative; }
 

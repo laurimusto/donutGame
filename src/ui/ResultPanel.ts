@@ -1,5 +1,5 @@
 import type { Advice } from "../game/Coach";
-import type { RunReport } from "../game/PlayerProfile";
+import type { RunReport, TripNews } from "../game/PlayerProfile";
 import type { Run } from "../game/Run";
 import type { DonutMod } from "../mods/DonutMod";
 import type { EnergyLoss } from "../physics/EnergyLedger";
@@ -41,11 +41,13 @@ export class ResultPanel extends Sheet {
          <div class="buttons">
            <button class="btn" data-again>Roll again</button>
            <button class="btn plain" data-kitchen>Upgrades<i class="badge" hidden></i></button>
+           <button class="btn plain" data-map>Streets</button>
          </div>
        </div>`,
     );
-    this.onTap("[data-again]", actions.roll);
+    this.onTap("[data-again]", actions.again);
     this.onTap("[data-kitchen]", actions.openKitchen);
+    this.onTap("[data-map]", actions.openStreets);
     this.onTap("[data-fix]", () => this.mod && actions.upgrade(this.mod));
     this.find(".done").addEventListener("click", ({ target }) => {
       if (this.opened && (target as Element).closest(".opened")) actions.travel(this.opened);
@@ -55,13 +57,23 @@ export class ResultPanel extends Sheet {
     });
   }
 
-  show(run: Run, report: RunReport, advice: Advice | null, { profile, plan, isDaily, daily }: GameView): void {
-    this.write("h2", thousands(report.score));
-    this.showStamp(report);
+  show(run: Run, report: RunReport, advice: Advice | null, { profile, outing }: GameView): void {
+    const { trip } = report;
+    const isTripOver = trip?.outcome === "over";
+    const score = isTripOver ? trip.total : report.score;
+    this.write("h2", thousands(score));
+    if (trip) this.showDonuts(trip);
+    else this.showStamp(report);
+    // On a road trip everybody rolls the same donut, so there is nothing to upgrade.
+    this.root.classList.toggle("on-trip", trip !== null);
+    this.find("[data-kitchen]").hidden = trip !== null;
+    this.find("[data-map]").hidden = trip === null;
+    this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : "Roll again");
     const facts = [`${Math.floor(run.distance)} m`, `${run.sheet.bestMultiplier}x combo`, `${Math.round(run.topSpeed * 3.6)} km/h`];
     if (run.reachedCup) facts.push(`${run.seconds.toFixed(1)} s to the coffee`);
-    this.write(".facts", facts.join(", "));
-    this.showChase(report);
+    this.write(".facts", isTripOver ? `The box is empty. ${trip.cups} ${trip.cups === 1 ? "cup" : "cups"} on this trip` : facts.join(", "));
+    if (trip) this.showTrip(trip, run);
+    else this.showChase(report);
     this.showLosses(run);
     this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
 
@@ -79,8 +91,7 @@ export class ResultPanel extends Sheet {
     this.write(".pay small", parts.join(", ") + (pay.isDoubled ? ". Doubled" : ""));
     this.find("[data-kitchen] .badge").hidden = !profile.canBuySomething;
 
-    const where = isDaily ? `the Daily Street of ${daily.day}` : plan.name;
-    this.challenge = `I scored ${thousands(report.score)} on ${where} in Donut Downhill. Can you beat that?`;
+    this.challenge = `I scored ${thousands(score)} on ${outing.place} in Donut Downhill. Can you beat that?`;
   }
 
   /** Says in the header what became of the challenge. */
@@ -98,6 +109,25 @@ export class ResultPanel extends Sheet {
     stamp.className = `stamp ${isNewMedal ? MEDALS[report.medals - 1] : ""}`;
     const name = MEDALS[report.medals - 1] ?? "";
     stamp.textContent = isNewMedal ? `${name[0]!.toUpperCase()}${name.slice(1)} medal` : "New best";
+  }
+
+  /** On a road trip the stamp counts donuts. */
+  private showDonuts({ outcome, donuts, total, best }: TripNews): void {
+    const stamp = this.find(".stamp");
+    const isBest = outcome === "over" && total > best;
+    stamp.hidden = false;
+    stamp.className = `stamp ${isBest ? "gold" : ""}`;
+    stamp.textContent = outcome === "again" ? `${donuts} ${donuts === 1 ? "donut" : "donuts"} left` : isBest ? "Best trip" : "Trip over";
+  }
+
+  /** How far it was to the cup, or to the best trip. */
+  private showTrip({ outcome, total, best, stop }: TripNews, run: Run): void {
+    const missing = Math.ceil(run.level.plan.length - run.distance);
+    const isOver = outcome === "over";
+    const toBest = total > best ? "Your best trip so far" : `${thousands(best - total)} points short of your best trip`;
+    this.write(".chase span", isOver ? toBest : `Stop ${stop}: ${missing} m were missing to the cup`);
+    this.find(".chase p i").className = "gold";
+    this.find(".chase").style.setProperty("--share", (isOver ? Math.min(1, total / Math.max(1, best)) : run.progress).toFixed(3));
   }
 
   /** How close the player came to the next pastry on the list. */

@@ -44,3 +44,10 @@
 .pay small { font-size: 13.5px; line-height: 1.25; color: var(--cocoa-soft); }
 .buttons { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-top: 16px; padding-bottom: 9px; }
 .buttons .btn { padding-inline: 10px; }
+
+@media (max-width: 350px) {
+  .legend b { display: none; }
+}
+@media (max-height: 620px) {
+  .on-trip .losses, .on-trip .legend { display: none; }
+}

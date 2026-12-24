@@ -27,7 +27,8 @@ import type { SugarPad } from "../level/SugarPad";
 import { POWER_UPS } from "./powerups/catalogue";
 import type { PowerUp } from "./powerups/PowerUp";
 import { PowerRack } from "./powerups/PowerRack";
-import { ScoreSheet } from "./ScoreSheet";
+import { HouseRules } from "./HouseRules";
+import { ScoreSheet, type Feat } from "./ScoreSheet";
 import { StuntJudge, type Stunt } from "./StuntJudge";
 
 const STANDARD_MASS = 69; // kg, the donut without upgrades
@@ -44,13 +45,13 @@ const DROP_TIME = 12; // s
 const PLAY_SPEED = 1.35;
 const METRES_PER_COIN = 7;
 const COINS_PER_SMASH = 3;
-/** How hard caramel, icing and espresso push, m/s². */
-const PAD_PUSH = 18;
-const ICING_PUSH = 3.5;
-const ESPRESSO_PUSH = 5.5;
 const BUBBLE_REACH = 1.55; // m, a bit more than bubble and donut together
+/** Outer radius of a donut that is not extra big, m. */
+const STANDARD_RADIUS = 0.55;
 /** From this size on, parked cars do not stop the donut any more. */
 const CRUSHING_SIZE = 1.35;
+/** m/s. Feats do not make a donut faster than this. */
+const FASTEST_KICK = 52;
 
 export type RunPhase = "held" | "rolling" | "over";
 
@@ -92,14 +93,16 @@ export class Run {
   readonly steering: SteeringAssist;
   readonly fizz: FizzJet;
   /** Burns after an espresso. */
-  readonly turbo = new Jet(ESPRESSO_PUSH);
+  readonly turbo: Jet;
   readonly yeast = new Yeast();
   readonly hop: JellyHop;
   readonly crust: CrustBounce;
   readonly band: ElasticBand;
   readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
-  readonly sheet = new ScoreSheet();
-  readonly powers = new PowerRack(this);
+  readonly sheet: ScoreSheet;
+  readonly powers: PowerRack;
+  /** How big it was baked. 1 = standard. */
+  readonly bakedSize: number;
   /** Coins closer than this come to the donut, while the honey magnet works. Metres. */
   magnetReach = 0;
   listener: RunListener | null = null;
@@ -110,6 +113,7 @@ export class Run {
   private readonly judge: StuntJudge;
   private readonly usedPads = new Set<SugarPad>();
   private readonly smashed = new Set<Prop>();
+  private readonly spinNow = new Vector3();
   private readonly previousPosition = new Vector3();
   private readonly previousOrientation = new Quaternion();
   private phaseNow: RunPhase = "held";
@@ -127,8 +131,13 @@ export class Run {
   constructor(
     readonly level: Level,
     readonly spec: DonutSpec,
+    readonly rules = new HouseRules(),
   ) {
+    this.sheet = new ScoreSheet(rules.comboTime);
+    this.powers = new PowerRack(this, rules.powerTime);
+    this.turbo = new Jet(rules.espressoPush);
     this.donut = new DonutBody(spec.shape, spec.mass);
+    this.bakedSize = spec.shape.outerRadius / STANDARD_RADIUS;
     this.slingshot = new Slingshot(level, spec.shape, spec.pull, spec.runway);
     this.band = this.slingshot.hookBand((spec.bandStiffness * spec.mass) / STANDARD_MASS);
     this.steering = new SteeringAssist(spec.steering);
@@ -137,9 +146,9 @@ export class Run {
     const { gravity, air = 1 } = level.plan;
     this.crust = new CrustBounce(spec.crustSaves, spec.crustKeeps, gravity);
     this.pool = level.cup.pour(gravity);
-    this.sugar = new SugarRush(level.pads, PAD_PUSH);
-    this.icing = new SugarRush(level.lanes, ICING_PUSH);
-    const runway = new SugarRush([this.slingshot], PAD_PUSH);
+    this.sugar = new SugarRush(level.pads, rules.padPush);
+    this.icing = new SugarRush(level.lanes, rules.icingPush);
+    const runway = new SugarRush([this.slingshot], rules.padPush);
     const pushes = [this.band, runway, this.sugar, this.icing, this.turbo, this.fizz];
     const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...pushes, this.hop, this.yeast, this.crust, this.steering, this.pool];
     this.world = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
@@ -214,7 +223,9 @@ export class Run {
   }
 
   release(): void {
-    if (this.phaseNow === "held") this.phaseNow = "rolling";
+    if (this.phaseNow !== "held") return;
+    this.phaseNow = "rolling";
+    for (const kind of this.rules.headStart) this.powers.take(POWER_UPS[kind]);
   }
 
   /** The player taps the hop button. False when the jelly is not ready. */
@@ -242,6 +253,11 @@ export class Run {
     orientation.slerpQuaternions(this.previousOrientation, this.donut.orientation, t);
   }
 
+  /** How big the donut is, with everything that made it grow. 1 = standard. */
+  get size(): number {
+    return this.donut.size * this.bakedSize;
+  }
+
   /** Velocity as seen on the screen, for the camera and the effects. */
   readVelocity(out: Vector3): Vector3 {
     return out.copy(this.donut.velocity).multiplyScalar(PLAY_SPEED);
@@ -251,12 +267,13 @@ export class Run {
     this.previousPosition.copy(this.donut.position);
     this.previousOrientation.copy(this.donut.orientation);
     this.speedBefore = this.donut.speed;
+    this.level.drive(dt, -this.donut.position.z);
     this.world.step(dt);
     if (this.crashedSpeed > 0) this.useCrust();
     if (!this.splashed) this.clock += dt;
     this.sheet.pass(dt / PLAY_SPEED);
     this.powers.pass(dt);
-    if (this.donut.size > CRUSHING_SIZE) this.crushNear();
+    if (this.size > CRUSHING_SIZE) this.crushNear();
     this.updateProps(dt);
     this.countFeats();
     this.topSpeedSeen = Math.max(this.topSpeedSeen, this.donut.speed);
@@ -266,24 +283,25 @@ export class Run {
 
   private countFeats(): void {
     if (this.splashed) return;
-    const { position, size } = this.donut;
+    const { size } = this;
+    const { position } = this.donut;
     for (const bubble of this.level.powerUps.collect(position, BUBBLE_REACH * size)) {
       this.tally.powerUps++;
       const powerUp = POWER_UPS[bubble.kind];
-      const points = this.sheet.award("power");
+      const points = this.award("power");
       this.powers.take(powerUp);
       this.listener?.onPowerUp(powerUp, points, bubble);
     }
     for (const coin of this.level.coins.collect(position, Math.max(this.spec.coinReach * size, this.magnetReach))) {
       this.tally.coins++;
-      const points = this.sheet.award("coin");
+      const points = this.award("coin", this.rules.coinWorth);
       this.listener?.onCoin(coin, points);
     }
     const pad = this.sugar.active;
     if (pad && !this.usedPads.has(pad)) {
       this.usedPads.add(pad);
       this.tally.pads++;
-      const points = this.sheet.award("pad");
+      const points = this.award("pad");
       this.listener?.onPad(pad, points);
     }
     for (const stunt of this.judge.watch()) {
@@ -292,9 +310,21 @@ export class Run {
       } else {
         this.tally[stunt.feat]++;
       }
-      const points = this.sheet.award(stunt.feat, stunt.amount);
+      const points = this.award(stunt.feat, stunt.amount);
       this.listener?.onStunt(stunt, points);
     }
+  }
+
+  /** Points for a feat, and the push that some recipes give with it. */
+  private award(feat: Feat, amount = 1): number {
+    const kick = this.rules.kickOf(feat);
+    const { donut } = this;
+    if (kick > 0 && donut.speed > 1) {
+      const faster = Math.max(1, Math.min(FASTEST_KICK, donut.speed + kick) / donut.speed);
+      this.spinNow.copy(donut.angularVelocity).multiplyScalar(faster);
+      donut.setMotion(donut.velocity.multiplyScalar(faster), this.spinNow);
+    }
+    return this.sheet.award(feat, amount);
   }
 
   private splash(): void {
@@ -319,7 +349,7 @@ export class Run {
     const s = -this.donut.position.z;
     const { x } = this.donut.position;
     const hit = this.level.obstacles.find(
-      ({ plan, halfDepth, halfSpan }) => Math.abs(plan.at - s) < halfDepth + 1 && Math.abs(plan.x - x) < halfSpan + 1,
+      ({ at, plan, halfDepth, halfSpan }) => Math.abs(at - s) < halfDepth + 1 && Math.abs(plan.x - x) < halfSpan + 1,
     );
     const { isShielded } = this.crust;
     if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) return;
@@ -334,13 +364,13 @@ export class Run {
     const { position, shape } = this.donut;
     const s = -position.z;
     for (const obstacle of this.level.obstacles) {
-      const { plan, halfDepth, halfSpan, collider } = obstacle;
-      if (!collider.enabled || Math.abs(plan.at - s) > halfDepth + shape.outerRadius + 0.5) continue;
+      const { at, plan, halfDepth, halfSpan, collider } = obstacle;
+      if (!collider.enabled || Math.abs(at - s) > halfDepth + shape.outerRadius + 0.5) continue;
       if (Math.abs(plan.x - position.x) > halfSpan + shape.tubeRadius + 0.15) continue;
       if (position.y - shape.outerRadius > collider.centre.y + obstacle.half.y) continue; // flies over it
       collider.enabled = false;
       this.tally.crushed++;
-      const points = this.sheet.award("crush");
+      const points = this.award("crush");
       this.listener?.onCrush(obstacle, points);
     }
   }
@@ -351,7 +381,7 @@ export class Run {
       if (!prop.isKnocked || this.smashed.has(prop)) continue;
       this.smashed.add(prop);
       this.tally.smashes++;
-      const points = this.sheet.award("smash");
+      const points = this.award("smash");
       this.listener?.onSmash(prop, points);
     }
   }

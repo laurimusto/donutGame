@@ -205,7 +205,7 @@ export class Studio {
   private showCard(dt: number, seconds: number): boolean {
     if (this.cardTime === 0) {
       this.game.sound.fanfare();
-      this.card.open(this.lastScore, this.game.isDaily ? "today's Daily Street" : this.game.plan.name);
+      this.card.open(this.lastScore, this.game.outing.isOwnDonut ? this.game.plan.name : "today's Daily Street");
     }
     this.cardTime += dt;
     this.game.scene.stage.isDrawing = false;

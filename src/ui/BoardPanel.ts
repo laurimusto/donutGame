@@ -1,4 +1,5 @@
 import { Rivals } from "../game/Rivals";
+import { TripRoute } from "../game/trip/TripRoute";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import { thousands } from "../numbers";
 import type { GameActions, GameView } from "./GameUi";
@@ -23,16 +24,23 @@ export class BoardPanel extends Sheet {
 
   refresh({ profile, daily, leaderboard }: GameView, street: string): void {
     const isDaily = street === DailyStreet.ID;
-    const plan = isDaily ? daily.plan : profile.atlas.find(street)!;
-    this.write("h2", isDaily ? "Daily Street" : plan.name);
-    this.write(".lead", isDaily ? "Everyone rolls the same donut today. The list starts again at midnight UTC." : "Your five best runs against the pastries of the house.");
-    this.find("ol").innerHTML = new Rivals(plan)
-      .board(profile.scores.top(street))
+    const isTrip = street === TripRoute.ID;
+    const plan = isDaily ? daily.plan : profile.atlas.find(street);
+    this.write("h2", plan?.name ?? "Road Trip");
+    this.write(".lead", isTrip ? BoardPanel.tripLead(profile.scores.best(street)) : isDaily ? "Everyone rolls the same donut today. The list starts again at midnight UTC." : "Your five best runs against the pastries of the house.");
+    const own = profile.scores.top(street);
+    // The list of road trips keeps cups instead of metres.
+    const rows = plan ? new Rivals(plan).board(own) : own.map(({ score, distance }, i) => ({ place: i + 1, name: `${distance} ${distance === 1 ? "cup" : "cups"}`, score, medal: null, isPlayer: i === 0 }));
+    this.find("ol").innerHTML = rows
       .map(({ place, name, score, medal, isPlayer }) =>
         `<li class="${isPlayer ? "you" : ""}"><b>${place}</b><i class="${medal ?? "none"}"></i><span>${name}</span><strong>${thousands(score)}</strong></li>`,
       )
       .join("");
     this.find("[data-world]").hidden = !leaderboard.isAvailable;
     this.showWorld = () => void leaderboard.show(street);
+  }
+
+  private static tripLead(best: number): string {
+    return best ? "Your five best trips." : "No trip is over yet. Your five best ones will stand here.";
   }
 }

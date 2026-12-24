@@ -3,6 +3,8 @@ import type { RunTally } from "../Run";
 /** What a mission can look at after a run. */
 export interface RunFacts extends RunTally {
   street: string;
+  /** Cups reached so far on this road trip. 0 on other streets. */
+  cups: number;
   distance: number;
   score: number;
   /** km/h, as shown on the screen. */

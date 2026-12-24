@@ -11,7 +11,8 @@ export abstract class PowerUp {
     readonly seconds: number,
   ) {}
 
-  abstract begin(run: Run): void;
+  /** @param seconds how long it will work this time */
+  abstract begin(run: Run, seconds: number): void;
 
   /** The time is over, or the run is. */
   end(_run: Run): void {}

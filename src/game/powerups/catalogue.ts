@@ -8,8 +8,8 @@ export class Espresso extends PowerUp {
     super("espresso", "Espresso rush!", 1.9);
   }
 
-  begin({ turbo }: Run): void {
-    turbo.light(this.seconds);
+  begin({ turbo }: Run, seconds: number): void {
+    turbo.light(seconds);
   }
 }
 
@@ -48,13 +48,15 @@ export class SugarGlass extends PowerUp {
 /** Grows, and flattens everything that stands in the way. */
 export class GiantYeast extends PowerUp {
   static readonly SIZE = 1.75;
+  /** A donut that was baked big does not grow without end. */
+  private static readonly BIGGEST = 2.9;
 
   constructor() {
     super("giant", "Giant donut!", 8.5);
   }
 
-  begin({ yeast }: Run): void {
-    yeast.goal = GiantYeast.SIZE;
+  begin({ yeast, bakedSize }: Run): void {
+    yeast.goal = Math.max(1, Math.min(GiantYeast.SIZE, GiantYeast.BIGGEST / bakedSize));
   }
 
   override end({ yeast }: Run): void {

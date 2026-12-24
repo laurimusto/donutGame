@@ -14,6 +14,8 @@ export class Hud extends Panel {
   private noteTimer = 0;
   private lastFactor = 1;
   private lastSpeed = 0;
+  /** Stands before the metres, such as "Stop 3". */
+  place = "";
   /** Smoothed change of the speed, km/h per second. */
   private trend = 0;
 
@@ -27,7 +29,7 @@ export class Hud extends Panel {
        <p class="score"><b>0</b></p>
        <p class="picked">${COIN}<b>0</b></p>
        <div class="track"><i></i></div>
-       <p class="metres"><b>0</b> m</p>
+       <p class="metres"><span></span><b>0</b> m</p>
        <div class="combo" hidden><b></b><i></i></div>
        <p class="note" role="status"></p>
        <div class="actions">
@@ -47,6 +49,7 @@ export class Hud extends Panel {
 
   update(run: Run, dt: number): void {
     this.write(".score b", thousands(run.score));
+    this.write(".metres span", this.place);
     this.write(".metres b", String(Math.floor(run.distance)));
     this.showSpeed(run, dt);
     this.showPowers(run);

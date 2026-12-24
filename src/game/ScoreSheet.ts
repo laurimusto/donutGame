@@ -12,7 +12,6 @@ export const FEAT_POINTS: Record<Feat, number> = {
   air: 40, // for each half second in the air
 };
 
-const COMBO_TIME = 2.4; // s
 /** Feats in a row for 2x, 3x, 4x and 5x. */
 const STEPS = [4, 10, 18, 28] as const;
 const CUP_POINTS = 1000;
@@ -34,6 +33,9 @@ export class ScoreSheet {
   private highest = 1;
   private finish = 0;
 
+  /** @param comboTime seconds between two feats before the combo ends */
+  constructor(private readonly comboTime = 2.4) {}
+
   /** Everything except the metres. */
   get featPoints(): number {
     return this.feats + this.finish;
@@ -49,13 +51,13 @@ export class ScoreSheet {
 
   /** How much time is left to keep the combo, 1..0. */
   get comboLeft(): number {
-    return Math.max(0, this.timeLeft) / COMBO_TIME;
+    return Math.max(0, this.timeLeft) / this.comboTime;
   }
 
   /** Books a feat and returns the points it was worth. */
   award(feat: Feat, amount = 1): number {
     this.chain++;
-    this.timeLeft = COMBO_TIME;
+    this.timeLeft = this.comboTime;
     this.highest = Math.max(this.highest, this.multiplier);
     const points = Math.round((FEAT_POINTS[feat] * amount * this.multiplier * this.boost) / 5) * 5;
     this.feats += points;

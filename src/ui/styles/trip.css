@@ -1,0 +1,52 @@
+/* The box of a road trip: a ring for each donut */
+.box { display: inline-flex; gap: 5px; }
+.box i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 22%, rgb(58 26 34 / .22) 24%); }
+.box i.on { background: radial-gradient(circle, transparent 0 21%, #f58db4 23% 54%, var(--dough) 57%); }
+.trip header .box i { width: 26px; height: 26px; }
+.trip header .box i.on { background: radial-gradient(circle, transparent 0 21%, #fff 23% 54%, var(--dough) 57%); }
+
+.plate { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--tint); color: #fff; }
+.plate svg { width: 64%; height: 64%; }
+
+/* After a cup: one of three */
+.choice { max-height: 80%; }
+.choice .body { padding: 50px 18px calc(var(--bottom) + 4px); overflow-y: auto; }
+.choice .facts { font-size: 15px; color: var(--cocoa-soft); font-weight: 650; }
+.choice .done { margin-top: 2px; }
+.choice h3 { margin: 10px 2px 8px; }
+.recipe { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 13px; width: 100%; min-height: 72px; margin-top: 9px; padding: 9px 14px 10px 11px; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--dough), 0 6px 0 #a96c2c, inset 0 0 0 2px var(--crease); transition: transform .08s, box-shadow .08s; }
+.recipe:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--dough), 0 2px 0 #a96c2c, inset 0 0 0 2px var(--icing); }
+.recipe .icon, .bowl .icon { display: block; }
+.recipe .icon svg:not(.plate svg) { display: block; width: 50px; height: 50px; }
+.recipe b { display: block; font: 400 20px/1.1 var(--display); color: var(--icing-deep); }
+.recipe small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.25; color: var(--cocoa-soft); }
+.recipe em { max-width: 4.6em; text-align: right; font-size: 12.5px; line-height: 1.2; font-style: normal; font-weight: 700; color: var(--cocoa-soft); }
+.choice .ahead { margin-top: 16px; padding-top: 11px; border-top: 2px dashed var(--crease); font-size: 15px; font-weight: 650; }
+
+/* The trip so far */
+.trip .now { font-size: 17px; font-weight: 750; }
+.trip .lead + .now { margin-top: 10px; }
+.trip .record { margin-top: 12px; font-size: 15px; font-weight: 650; }
+.trip .record:empty { display: none; }
+.bowl li { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 12px; padding: 9px 0; }
+.bowl .icon svg:not(.plate svg) { display: block; width: 38px; height: 38px; }
+.bowl b { display: block; font-size: 16px; line-height: 1.2; }
+.bowl small { display: block; font-size: 13.5px; line-height: 1.25; color: var(--cocoa-soft); }
+.view.trip { background-image: url("/streets/trip.webp"); }
+
+/* Recipes in the dough, on the title screen */
+.mix { --icon: 38px; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 5px -46px 0; -webkit-text-stroke: 0; }
+.mix.many { --icon: 31px; gap: 5px; }
+.mix > span { position: relative; width: var(--icon); height: var(--icon); display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgb(58 26 34 / .35); }
+.mix .plate, .mix svg:not(.plate svg) { display: grid; width: calc(var(--icon) - 8px); height: calc(var(--icon) - 8px); }
+.mix i { position: absolute; right: -5px; bottom: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--icing); color: #fff; font: normal 700 12px/18px ui-rounded, system-ui, sans-serif; text-align: center; }
+
+@media (max-width: 350px) {
+  .recipe { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; min-height: 60px; margin-top: 7px; padding: 6px 10px 7px 9px; }
+  .recipe .icon svg:not(.plate svg) { width: 40px; height: 40px; }
+  .recipe b { font-size: 18px; }
+  .recipe small { font-size: 13px; }
+  .choice .body { padding-top: 44px; }
+  .choice .ahead { margin-top: 12px; padding-top: 8px; font-size: 14px; }
+  .mix { --icon: 30px; gap: 5px; }
+}

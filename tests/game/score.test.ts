@@ -73,7 +73,7 @@ describe("Rivals", () => {
 
 describe("missions", () => {
   const facts: RunFacts = {
-    street: "bakery-hill", distance: 0, score: 0, topSpeed: 0, combo: 1, reachedCup: false,
+    street: "bakery-hill", cups: 0, distance: 0, score: 0, topSpeed: 0, combo: 1, reachedCup: false,
     coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0,
   };
   const everything: RunFacts = {

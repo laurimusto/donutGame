@@ -156,15 +156,14 @@ export class RunEffects implements RunListener {
 
   /** Bubbles around the donut show which power-ups still work. */
   private shine(donut: Vector3): void {
-    const { powers, donut: body } = this.run;
+    const { powers, reachedCup, size } = this.run;
     const beat = 0.8 + 0.2 * Math.sin(this.time * 9);
     this.shield.position.copy(donut);
-    this.shield.scale.setScalar(body.size);
-    const { reachedCup } = this.run;
+    this.shield.scale.setScalar(size);
     this.shield.strength = powers.has("shield") && !reachedCup ? 0.95 : 0;
     const other = reachedCup ? null : powers.running.find(({ powerUp: { kind } }) => kind === "magnet" || kind === "double");
     this.glow.position.copy(donut);
-    this.glow.scale.setScalar(body.size);
+    this.glow.scale.setScalar(size);
     // Blinks when the time is almost over.
     this.glow.strength = other ? beat * (other.left < 0.25 && Math.sin(this.time * 26) < 0 ? 0.1 : 0.45) : 0;
     if (other) this.glow.tint = POWER_UP_TINTS[other.powerUp.kind];
