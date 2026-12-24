@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 import type { Coin } from "../level/CoinField";
+import type { Crumb } from "../level/CrumbField";
 import type { IcingLane } from "../level/IcingLane";
 import type { Level } from "../level/Level";
 import type { Obstacle } from "../level/Obstacle";
@@ -27,6 +28,8 @@ import type { SugarPad } from "../level/SugarPad";
 import { POWER_UPS } from "./powerups/catalogue";
 import type { PowerUp } from "./powerups/PowerUp";
 import { PowerRack } from "./powerups/PowerRack";
+import type { RunTape } from "./ghosts/RunTape";
+import { TapeRecorder } from "./ghosts/TapeRecorder";
 import { HouseRules } from "./HouseRules";
 import { ScoreSheet, type Feat } from "./ScoreSheet";
 import { StuntJudge, type Stunt } from "./StuntJudge";
@@ -61,6 +64,8 @@ export interface RunListener {
   onSmash(prop: Prop, points: number): void;
   onPad(pad: SugarPad, points: number): void;
   onPowerUp(powerUp: PowerUp, points: number, bubble: Bubble): void;
+  /** A golden crumb that the player did not have yet. */
+  onCrumb(crumb: Crumb): void;
   /** A giant donut rolled over something that was parked. */
   onCrush(obstacle: Obstacle, points: number): void;
   onStunt(stunt: Stunt, points: number): void;
@@ -101,6 +106,8 @@ export class Run {
   readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
   readonly sheet: ScoreSheet;
   readonly powers: PowerRack;
+  /** Golden crumbs that were found on the way. */
+  readonly crumbs: Crumb[] = [];
   /** How big it was baked. 1 = standard. */
   readonly bakedSize: number;
   /** Coins closer than this come to the donut, while the honey magnet works. Metres. */
@@ -111,6 +118,7 @@ export class Run {
   private readonly sugar: SugarRush<SugarPad>;
   private readonly icing: SugarRush<IcingLane>;
   private readonly judge: StuntJudge;
+  private readonly recorder = new TapeRecorder(this);
   private readonly usedPads = new Set<SugarPad>();
   private readonly smashed = new Set<Prop>();
   private readonly spinNow = new Vector3();
@@ -181,6 +189,16 @@ export class Run {
   /** Seconds since the launch, as seen on the screen. */
   get seconds(): number {
     return this.clock / PLAY_SPEED;
+  }
+
+  /** The way of this run, up to now. */
+  get tape(): RunTape {
+    return this.recorder.tape;
+  }
+
+  /** The time that belongs to the pose from `readPose`. */
+  get poseSeconds(): number {
+    return this.phaseNow === "held" ? 0 : Math.max(0, this.clock - PhysicsWorld.STEP + (this.splashed ? 0 : this.leftover)) / PLAY_SPEED;
   }
 
   get endedByCrash(): boolean {
@@ -270,7 +288,10 @@ export class Run {
     this.level.drive(dt, -this.donut.position.z);
     this.world.step(dt);
     if (this.crashedSpeed > 0) this.useCrust();
-    if (!this.splashed) this.clock += dt;
+    if (!this.splashed) {
+      this.clock += dt;
+      this.recorder.watch();
+    }
     this.sheet.pass(dt / PLAY_SPEED);
     this.powers.pass(dt);
     if (this.size > CRUSHING_SIZE) this.crushNear();
@@ -296,6 +317,10 @@ export class Run {
       this.tally.coins++;
       const points = this.award("coin", this.rules.coinWorth);
       this.listener?.onCoin(coin, points);
+    }
+    for (const crumb of this.level.crumbs.collect(position, Math.max(BUBBLE_REACH * size, this.magnetReach))) {
+      this.crumbs.push(crumb);
+      this.listener?.onCrumb(crumb);
     }
     const pad = this.sugar.active;
     if (pad && !this.usedPads.has(pad)) {

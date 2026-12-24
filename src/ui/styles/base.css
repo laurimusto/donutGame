@@ -62,3 +62,8 @@ button:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 3px; }
 
 /* Words that lie on the picture ----------------------------------------- */
 .hud, .title-panel .street, .title-panel .hint { color: #fff; font-family: var(--display); font-weight: 400; -webkit-text-stroke: 5px var(--cocoa); paint-order: stroke fill; }
+
+/* Golden crumbs: a nugget with corners */
+.crumbs { display: inline-flex; gap: 4px; margin-left: 12px; vertical-align: middle; }
+.crumb { display: inline-block; width: 17px; height: 17px; background: rgb(58 26 34 / .3); clip-path: polygon(42% 0, 84% 10%, 100% 48%, 82% 92%, 36% 100%, 2% 72%, 8% 24%); }
+.crumb.on { background: linear-gradient(135deg, #fff3bf 0 18%, #ffcf3a 19% 52%, #e79a10 53%); }

@@ -1,6 +1,7 @@
 import { Color, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import type { Run, RunListener } from "../game/Run";
 import type { Coin } from "../level/CoinField";
+import type { Crumb } from "../level/CrumbField";
 import type { Obstacle } from "../level/Obstacle";
 import type { Bubble } from "../level/PowerUpField";
 import type { Prop } from "../level/Prop";
@@ -99,6 +100,12 @@ export class RunEffects implements RunListener {
     this.crumbs.burst(popIn(POWER_UP_TINTS[kind]), position, this.behind(0.75));
     this.squash.hit(0.7);
     this.camera.kick(8);
+  }
+
+  onCrumb({ position }: Crumb): void {
+    this.crumbs.burst(popIn("#ffcf3a"), position, this.behind(0.8), 2.2);
+    this.squash.hit(0.7);
+    this.camera.kick(6);
   }
 
   onCrush(obstacle: Obstacle): void {

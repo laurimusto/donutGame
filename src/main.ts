@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import "@fontsource/bagel-fat-one/latin.css";
 import { SoundKit } from "./audio/SoundKit";
 import { Game } from "./game/Game";
+import { RivalTapes } from "./game/ghosts/RivalTapes";
 import { PlayerProfile } from "./game/PlayerProfile";
 import { TripRoute } from "./game/trip/TripRoute";
 import { DragInput } from "./input/DragInput";
@@ -37,7 +38,11 @@ async function boot(): Promise<void> {
       return (street === TripRoute.ID ? profile.trip?.stop.plan : profile.atlas.find(street)) ?? STREETS[0]!;
     };
     const level = new Level(planOf(profile.street));
-    const scene = await GameScene.create(canvas, new TextureLibrary("textures/"), level, (done) => (curtain.progress = done));
+    const rivalTapes = new RivalTapes("ghosts/");
+    const [scene] = await Promise.all([
+      GameScene.create(canvas, new TextureLibrary("textures/"), level, (done) => (curtain.progress = done)),
+      rivalTapes.load(level.plan.id),
+    ]);
     const till = new Till(await createShop(PRODUCTS), PRODUCTS, SMALL_BAG, profile, () => store.save(profile.toSave()));
     const game = new Game({
       level,
@@ -45,6 +50,7 @@ async function boot(): Promise<void> {
       scene,
       profile,
       store,
+      rivalTapes,
       till,
       curtain,
       sound: new SoundKit(profile.muted),

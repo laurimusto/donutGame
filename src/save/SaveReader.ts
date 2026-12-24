@@ -1,3 +1,4 @@
+import type { TapeSave } from "../game/ghosts/TapeShelf";
 import type { StreetRecords } from "../game/ScoreBook";
 import type { TripSave } from "../game/trip/RoadTrip";
 import type { SaveData } from "./SaveStore";
@@ -28,6 +29,8 @@ export class SaveReader {
       street: FIRST_STREET,
       trip: null,
       records: best ? { [FIRST_STREET]: { furthest: best, top: [{ score: best, distance: best, day: "" }] } } : {},
+      tapes: {},
+      crumbs: {},
       missions: { done: [], progress: {} },
       wardrobe: { bought: [], worn: {} },
       goods: { owned: [], receipts: [] },
@@ -45,6 +48,8 @@ export class SaveReader {
       street: SaveReader.text(data.street) || FIRST_STREET,
       trip: SaveReader.trip(data.trip),
       records: SaveReader.records(data.records),
+      tapes: SaveReader.tapes(data.tapes),
+      crumbs: SaveReader.crumbs(data.crumbs),
       missions: { done: SaveReader.texts(missions.done), progress: SaveReader.numbers(missions.progress) },
       wardrobe: { bought: SaveReader.texts(wardrobe.bought), worn: SaveReader.textMap(wardrobe.worn) },
       goods: { owned: SaveReader.texts(goods.owned), receipts: SaveReader.texts(goods.receipts) },
@@ -76,6 +81,20 @@ export class SaveReader {
       records[street] = { furthest: SaveReader.count(record.furthest), top: top.sort((a, b) => b.score - a.score).slice(0, 5) };
     }
     return records;
+  }
+
+  /** Saves from before the ghosts have none. */
+  private static tapes(value: unknown): Record<string, TapeSave> {
+    const tapes = Object.entries(SaveReader.object(value)).map(([street, raw]) => {
+      const { day, marks } = SaveReader.object(raw);
+      return [street, { day: SaveReader.text(day), marks: Array.isArray(marks) ? marks.filter(Number.isFinite) : [] }];
+    });
+    return Object.fromEntries(tapes) as Record<string, TapeSave>;
+  }
+
+  private static crumbs(value: unknown): Record<string, number[]> {
+    const crumbs = Object.entries(SaveReader.object(value)).map(([street, found]) => [street, Array.isArray(found) ? found.filter(Number.isInteger) : []]);
+    return Object.fromEntries(crumbs) as Record<string, number[]>;
   }
 
   /** Saves from before the road trips have none. A trip without donuts is over. */

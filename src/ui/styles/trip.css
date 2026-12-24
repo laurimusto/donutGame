@@ -27,7 +27,8 @@
 .trip .now { font-size: 17px; font-weight: 750; }
 .trip .lead + .now { margin-top: 10px; }
 .trip .record { margin-top: 12px; font-size: 15px; font-weight: 650; }
-.trip .record:empty { display: none; }
+.trip .prize { margin-top: 5px; font-size: 15px; color: var(--icing-deep); font-weight: 650; }
+.trip .record:empty, .trip .prize:empty { display: none; }
 .bowl li { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 12px; padding: 9px 0; }
 .bowl .icon svg:not(.plate svg) { display: block; width: 38px; height: 38px; }
 .bowl b { display: block; font-size: 16px; line-height: 1.2; }

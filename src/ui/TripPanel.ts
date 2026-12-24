@@ -20,6 +20,7 @@ export class TripPanel extends Sheet {
          <p class="now"></p>
          <ul class="bowl" aria-label="Your recipes"></ul>
          <p class="record"></p>
+         <p class="prize"></p>
          <button class="link" data-new>Start a new trip instead</button>
        </div>
        <footer><button class="btn" data-go></button><button class="btn plain" data-streets>Streets</button></footer>`,
@@ -45,6 +46,8 @@ export class TripPanel extends Sheet {
       .join("");
     const best = scores.top(TripRoute.ID)[0];
     this.write(".record", best ? `Your best trip: ${thousands(best.score)} points, ${cups(best.distance)}` : "");
+    const prize = profile.wardrobe.nextPrize("cups");
+    this.write(".prize", prize ? `${cups(prize.count)} on one trip win a look: ${prize.look.name}` : "");
     this.write("[data-go]", trip ? "Drive on" : "Start");
     this.find("[data-new]").hidden = !trip || trip.score === 0;
   }

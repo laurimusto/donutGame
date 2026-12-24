@@ -5,6 +5,8 @@ export interface RunFacts extends RunTally {
   street: string;
   /** Cups reached so far on this road trip. 0 on other streets. */
   cups: number;
+  /** Golden crumbs found so far, on all streets. */
+  crumbs: number;
   distance: number;
   score: number;
   /** km/h, as shown on the screen. */
@@ -23,6 +25,11 @@ export abstract class Mission {
     readonly reward: number,
     protected readonly measure: (run: RunFacts) => number,
   ) {}
+
+  /** Its id without the number. Missions of one family ask for the same thing. */
+  get family(): string {
+    return this.id.replace(/-\d+$/, "");
+  }
 
   /** New progress after a run. */
   abstract advance(progress: number, run: RunFacts): number;

@@ -6,7 +6,7 @@ import { thousands } from "../numbers";
 import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
 import { RoadTrip } from "../game/trip/RoadTrip";
-import { donutRow, medalRow, Sheet } from "./Panel";
+import { crumbRow, donutRow, medalRow, Sheet } from "./Panel";
 
 const ALL = [DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
 
@@ -38,7 +38,8 @@ export class StreetsPanel extends Sheet {
   refresh(view: GameView): void {
     view.refreshDay();
     const { profile, daily } = view;
-    this.write(".total", `${profile.atlas.medals} of ${STREETS.length * 3} medals`);
+    const all = STREETS.length * 3;
+    this.write(".total", `${profile.atlas.medals} of ${all} medals\n${profile.crumbs.total} of ${all} crumbs`);
     this.showTrip(view);
     for (const plan of [daily.plan, ...STREETS]) {
       const card = `#street-${plan.id}`;
@@ -51,7 +52,8 @@ export class StreetsPanel extends Sheet {
       this.find(`${card} .view`).className = `view ${plan.theme}`;
       this.write(`${card} h3`, isDaily ? "Daily Street" : plan.name);
       this.write(`${card} p`, isOpen ? this.describe(view, best, plan.length, plan.about, isDaily) : this.lockText(plan.id));
-      this.find(`${card} .medal-slot`).innerHTML = isOpen ? medalRow(new Rivals(plan).beatenBy(best)) : "";
+      const crumbs = isDaily ? "" : crumbRow(profile.crumbs.on(plan.id));
+      this.find(`${card} .medal-slot`).innerHTML = isOpen ? medalRow(new Rivals(plan).beatenBy(best)) + crumbs : "";
       this.find<HTMLButtonElement>(`${card} .go`).disabled = !isOpen;
       this.find(`${card} .list`).hidden = !isOpen;
     }

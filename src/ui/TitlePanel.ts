@@ -3,7 +3,8 @@ import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
 import { IcingEdge } from "./IcingEdge";
 import { RoadTrip } from "../game/trip/RoadTrip";
-import { donutRow, medalRow, Panel } from "./Panel";
+import { TripRoute } from "../game/trip/TripRoute";
+import { crumbRow, donutRow, medalRow, Panel } from "./Panel";
 import { RECIPE_ICONS } from "./recipeIcons";
 
 /** First screen: the street, the next one to beat, and how to start. */
@@ -40,8 +41,9 @@ export class TitlePanel extends Panel {
   refresh({ profile, daily, outing }: GameView): void {
     this.write(".street b", outing.title);
     this.write(".street small", outing.notes);
-    this.find(".medal-slot").innerHTML =
-      outing.donuts === null ? medalRow(outing.rivals?.beatenBy(profile.scores.best(outing.id)) ?? 0) : donutRow(outing.donuts, RoadTrip.DONUTS);
+    const medals = medalRow(outing.rivals?.beatenBy(profile.scores.best(outing.id)) ?? 0);
+    const crumbs = profile.runs > 0 && outing.plan.crumbs ? crumbRow(profile.crumbs.on(outing.id)) : "";
+    this.find(".medal-slot").innerHTML = outing.donuts === null ? medals + crumbs : donutRow(outing.donuts, RoadTrip.DONUTS);
 
     // The very first screen stays empty, so nothing gets in the way of the donut. On a road trip the recipes stand here.
     this.showMix(outing.recipes);
@@ -50,7 +52,9 @@ export class TitlePanel extends Panel {
       .map(({ mission, share }) => `<li style="--share:${share.toFixed(3)}"><i></i><span>${mission.text}</span></li>`)
       .join("");
     this.find("[data-kitchen] .badge").hidden = !profile.canBuySomething;
-    this.find("[data-map] .badge").hidden = profile.runs < 3 || profile.scores.best(DailyStreet.ID) > 0 || !profile.isDailyBonusOpen(daily.day);
+    const waitsDaily = profile.runs >= 3 && profile.scores.best(DailyStreet.ID) === 0 && profile.isDailyBonusOpen(daily.day);
+    const waitsTrip = profile.atlas.isOpen(TripRoute.ID) && !profile.trip && profile.scores.best(TripRoute.ID) === 0;
+    this.find("[data-map] .badge").hidden = !waitsDaily && !waitsTrip;
     this.showSound(profile.muted);
   }
 

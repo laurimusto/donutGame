@@ -1,10 +1,13 @@
 import { ICINGS, TOPPINGS, TRAILS } from "./catalogue";
-import type { AnyCosmetic, Outfit, Slot } from "./Cosmetic";
+import type { AnyCosmetic, Outfit, Slot, Trophy } from "./Cosmetic";
 
 export interface WardrobeSave {
   bought: string[];
   worn: Partial<Record<Slot, string>>;
 }
+
+/** Looks that nobody can buy. */
+const PRIZES: readonly AnyCosmetic[] = [...ICINGS, ...TOPPINGS, ...TRAILS].filter(({ unlock }) => unlock.by !== "coins" && unlock.by !== "start");
 
 /** Which looks the player owns, and what the donut wears now. */
 export class Wardrobe {
@@ -12,7 +15,7 @@ export class Wardrobe {
   private readonly worn: Outfit;
 
   constructor(
-    private readonly countMedals: () => number,
+    private readonly countOf: (trophy: Trophy) => number,
     saved: WardrobeSave = { bought: [], worn: {} },
   ) {
     this.bought = new Set(saved.bought);
@@ -38,7 +41,18 @@ export class Wardrobe {
 
   owns({ id, unlock }: AnyCosmetic): boolean {
     if (unlock.by === "coins") return this.bought.has(id);
-    return unlock.by === "start" || this.countMedals() >= unlock.count;
+    return unlock.by === "start" || this.countOf(unlock.by) >= unlock.count;
+  }
+
+  /** The looks that the player has won. */
+  get trophies(): AnyCosmetic[] {
+    return PRIZES.filter((item) => this.owns(item));
+  }
+
+  /** The next look to win with medals, crumbs or cups, and how many it takes. */
+  nextPrize(trophy: Trophy): { look: AnyCosmetic; count: number } | null {
+    const prizes = PRIZES.flatMap((look) => (look.unlock.by === trophy && !this.owns(look) ? [{ look, count: look.unlock.count }] : []));
+    return prizes.sort((a, b) => a.count - b.count)[0] ?? null;
   }
 
   isWorn(item: AnyCosmetic): boolean {

@@ -1,5 +1,6 @@
 import type { Surface } from "../physics/Surface";
 import type { CoinRow } from "./CoinField";
+import type { CrumbPlan } from "./CrumbField";
 import type { HillPoint } from "./HeightProfile";
 import type { LanePlan } from "./IcingLane";
 import type { ObstaclePlan } from "./Obstacle";
@@ -49,4 +50,6 @@ export interface LevelPlan {
   props: readonly PropPlan[];
   obstacles: readonly ObstaclePlan[];
   coins: readonly CoinRow[];
+  /** Golden crumbs to find. Only the streets of the list have them. */
+  crumbs?: readonly CrumbPlan[];
 }

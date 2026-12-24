@@ -21,6 +21,19 @@ export class KitchenMaterials {
     });
   }
 
+  /** Dough you can look through, with a glowing edge. The glow has the colour of `emissive`. */
+  ghost(): MeshStandardMaterial {
+    const { map, normalMap } = this.textures.surface("dough");
+    const material = new MeshStandardMaterial({ map, normalMap, normalScale: new Vector2(0.7, 0.7), vertexColors: true, roughness: 0.55, transparent: true });
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        "totalEmissiveRadiance *= 0.06 + 1.1 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);",
+      );
+    };
+    return material;
+  }
+
   wood(): MeshStandardMaterial {
     const { map, normalMap } = this.textures.surface("wood");
     return new MeshStandardMaterial({ map, normalMap, roughness: 0.6, color: new Color("#f3dcb8") });

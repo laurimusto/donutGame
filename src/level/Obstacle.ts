@@ -49,9 +49,14 @@ export class Obstacle {
     this.half = OBSTACLE_SIZES[plan.kind];
     this.collider = new BoxCollider(new Vector3(), this.half, yaw);
     this.settle();
+    ({ halfDepth: this.halfDepth, halfSpan: this.halfSpan } = Obstacle.footprint(plan));
+  }
+
+  /** Half of the road it takes up, along and across, whichever way it is turned. */
+  static footprint({ kind, yaw = 0 }: ObstaclePlan): { halfDepth: number; halfSpan: number } {
+    const { x, z } = OBSTACLE_SIZES[kind];
     const [c, s] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw))];
-    this.halfDepth = this.half.z * c + this.half.x * s;
-    this.halfSpan = this.half.x * c + this.half.z * s;
+    return { halfDepth: z * c + x * s, halfSpan: x * c + z * s };
   }
 
   /** Where it is right now, metres from the slingshot. */

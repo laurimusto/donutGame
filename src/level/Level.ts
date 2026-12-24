@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 import type { Collider } from "../physics/Collider";
 import type { ColliderSource } from "../physics/PhysicsWorld";
 import { CoinField } from "./CoinField";
+import { CrumbField } from "./CrumbField";
 import { FinishCup } from "./FinishCup";
 import { FinishFunnel } from "./FinishFunnel";
 import { HeightProfile } from "./HeightProfile";
@@ -29,6 +30,7 @@ export class Level implements ColliderSource {
   readonly props: readonly Prop[];
   readonly coins: CoinField;
   readonly powerUps: PowerUpField;
+  readonly crumbs: CrumbField;
   readonly cup: FinishCup;
   readonly funnel: FinishFunnel;
 
@@ -50,6 +52,7 @@ export class Level implements ColliderSource {
     this.props = plan.props.map(({ kind, at, x }) => new Prop(kind, this.placeAt(x, at)));
     this.coins = new CoinField(plan.coins, (x, s) => this.placeAt(x, s).y);
     this.powerUps = new PowerUpField(plan.powerUps, (x, s) => this.placeAt(x, s).y);
+    this.crumbs = new CrumbField(plan.crumbs ?? [], (x, s) => this.placeAt(x, s).y);
     this.fillBlocks();
   }
 
@@ -73,6 +76,7 @@ export class Level implements ColliderSource {
     for (const obstacle of this.obstacles) obstacle.reset();
     this.coins.reset();
     this.powerUps.reset();
+    this.crumbs.reset();
   }
 
   private fillBlocks(): void {

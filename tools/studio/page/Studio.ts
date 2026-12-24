@@ -1,6 +1,7 @@
 import "@fontsource/bagel-fat-one/latin.css";
 import { SoundKit } from "../../../src/audio/SoundKit";
 import { Game } from "../../../src/game/Game";
+import { RivalTapes } from "../../../src/game/ghosts/RivalTapes";
 import { PlayerProfile } from "../../../src/game/PlayerProfile";
 import type { Run } from "../../../src/game/Run";
 import { AimState } from "../../../src/game/states/AimState";
@@ -83,6 +84,8 @@ export class Studio {
     const level = new Level(STREETS.find(({ id }) => id === booking.street) ?? daily.plan);
     const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
     const scene = await GameScene.create(canvas, new TextureLibrary("textures/"), level, () => {});
+    const rivalTapes = new RivalTapes("ghosts/");
+    await rivalTapes.load(level.plan.id);
     const curtain = document.createElement("div");
     curtain.innerHTML = `<svg><circle class="icing" /></svg><span></span>`;
 
@@ -90,6 +93,7 @@ export class Studio {
     const game = new Game({
       level, daily, scene, profile,
       store: { load: async () => null, save: async () => {} },
+      rivalTapes,
       till: new Till(new ClosedShop(), PRODUCTS, SMALL_BAG, profile, async () => {}),
       curtain: new Curtain(curtain),
       sound: new SoundKit(false, { open: () => studio!.tape.open(), now: () => studio!.tape.now() }),

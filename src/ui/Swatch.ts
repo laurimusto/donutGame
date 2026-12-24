@@ -1,8 +1,6 @@
 import type { AnyCosmetic, Icing, Topping, Trail, TrailShape } from "../looks/Cosmetic";
 import { seededRandom } from "../seededRandom";
 
-const RAINBOW = ["#ff5d5d", "#ffb13d", "#ffe94d", "#5fe07a", "#4db8ff", "#a678ff"];
-
 /** Drawn around 0,0 and about 14 wide. */
 const SHAPES: Record<Exclude<TrailShape, "none">, string> = {
   lump: `<path d="M-6 1l3-6 7 1 3 5-4 5-7-1z"/>`,
@@ -20,10 +18,10 @@ export class Swatch {
     return item.slot === "topping" ? Swatch.topping(item) : Swatch.trail(item);
   }
 
-  private static icing({ id, colour, sprinkles, isRainbow }: Icing): string {
+  private static icing({ id, colour, sprinkles, rainbow }: Icing): string {
     const random = seededRandom(id.length * 7 + id.charCodeAt(0));
-    const ring = isRainbow
-      ? RAINBOW.map((part, i) => `<circle r="17" stroke="${part}" stroke-width="13" stroke-dasharray="18 90" stroke-dashoffset="${(-i * 17.8).toFixed(1)}"/>`).join("")
+    const ring = rainbow
+      ? [0, 1, 2, 3, 4, 5].map((i) => `<circle r="17" stroke="hsl(${i * 60 * rainbow.bands} ${rainbow.saturation * 100}% ${rainbow.light * 100}%)" stroke-width="13" stroke-dasharray="18 90" stroke-dashoffset="${(-i * 17.8).toFixed(1)}"/>`).join("")
       : `<circle r="17" stroke="${colour}" stroke-width="13"/>`;
     const dots = Array.from({ length: sprinkles.length ? 11 : 0 }, (_, i) => {
       const angle = (i / 11) * 360 + random() * 14;

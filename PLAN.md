@@ -12,14 +12,25 @@ A run takes 15 to 100 seconds.
 | --- | --- |
 | Ten streets | Each one feels different: dry road, snow, chocolate, harbour planks, sand, gravel, rain, night fair, lava, moon. Bronze opens the next one |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
+| Road Trip | No end. Every street is random and has a twist: traffic, fog, low gravity, a giant donut. After every cup you take one of three recipes along. Three donuts, then the trip is over. Again the same donut for everyone |
+| Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Who has beaten all three races the own best run. On a Road Trip you see your last try |
+| Golden crumbs | Three are hidden on every street: on the pavement, high in the air, behind something parked. Each one can be found once |
 | Points | Metres, coins, smashes, near misses, flights. Quick feats in a row multiply up to 5x |
 | Rivals | Bagel, Pretzel and Croissant hold bronze, silver and gold. They are characters, not fake players |
-| Missions | 35 small goals, three open at a time |
+| Missions | 40 small goals, three open at a time. After the last one come new ones without end |
 | Pink icing | Pushes the donut while it rolls on it. The arrows show where to |
 | Power-ups | Six kinds in bubbles: espresso (speed), honey magnet (coins), sugar glass shield (one free crash), giant (flattens cars), marshmallow (big jump), double sugar (points) |
 | Shape | Roll the lumps out with the rolling pin, or draw your own outline with a finger. Round rolls best, a star hops |
 | Upgrades | 11 upgrades with 10 levels: 8 for the donut, 3 for the slingshot. Each one fixes one annoying thing |
-| Looks | 17 icings, 11 toppings, 9 trails. For coins or medals. They never change how the donut rolls |
+| Looks | 20 icings, 13 toppings, 11 trails. For coins, medals, golden crumbs, or cups on a Road Trip. They never change how the donut rolls |
+
+Why come back? Each of these gives another reason:
+
+- **For one more run:** the next score to pass counts down on the screen, and the
+  ghost is right there in front of you.
+- **For another evening:** no two Road Trips are the same. 21 recipes and 11 twists
+  come in another order every time.
+- **For weeks:** 30 medals, 30 golden crumbs, a new Daily Street and new missions.
 
 After each run the sheet shows who is next on the list, what slowed the donut
 down, and the one upgrade that would have helped most.
@@ -79,12 +90,16 @@ src/
   looks/     Cosmetic, catalogue, Wardrobe
   game/      Game, Run, PlayerProfile, Coach, missions/*    rules
              powerups/*                                     one class per power-up
+             outings/*                                      a street, the Daily Street or a trip:
+                                                            which donut, whose ghosts, what counts
+             trip/*                                         one class per recipe and per twist
+             ghosts/*                                       runs written down and played again
              states/*                                       one state per screen
   shop/      Product and its subclasses, Shop, Till         knows nothing about coins on screen
   render/    GameScene, StreetSet, themes/*, scenery/*      reads the physics, never changes it
   ui/  audio/  input/  save/  platform/
 tools/       textures, balance bot, clip studio
-tests/       more than 430 tests
+tests/       more than 500 tests
 ```
 
 Rules that keep it clean:
@@ -92,8 +107,11 @@ Rules that keep it clean:
 - **New upgrade** = new subclass of `DonutMod` + one line in `MOD_CATALOGUE`.
 - **New street** = one file in `level/streets/`. A new look = one file in `render/themes/`.
 - **New power-up** = new subclass of `PowerUp` + one line in `POWER_UPS`, and a kind in `PowerUpField.ts`.
+- **New recipe** for the Road Trip = new subclass of `Recipe` + one line in `RECIPES`, and a picture in `ui/recipeIcons.ts`.
+- **New twist** = new subclass of `Twist` + one line in `TWISTS`.
+- **Changed street or medal** = record its ghosts again with `npm run ghosts`. A test tells when they do not fit any more.
 - **New product** = new subclass of `Product` + one line in `PRODUCTS`.
-- **New mission** = one line in `missions/catalogue.ts`.
+- **New mission** = one line in `missions/catalogue.ts`, or in `EndlessMissions.ts` for one that comes back.
 - **New force** = new class with `apply()`. The solver stays untouched.
 - `physics/` never imports from `render/`, `ui/` or `game/`.
 
@@ -121,11 +139,12 @@ into `main` when the "done when" line is true. Every push to `main` builds the a
 | Phase | Branch | Done when |
 | --- | --- | --- |
 | 1. Streets, points, shop | `feature/streets-and-shop` | Done |
-| 2. Speed, shape, power-ups, slingshot | `feature/speed-and-shape` | Done: this version |
-| 3. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
-| 4. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
-| 5. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
-| 6. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
+| 2. Speed, shape, power-ups, slingshot | `feature/speed-and-shape` | Done |
+| 3. Reasons to play again | `feature/replay` | Done: this version |
+| 4. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
+| 5. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
+| 6. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
+| 7. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
 
 ## Known limits
 

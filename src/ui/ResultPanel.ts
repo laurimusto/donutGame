@@ -19,7 +19,6 @@ const LOSSES: readonly { kind: EnergyLoss; label: string }[] = [
 export class ResultPanel extends Sheet {
   private mod: DonutMod | null = null;
   private challenge = "";
-  private opened: string | null = null;
 
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
@@ -30,7 +29,7 @@ export class ResultPanel extends Sheet {
          <h2></h2><span class="stamp" hidden></span>
          <button class="round share" data-share aria-label="Challenge a friend">${ICONS.share}</button>
        </header>
-       <div class="body">
+       <div class="body scroll">
          <p class="facts"></p>
          <div class="chase"><p><i></i><span></span></p><div class="bar"><i></i></div></div>
          <div class="losses" role="img"><i class="rolling"></i><i class="wind"></i><i class="sliding"></i><i class="crashes"></i></div>
@@ -38,19 +37,20 @@ export class ResultPanel extends Sheet {
          <button class="fix" data-fix><span class="icon"></span><span><b></b><small></small></span><span class="price">${COIN}<b></b></span></button>
          <ul class="done"></ul>
          <p class="pay"><span>${COIN}<b></b></span><small></small></p>
-         <div class="buttons">
-           <button class="btn" data-again>Roll again</button>
-           <button class="btn plain" data-kitchen>Upgrades<i class="badge" hidden></i></button>
-           <button class="btn plain" data-map>Streets</button>
-         </div>
-       </div>`,
+       </div>
+       <footer>
+         <button class="btn" data-again>Roll again</button>
+         <button class="btn plain" data-kitchen>Upgrades<i class="badge" hidden></i></button>
+         <button class="btn plain" data-map>Streets</button>
+       </footer>`,
     );
     this.onTap("[data-again]", actions.again);
     this.onTap("[data-kitchen]", actions.openKitchen);
     this.onTap("[data-map]", actions.openStreets);
     this.onTap("[data-fix]", () => this.mod && actions.upgrade(this.mod));
     this.find(".done").addEventListener("click", ({ target }) => {
-      if (this.opened && (target as Element).closest(".opened")) actions.travel(this.opened);
+      const street = (target as Element).closest<HTMLElement>(".opened")?.dataset.street;
+      if (street) actions.travel(street);
     });
     this.onTap("[data-share]", () => {
       void actions.share(this.challenge).then((outcome) => outcome && this.answer(outcome === "sent" ? "Sent" : "Copied, now paste it"));
@@ -77,15 +77,19 @@ export class ResultPanel extends Sheet {
     this.showLosses(run);
     this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
 
+    const { pay } = report;
     const done = report.missions.map(({ text, reward }) => `<li><i></i><span>${text}</span><b>+${reward}</b></li>`);
-    if (report.opened) done.push(`<li><button class="opened"><i></i><span>${report.opened.name} is open</span><b>Go there</b></button></li>`);
-    this.opened = report.opened?.id ?? null;
+    if (report.crumbs.fresh) done.push(`<li><i class="crumb on"></i><span>${report.crumbs.found} of 3 golden crumbs found here</span><b>+${pay.crumbs}</b></li>`);
+    for (const { name } of report.looks) done.push(`<li><i class="crumb on"></i><span>New look: ${name}</span><b>Yours</b></li>`);
+    for (const { id, name } of report.opened) {
+      done.push(`<li><button class="opened" data-street="${id}"><i></i><span>${name} is open</span><b>Go there</b></button></li>`);
+    }
     this.find(".done").innerHTML = done.join("");
 
-    const { pay } = report;
     const parts = [`${pay.distance} for distance`, `${pay.picked} picked up`];
     if (pay.cup) parts.push(`${pay.cup} for the coffee`);
     if (pay.missions) parts.push(`${pay.missions} for missions`);
+    if (pay.crumbs) parts.push(`${pay.crumbs} for golden crumbs`);
     if (pay.daily) parts.push(`${pay.daily} daily bonus`);
     this.write(".pay b", `+${thousands(pay.total)}`);
     this.write(".pay small", parts.join(", ") + (pay.isDoubled ? ". Doubled" : ""));

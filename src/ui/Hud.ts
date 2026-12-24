@@ -1,3 +1,5 @@
+import type { Racer } from "../game/ghosts/Racer";
+import type { TapeMark } from "../game/ghosts/RunTape";
 import type { Run } from "../game/Run";
 import { thousands } from "../numbers";
 import type { GameActions } from "./GameUi";
@@ -16,6 +18,8 @@ export class Hud extends Panel {
   private lastSpeed = 0;
   /** Stands before the metres, such as "Stop 3". */
   place = "";
+  private racers: readonly Racer[] = [];
+  private readonly mark: TapeMark = { s: 0, x: 0, lift: 0 };
   /** Smoothed change of the speed, km/h per second. */
   private trend = 0;
 
@@ -28,8 +32,9 @@ export class Hud extends Panel {
        <ul class="powers"></ul>
        <p class="score"><b>0</b></p>
        <p class="picked">${COIN}<b>0</b></p>
-       <div class="track"><i></i></div>
+       <div class="track"><span></span><i></i></div>
        <p class="metres"><span></span><b>0</b> m</p>
+       <p class="goal" hidden><b></b> to <span></span></p>
        <div class="combo" hidden><b></b><i></i></div>
        <p class="note" role="status"></p>
        <div class="actions">
@@ -55,6 +60,7 @@ export class Hud extends Panel {
     this.showPowers(run);
     this.write(".picked b", String(run.pickedCoins));
     this.find(".track i").style.left = `${(run.progress * 100).toFixed(1)}%`;
+    this.showRacers(run);
     this.showCombo(run.sheet.multiplier, run.sheet.comboLeft);
 
     const hop = this.find<HTMLButtonElement>("[data-hop]");
@@ -65,6 +71,28 @@ export class Hud extends Panel {
     fizz.hidden = run.spec.fizzCharges === 0 || run.reachedCup;
     fizz.classList.toggle("ready", run.fizz.charges > 0);
     this.write("[data-fizz] b", String(run.fizz.charges));
+  }
+
+  /** One dot on the track for everybody who rolls along. */
+  follow(racers: readonly Racer[]): void {
+    this.racers = racers;
+    this.find(".track span").innerHTML = racers.map(({ medal }) => `<u class="${medal ?? "own"}"></u>`).join("");
+  }
+
+  /** The next score to pass, and how much is missing. */
+  set goal(goal: { name: string; points: number } | null) {
+    this.find(".goal").hidden = goal === null;
+    if (!goal) return;
+    this.write(".goal b", thousands(Math.max(0, goal.points)));
+    this.write(".goal span", goal.name);
+  }
+
+  private showRacers({ poseSeconds, level: { plan } }: Run): void {
+    const dots = this.find(".track span").children as HTMLCollectionOf<HTMLElement>;
+    this.racers.forEach(({ tape }, i) => {
+      const { s } = tape.readAt(poseSeconds, this.mark);
+      dots[i]!.style.left = `${(Math.min(1, Math.max(0, s / plan.length)) * 100).toFixed(1)}%`;
+    });
   }
 
   /** A short message in the middle of the screen. */

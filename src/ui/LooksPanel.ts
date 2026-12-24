@@ -1,5 +1,5 @@
 import { ICINGS, TOPPINGS, TRAILS } from "../looks/catalogue";
-import type { AnyCosmetic, Slot } from "../looks/Cosmetic";
+import type { AnyCosmetic, Slot, Trophy } from "../looks/Cosmetic";
 import { thousands } from "../numbers";
 import type { GameActions, GameView } from "./GameUi";
 import { COIN, Sheet } from "./Panel";
@@ -10,6 +10,13 @@ const TABS: readonly { slot: Slot; label: string; items: readonly AnyCosmetic[] 
   { slot: "topping", label: "Toppings", items: TOPPINGS },
   { slot: "trail", label: "Trails", items: TRAILS },
 ];
+
+/** What a look costs that you cannot buy: short on its tile, longer on the button. */
+const TROPHIES: Record<Trophy, { tile: (count: number) => string; button: (count: number) => string }> = {
+  medals: { tile: (count) => `${count} medals`, button: (count) => `Win ${count} medals` },
+  crumbs: { tile: (count) => `${count} crumbs`, button: (count) => `Find ${count} golden crumbs` },
+  cups: { tile: (count) => `${count} trip cups`, button: (count) => `${count} cups on one trip` },
+};
 
 /** Icing, toppings and trails. Tap one to try it on, then buy it with coins. */
 export class LooksPanel extends Sheet {
@@ -69,7 +76,7 @@ export class LooksPanel extends Sheet {
       button.innerHTML = `${COIN}${thousands(unlock.price)}${worth ? `<small>${worth}</small>` : ""}`;
     } else {
       button.disabled = true;
-      button.textContent = LooksPanel.lockText(trying);
+      button.textContent = unlock.by === "start" ? "" : TROPHIES[unlock.by].button(unlock.count);
     }
   }
 
@@ -80,7 +87,7 @@ export class LooksPanel extends Sheet {
 
   private static lockText({ unlock }: AnyCosmetic): string {
     if (unlock.by === "coins") return thousands(unlock.price);
-    return unlock.by === "medals" ? `${unlock.count} medals` : "";
+    return unlock.by === "start" ? "" : TROPHIES[unlock.by].tile(unlock.count);
   }
 
   private static tile(item: AnyCosmetic): string {

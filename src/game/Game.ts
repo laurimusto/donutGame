@@ -15,6 +15,7 @@ import type { Till } from "../shop/Till";
 import type { Curtain } from "../ui/Curtain";
 import { GameUi, type GameView } from "../ui/GameUi";
 import type { GameState } from "./GameState";
+import type { RivalTapes } from "./ghosts/RivalTapes";
 import type { Outing } from "./outings/Outing";
 import { DailyOuting, StreetOuting } from "./outings/StreetOuting";
 import { TripOuting } from "./outings/TripOuting";
@@ -32,6 +33,8 @@ export interface GameParts {
   scene: GameScene;
   profile: PlayerProfile;
   store: SaveStore;
+  /** With the runs for the first street already loaded. */
+  rivalTapes: RivalTapes;
   input: DragInput;
   keyboard: Keyboard;
   haptics: Haptics;
@@ -57,6 +60,7 @@ export class Game implements GameView {
   readonly ui: GameUi;
 
   private readonly store: SaveStore;
+  private readonly rivalTapes: RivalTapes;
   private readonly curtain: Curtain;
   private level: Level;
   private today: DailyStreet;
@@ -71,6 +75,7 @@ export class Game implements GameView {
     this.scene = parts.scene;
     this.profile = parts.profile;
     this.store = parts.store;
+    this.rivalTapes = parts.rivalTapes;
     this.input = parts.input;
     this.keyboard = parts.keyboard;
     this.haptics = parts.haptics;
@@ -123,7 +128,7 @@ export class Game implements GameView {
   }
 
   start(): void {
-    this.profile.scores.keepOnly(DailyStreet.ID, this.today.day);
+    this.profile.startDay(this.today.day);
     this.profile.street = this.plan.id;
     this.setOut();
     this.go(this.outing.begin(this));
@@ -143,11 +148,12 @@ export class Game implements GameView {
 
   /** Resets the street and puts a fresh donut in the slingshot. */
   newRun(): Run {
-    this.level.reset();
     const { outing, profile } = this;
+    this.level.reset();
+    this.level.crumbs.leaveOut(profile.crumbs.on(this.plan.id));
     const { spec, rules } = outing.bake();
     const run = new Run(this.level, spec, rules);
-    this.scene.show(run, outing.loadout.toJSON(), profile.wardrobe.outfit, outing.furthest);
+    this.scene.show(run, { mods: outing.loadout.toJSON(), outfit: profile.wardrobe.outfit, furthest: outing.furthest, racers: outing.racers });
     return run;
   }
 
@@ -155,7 +161,8 @@ export class Game implements GameView {
   rebuild(): void {
     this.level.reset();
     const { loadout, wardrobe } = this.profile;
-    this.scene.show(new Run(this.level, loadout.build()), loadout.toJSON(), wardrobe.outfit, this.outing.furthest);
+    const { furthest, racers } = this.outing;
+    this.scene.show(new Run(this.level, loadout.build()), { mods: loadout.toJSON(), outfit: wardrobe.outfit, furthest, racers });
   }
 
   /** Changes the donut on screen to the player's own one, for example while trying something on. */
@@ -217,7 +224,7 @@ export class Game implements GameView {
       await this.curtain.fall(text);
       try {
         const level = new Level(plan);
-        await this.scene.enter(level);
+        await Promise.all([this.scene.enter(level), this.rivalTapes.load(plan.id)]);
         this.level = level;
         this.profile.street = plan.id;
         this.setOut();
@@ -236,7 +243,7 @@ export class Game implements GameView {
     const { profile, plan, today } = this;
     if (profile.trip && plan === profile.trip.stop.plan) this.outingNow = new TripOuting(profile, profile.trip);
     else if (plan.id === DailyStreet.ID) this.outingNow = new DailyOuting(profile, today);
-    else this.outingNow = new StreetOuting(profile, plan);
+    else this.outingNow = new StreetOuting(profile, plan, this.rivalTapes.of(plan.id));
   }
 
   /** A new day brings a new Daily Street with an empty list. */
@@ -245,7 +252,7 @@ export class Game implements GameView {
     if (day === this.today.day) return;
     const wasDaily = this.outing instanceof DailyOuting;
     this.today = new DailyStreet(day);
-    this.profile.scores.keepOnly(DailyStreet.ID, day);
+    this.profile.startDay(day);
     if (wasDaily) void this.travel(DailyStreet.ID);
   }
 

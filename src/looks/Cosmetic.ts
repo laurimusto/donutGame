@@ -1,11 +1,14 @@
 /** Three things a donut can wear. None of them changes how it rolls. */
 export type Slot = "icing" | "topping" | "trail";
 
+/** Things you can win but not buy: medals, golden crumbs, and cups on one road trip. */
+export type Trophy = "medals" | "crumbs" | "cups";
+
 export type Unlock =
   | { by: "start" }
   | { by: "coins"; price: number }
-  /** Free, after this many medals in total. */
-  | { by: "medals"; count: number };
+  /** Free, after this many of them. */
+  | { by: Trophy; count: number };
 
 interface Cosmetic {
   id: string;
@@ -27,11 +30,11 @@ export interface Icing extends Cosmetic {
   shimmer?: number;
   /** Light of its own, 0..1. */
   glow?: number;
-  /** All colours around the ring. */
-  isRainbow?: boolean;
+  /** All colours around the ring, `bands` times. Pale or bright. */
+  rainbow?: { saturation: number; light: number; bands: number };
 }
 
-export type ToppingShape = "none" | "cherry" | "marshmallow" | "berry" | "cookie" | "cane" | "star" | "strawberry" | "candle" | "minidonut" | "crown";
+export type ToppingShape = "none" | "cherry" | "marshmallow" | "berry" | "cookie" | "cane" | "star" | "strawberry" | "candle" | "minidonut" | "crown" | "cone" | "nugget";
 
 export interface Topping extends Cosmetic {
   slot: "topping";

@@ -9,6 +9,10 @@ export const COIN = `<i class="coin"></i>`;
 export const medalRow = (count: number) =>
   `<span class="medals" role="img" aria-label="${count} of 3 medals">${MEDALS.map((medal, i) => `<i class="${medal}${i < count ? " on" : ""}"></i>`).join("")}</span>`;
 
+/** The golden crumbs of a street, the ones that are found shine. */
+export const crumbRow = (found: ReadonlySet<number>) =>
+  `<span class="crumbs" role="img" aria-label="${found.size} of 3 golden crumbs">${[0, 1, 2].map((i) => `<i class="crumb${found.has(i) ? " on" : ""}"></i>`).join("")}</span>`;
+
 /** The box of a road trip: one ring for each donut that is left. */
 export const donutRow = (left: number, of: number) =>
   `<span class="box" role="img" aria-label="${left} donuts left">${Array.from({ length: Math.max(left, of) }, (_, i) => `<i class="${i < left ? "on" : ""}"></i>`).join("")}</span>`;

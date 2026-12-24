@@ -101,9 +101,10 @@ export class CameraRig {
     const [back, up] = bigger > 0 ? [bigger * 1.1, bigger * 1.25] : [bigger * 4.6, bigger * 1.9];
     this.put(x, s - 4.2 - speed * 0.045 - back, 1.85 + up);
     const flying = position.y - 0.6 * size - this.groundAt(s);
-    if (flying > 0) this.wantedPlace.y += flying * 0.62;
+    // It goes up with a high flight, and looks up too, or the donut would leave the screen.
+    if (flying > 0) this.wantedPlace.y += flying * (0.62 + 0.26 * MathUtils.smoothstep(flying, 5, 16));
     this.lookAt(position.x * 0.8 + velocity.x * 0.2, s + 8.5, 0.3);
-    if (flying > 0) this.wantedLook.y += flying * 0.4;
+    if (flying > 0) this.wantedLook.y += flying * (0.4 + 0.38 * MathUtils.smoothstep(flying, 2, 8));
     this.wantedFov = 60 + MathUtils.clamp((speed - 9) * 0.62, 0, 17) + rush * 9;
   }
 

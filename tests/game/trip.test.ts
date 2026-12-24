@@ -18,7 +18,7 @@ const cup = { score: 5000, reachedCup: true };
 const crash = { score: 900, reachedCup: false };
 const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
 const finished = (run: Partial<FinishedRun>): FinishedRun => ({
-  distance: 400, distanceCoins: 57, pickedCoins: 10, reachedCup: false, score: 900, topSpeed: 20, tally, sheet: { bestMultiplier: 1 }, ...run,
+  distance: 400, distanceCoins: 57, pickedCoins: 10, reachedCup: false, score: 900, topSpeed: 20, tally, sheet: { bestMultiplier: 1 }, crumbs: [], ...run,
 });
 
 /** A trip that has reached this many cups, always with the first recipe. */

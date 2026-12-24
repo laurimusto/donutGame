@@ -1,4 +1,5 @@
 import { Group, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
+import type { Racer } from "../game/ghosts/Racer";
 import type { Run } from "../game/Run";
 import type { Level } from "../level/Level";
 import type { Outfit } from "../looks/Cosmetic";
@@ -7,6 +8,7 @@ import type { ModLevels } from "../mods/ModLoadout";
 import type { Outline } from "../physics/Outline";
 import { CameraRig, type CameraMode } from "./CameraRig";
 import { DonutModel } from "./DonutModel";
+import { GhostPack } from "./ghosts/GhostPack";
 import { KitchenMaterials } from "./KitchenMaterials";
 import { RunEffects } from "./RunEffects";
 import { SlingshotView } from "./SlingshotView";
@@ -18,6 +20,16 @@ import { THEMES } from "./themes";
 import { TrailView } from "./TrailView";
 import { WishLine } from "./WishLine";
 
+/** What a run looks like, apart from the physics. */
+export interface Costume {
+  mods: ModLevels;
+  outfit: Outfit;
+  /** Where the best run so far ended, m. 0 = show nothing. */
+  furthest: number;
+  /** Who rolls next to the player. */
+  racers: readonly Racer[];
+}
+
 /** Shows a run. It reads the physics and never changes it. */
 export class GameScene {
   readonly stage: Stage;
@@ -27,6 +39,7 @@ export class GameScene {
 
   private readonly donut: DonutModel;
   private readonly slingshot: SlingshotView;
+  private readonly ghosts: GhostPack;
   private readonly trail = new TrailView();
   private readonly wishLine = new WishLine();
   private readonly ray = new Raycaster();
@@ -53,10 +66,11 @@ export class GameScene {
     const materials = new KitchenMaterials(textures);
     this.donut = new DonutModel(materials);
     this.slingshot = new SlingshotView(materials);
+    this.ghosts = new GhostPack(materials);
     this.effects = new RunEffects(this.camera, this.squash);
     this.soft.add(this.donut.group);
     this.wishLine.mesh.visible = false;
-    this.stage.scene.add(this.soft, this.slingshot.group, this.effects.group, this.wishLine.mesh);
+    this.stage.scene.add(this.soft, this.slingshot.group, this.ghosts.group, this.effects.group, this.wishLine.mesh);
   }
 
   static async create(canvas: HTMLCanvasElement, textures: TextureLibrary, level: Level, onProgress: (done: number) => void): Promise<GameScene> {
@@ -81,7 +95,7 @@ export class GameScene {
   }
 
   /** Starts showing a new run. */
-  show(run: Run, mods: ModLevels, outfit: Outfit, furthest: number): void {
+  show(run: Run, { mods, outfit, furthest, racers }: Costume): void {
     this.run = run;
     this.pull = 0;
     this.effects.follow(run);
@@ -90,6 +104,7 @@ export class GameScene {
     this.street.reset();
     this.squash.reset();
     this.street.best.showAt(furthest);
+    this.ghosts.lineUp(racers, run.level);
   }
 
   dress(spec: DonutSpec, mods: ModLevels, outfit: Outfit): void {
@@ -124,7 +139,8 @@ export class GameScene {
   set mode(mode: CameraMode) {
     this.camera.mode = mode;
     this.wishLine.mesh.visible = mode === "bench";
-    this.slingshot.group.visible = mode !== "kitchen" && mode !== "bench"; // it would hide the donut
+    const isOnStreet = mode !== "kitchen" && mode !== "bench";
+    this.slingshot.group.visible = this.ghosts.group.visible = isOnStreet; // they would hide the donut
   }
 
   /** Tells the camera how much of the screen a sheet hides, 0..1. */
@@ -160,6 +176,7 @@ export class GameScene {
     if (this.camera.mode === "kitchen") this.trail.showOff(dt, this.position, viewer);
     else this.trail.update(dt, this.position, this.velocity, this.groundAt(this.position), isRolling, viewer);
 
+    this.ghosts.update(run.poseSeconds, this.position, viewer);
     this.camera.update(dt, { position: this.position, velocity: this.velocity, pull: this.pull, size, rush: effects.rush });
     street.update(dt, viewer, this.position, stage.pixels, isRolling && run.isOnIcing);
     stage.followWithSun(this.position);
