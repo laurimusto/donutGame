@@ -30,12 +30,12 @@ export interface Trouble {
 export const troubleOf = (grade: number): Trouble => {
   const g = Math.max(0, grade);
   return {
-    parked: [2 + g * 1.4, 26 + g * 4.4],
-    rollers: [g * 0.5, 3 + g * 0.8],
-    traffic: g < 1 ? [0, 0] : [g * 0.4, 1.4 + g * 0.6],
+    parked: [2 + g * 1.6, 30 + g * 6.5],
+    rollers: [g * 0.5, 3 + g],
+    traffic: g < 1 ? [0, 0] : [g * 0.4, 1.6 + g * 0.8],
     syrup: [1.5 + g * 0.4, 6 + g * 0.6],
     pavement: [38 - g, 24 - g],
-    clearance: Math.max(0.5, 0.95 - g * 0.045),
+    clearance: Math.max(0.42, 0.95 - g * 0.06),
   };
 };
 

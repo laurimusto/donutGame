@@ -202,7 +202,7 @@ describe("lucky roads", () => {
   });
 
   it("lead a donut that comes straight at a wall to one side of it, without a crash", () => {
-    const run = rolling({ gates: [gate] }, { x: LuckyGate.SPACING / 2 + 0.04, speed: 18 });
+    const run = rolling({ gates: [gate], luck: 2 }, { x: LuckyGate.SPACING / 2 + 0.04, speed: 18 });
     after(run, 3.6);
     expect(run.distance).toBeGreaterThan(75);
     expect(run.donut.speed).toBeGreaterThan(9);

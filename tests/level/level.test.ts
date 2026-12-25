@@ -120,7 +120,7 @@ describe.each([...STREETS, ...days.map((day) => new DailyStreet(day).plan)].map(
   });
 
   it("always has a way to the cup for a donut that can only steer", () => {
-    expect(new WayFinder(plan, 0.5).isOpen).toBe(true);
+    expect(new WayFinder(plan, 0.42).isOpen).toBe(true);
   });
 
   it("has special roads, and keeps the start and the end of every bridge free", () => {
@@ -177,7 +177,7 @@ describe("trouble on the way", () => {
     const wide = STREETS[1]!;
     const packed = new TroubleMaker(wide, STREET_KITS.winter, { ...troubleOf(9), parked: [300, 300] }, seededRandom(1)).fill();
     expect(packed.obstacles.length).toBeGreaterThan(wide.obstacles.length + 30);
-    expect(new WayFinder(packed, 0.45).isOpen).toBe(true);
+    expect(new WayFinder(packed, 0.42).isOpen).toBe(true);
   });
 });
 

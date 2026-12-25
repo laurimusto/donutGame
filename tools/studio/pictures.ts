@@ -6,22 +6,23 @@ import { collage } from "./collage";
 import { Darkroom } from "./Darkroom";
 import { Script } from "./Script";
 
-/** Takes the small pictures for the street list and the Looks sheet from the game itself. */
+/** Takes the small pictures for the street list and the Looks sheet from the game itself. Name streets to do only those. */
 const PLACES: Record<string, number> = {
   "bakery-hill": 150,
   "winter-market": 150,
   "candy-forest": 330,
   "harbour-run": 210,
   "cinnamon-canyon": 150,
-  "farm-road": 340,
+  "farm-road": 145,
   "rainy-avenue": 230,
   "night-fair": 118,
-  "lava-cake-peak": 230,
+  "lava-cake-peak": 92,
   "moon-cake": 150,
 };
 
 await Promise.all(["public/streets", "public/toppings"].map((folder) => mkdir(folder, { recursive: true })));
-for (const { id, theme } of STREETS) {
+const wanted = process.argv.slice(2);
+for (const { id, theme } of STREETS.filter((street) => wanted.length === 0 || wanted.includes(street.id))) {
   const room = await Darkroom.open(720);
   const { booking } = new Script(DailyStreet.dayOf(new Date(0)), id, 15);
   await room.page.evaluate((order) => window.desk.open(order), { ...booking, outfit: {}, mods: { pin: 10, band: 6, studs: 6, glaze: 4 } });

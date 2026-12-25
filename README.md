@@ -2,8 +2,8 @@
 
 Pull a giant donut back in a slingshot, let go, and roll it down the street into
 a cup of coffee. The donut starts out lumpy. You roll it round, or shape it with
-your finger. Ten streets with ghosts to race and gold to find, a new Daily Street
-every day, a Road Trip without end, highscores, eleven upgrades with ten levels
+your finger. Ten streets that get harder the further you roll, with upper floors
+and lucky doors, ghosts to race and gold to find, a new Daily Street every day, a Road Trip without end, highscores, eleven upgrades with ten levels
 each, and far too many kinds of icing.
 
 TypeScript + Three.js, packaged as an iPhone app with Capacitor.
@@ -22,6 +22,7 @@ Open the address it prints. To play on your iPhone, use the "Network" address
 while the phone is on the same Wi-Fi.
 
 Keys: space = launch / fire soda, arrows = steer, arrow up = hop, enter = again.
+Before the launch, drag to the side or use the arrows to look around.
 
 To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local`.
 
@@ -97,7 +98,7 @@ All lists: whole number, high to low.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.4.0 && git push origin v0.4.0
+git tag v0.5.0 && git push origin v0.5.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

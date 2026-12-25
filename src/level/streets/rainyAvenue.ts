@@ -12,7 +12,7 @@ export const rainyAvenue = new StreetDesigner({
   name: "Rainy Avenue",
   about: "Wet road: fast, but it slides",
   theme: "rain",
-  medals: [13000, 36000, 62000],
+  medals: [13000, 36000, 57000],
   road: Surface.Wet,
   seed: 71,
   kit: STREET_KITS.rain,

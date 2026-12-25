@@ -120,7 +120,7 @@ export class LuckyDiscs {
   constructor(level: Level) {
     const material = new MeshStandardMaterial({ map: LuckyDiscs.paint(), roughness: 0.45, emissive: "#ffffff", emissiveIntensity: 0.12 });
     this.gates = level.gates.map((gate) => new GateView(gate, level, material));
-    this.group.add(...this.gates.map(({ group }) => group));
+    for (const { group } of this.gates) this.group.add(group);
   }
 
   reset(): void {

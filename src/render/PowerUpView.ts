@@ -89,7 +89,7 @@ export class PowerUpView {
       const spot = new MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       return new Hanging(bubble, model, new Mesh(ring, spot), new Mesh(beam, light), level.hills.slopeAt(-position.z));
     });
-    this.group.add(...this.hanging.map(({ group }) => group));
+    for (const { group } of this.hanging) this.group.add(group);
   }
 
   reset(): void {

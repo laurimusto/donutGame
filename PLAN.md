@@ -11,13 +11,15 @@ A run takes 15 to 100 seconds.
 | Part | What it does for the player |
 | --- | --- |
 | Ten streets | Each one feels different: dry road, snow, chocolate, harbour planks, sand, gravel, rain, night fair, lava, moon. Bronze opens the next one |
+| Harder on the way down | The further you roll, the more stands in the way: parked cars, oncoming ones, rolling pins that sweep across, sticky syrup. Every street is harder than the one before. A way past everything always stays open |
+| Special roads | Red ones are risky: an upper floor without rails, with holes and many coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
 | Road Trip | No end. Every street is random and has a twist: traffic, fog, low gravity, a giant donut. After every cup you take one of three recipes along. Three donuts, then the trip is over. Again the same donut for everyone |
 | Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Beat all three, and you race your own best run. On a Road Trip you see your last try |
-| Golden crumbs | Three are hidden on every street: on the pavement, high in the air, behind something parked. Each one can be found once |
+| Golden crumbs | Three are hidden on every street: on the pavement, high in the air, behind something parked, or on an upper floor. Each one can be found once |
 | Points | Metres, coins, smashes, near misses, flights. Quick feats in a row multiply up to 5x |
 | Rivals | Bagel, Pretzel and Croissant hold bronze, silver and gold. They are characters, not fake players |
-| Missions | 40 small goals, three open at a time. After the last one come new ones without end |
+| Missions | 43 small goals, three open at a time. After the last one come new ones without end |
 | Pink icing | Pushes the donut while it rolls on it. The arrows show where to |
 | Power-ups | Six kinds in bubbles: espresso (speed), honey magnet (coins), sugar glass shield (one free crash), giant (flattens cars), marshmallow (big jump), double sugar (points) |
 | Shape | Roll the lumps out with the rolling pin, or draw your own outline with a finger. Round rolls best, a star hops |
@@ -108,6 +110,9 @@ Rules that keep it clean:
 - **New street** = one file in `level/streets/`. A new look = one file in `render/themes/`.
 - **New power-up** = new subclass of `PowerUp` + one line in `POWER_UPS`, and a kind in `PowerUpField.ts`.
 - **New recipe** for the Road Trip = new subclass of `Recipe` + one line in `RECIPES`, and a picture in `ui/recipeIcons.ts`.
+- **New special road** = new subclass of `StreetPiece` in `pieces/special.ts` + one line in `SPECIAL_ROADS`.
+- **New thing behind a lucky door** = new subclass of `Fortune` in `level/fortunes.ts`.
+- **How hard a street is** = one number, its grade, in `troubleOf()` in `TroubleMaker.ts`. `WayFinder` keeps a way open.
 - **New twist** = new subclass of `Twist` + one line in `TWISTS`.
 - **Changed street or medal** = record its ghosts again with `npm run ghosts`. A test tells when they do not fit any more.
 - **New product** = new subclass of `Product` + one line in `PRODUCTS`.
@@ -149,11 +154,12 @@ into `main` when the "done when" line is true. Every push to `main` builds the a
 | --- | --- | --- |
 | 1. Streets, points, shop | `feature/streets-and-shop` | Done |
 | 2. Speed, shape, power-ups, slingshot | `feature/speed-and-shape` | Done |
-| 3. Reasons to play again | `feature/replay` | Done: this version |
-| 4. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
-| 5. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
-| 6. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
-| 7. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
+| 3. Reasons to play again | `feature/replay` | Done |
+| 4. Harder streets, special roads | `feature/harder-roads` | Done: this version |
+| 5. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
+| 6. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
+| 7. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
+| 8. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
 
 ## Known limits
 
