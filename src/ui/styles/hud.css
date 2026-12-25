@@ -44,6 +44,8 @@
 .round.big { position: relative; width: 76px; height: 76px; background: conic-gradient(var(--icing) calc(var(--charge, 1) * 360deg), rgb(58 26 34 / .5) 0); box-shadow: 0 0 0 4px #fff, 0 6px 12px rgb(58 26 34 / .35); -webkit-text-stroke: 0; }
 .round.big svg { width: 42px; height: 42px; }
 .round.big:not(.ready) { filter: saturate(.55); opacity: .75; }
+.round.big.now { animation: now .26s ease-in-out infinite alternate; }
+@keyframes now { to { transform: scale(1.24); box-shadow: 0 0 0 7px #ffd257, 0 6px 12px rgb(58 26 34 / .35); } }
 .round.big:active { transform: scale(.93); }
 .round.big b { position: absolute; right: -6px; top: -6px; min-width: 28px; height: 28px; border-radius: 14px; background: #fff; color: var(--icing-deep); font-size: 18px; line-height: 28px; text-align: center; }
 .floats { position: absolute; inset: auto 0 58%; display: flex; flex-direction: column; align-items: center; font-size: 26px; line-height: 1.15; }

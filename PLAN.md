@@ -67,7 +67,7 @@ radii, so it can have any shape.
 | Falling flat | F = μ·N with a lower μ on the sides | Butter glaze: slides on instead of stopping |
 | Wind | F = ½·ρ·C·A·v² | Dense dough: same wind, more mass |
 | Landing | Only the lowest point of the ring touches first. The rest of the speed stays | Jelly core bounces more |
-| Hop | h = v² / 2g | Jelly core |
+| Jump | h = v² / 2g. Every donut can jump 0.9 m, which clears every hole at 55 km/h | Jelly core: up to 2.6 m, over a car |
 | Crash | bounces over the roof with part of its speed | Crispy crust |
 | Soda jet, caramel, pink icing, espresso | constant push | Fizz bottle, caramel runway |
 | Floating | Archimedes | None. Dough is lighter than coffee |

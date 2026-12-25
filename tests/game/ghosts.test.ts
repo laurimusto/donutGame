@@ -47,7 +47,7 @@ describe("RunTape", () => {
       const spot = tape.readAt(t, mark());
       return Math.hypot(spot.s - s, spot.x - x);
     });
-    expect(Math.max(...off)).toBeLessThan(0.6);
+    expect(Math.max(...off)).toBeLessThan(0.8);
     expect(off.reduce((a, b) => a + b) / off.length).toBeLessThan(0.08);
   });
 

@@ -225,7 +225,7 @@ export class Bot {
     const { donut, level, bridge } = this.run;
     const { s } = this;
     if (bridge) {
-      if (bridge.plan.gaps.some(({ at }) => at > s && at - s < donut.speed * 0.1)) this.run.jump();
+      if (this.run.canClearHole) this.run.jump();
       return;
     }
     for (const { at, x, halfDepth, halfSpan } of level.obstacles) {

@@ -127,11 +127,11 @@ export class HotCaramel extends Recipe {
 
 export class SpringDough extends Recipe {
   constructor() {
-    super("spring", "Spring dough", "Hop higher.", "jelly");
+    super("spring", "Spring dough", "Jump higher.", "jelly");
   }
 
   override mixInto({ spec }: Bowl): void {
-    spec.hopSpeed = Math.max(4, spec.hopSpeed) + 1.1;
+    spec.hopSpeed = Math.max(4.6, spec.hopSpeed) + 1.1;
   }
 }
 

@@ -7,11 +7,11 @@ import { StreetSketch } from "../StreetSketch";
 
 /** The special roads. Everything else is placed by hand, between them. */
 const special = new StreetSketch(seededRandom(8), STREET_KITS.spring);
-new UpperFloor().lay(special, 180, 1);
+new UpperFloor(31).lay(special, 180, 1);
 new LuckyRoads().lay(special, 414, 1);
 new Fork().lay(special, 484, -1);
 new CakeBridge().lay(special, 620, 1);
-new UpperFloor().lay(special, 786, -1);
+new UpperFloor(31).lay(special, 774, -1);
 
 /** Level 1. Distances are metres from the slingshot. */
 export const bakeryHill: LevelPlan = {
@@ -96,7 +96,7 @@ export const bakeryHill: LevelPlan = {
     { kind: "double", at: 344, x: 0.75 },
     { kind: "bounce", at: 392, x: -1.25 },
     { kind: "shield", at: 572, x: 2 },
-    { kind: "giant", at: 782, x: -2 },
+    { kind: "giant", at: 774, x: 0.75 },
     { kind: "magnet", at: 942, x: 0 },
     ...special.powerUps,
   ],
@@ -131,7 +131,7 @@ export const bakeryHill: LevelPlan = {
     { kind: "van", at: 336, x: -4.6 },
     { kind: "hatchback", at: 376, x: -3, yaw: 1.2 },
     { kind: "hatchback", at: 412, x: 4.9 },
-    { kind: "hatchback", at: 778, x: -4.9 },
+    { kind: "hatchback", at: 766, x: 4.9 },
     { kind: "hatchback", at: 934, x: -4.9 },
     ...special.obstacles,
   ],
