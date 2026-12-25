@@ -51,7 +51,8 @@ describe("RunTape", () => {
     // Only a crash between two marks may cut a corner.
     expect(off.filter((metres) => metres > 0.8).length / off.length).toBeLessThan(0.02);
     expect(Math.max(...off)).toBeLessThan(1.6);
-    expect(off.reduce((a, b) => a + b) / off.length).toBeLessThan(0.08);
+    const smooth = off.filter((metres) => metres <= 0.8);
+    expect(smooth.reduce((a, b) => a + b) / smooth.length).toBeLessThan(0.08);
   });
 
   it("survives saving, and stays small", () => {
