@@ -39,6 +39,12 @@ To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local
 | `npm run build` | Makes the release build in `dist/` |
 | `npm run ios:sync` | Builds and copies the game into the iOS project |
 
+## The web version
+
+Every push to `main` puts the newest version on
+https://laurimusto.github.io/donutGame/ (workflow `pages.yml`). Anyone with the
+address can play. The shop is closed there.
+
 ## Put it on a game portal
 
 `npm run build`, then zip what is **inside** `dist/` and upload it. The shop is
