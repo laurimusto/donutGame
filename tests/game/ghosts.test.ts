@@ -10,6 +10,7 @@ import { RoadTrip } from "../../src/game/trip/RoadTrip";
 import { Level } from "../../src/level/Level";
 import { STREETS } from "../../src/level/streets";
 import { DailyStreet } from "../../src/level/streets/DailyStreet";
+import { FinishCup } from "../../src/level/FinishCup";
 import { StreetSection } from "../../src/level/StreetSection";
 import { MOD_CATALOGUE } from "../../src/mods/catalogue";
 import { ModLoadout } from "../../src/mods/ModLoadout";
@@ -155,7 +156,7 @@ describe.each(STREETS.map((plan) => [plan.name, plan] as const))("the recorded r
     recordings.forEach(({ score, marks }, i) => {
       expect(Math.abs(score / plan.medals[i]! - 1), `score ${score}`).toBeLessThan(0.08);
       const tape = RunTape.read(marks)!;
-      expect(tape.distance).toBeLessThan(plan.length + 12);
+      expect(tape.distance).toBeLessThan(plan.length + FinishCup.RADIUS * 2); // still inside the cup
       for (let t = 0; t < tape.seconds; t += 0.5) {
         const { s, x, lift } = tape.readAt(t, mark());
         expect(Math.abs(x), `side at ${s.toFixed(0)} m`).toBeLessThan(StreetSection.WALL);
