@@ -126,10 +126,10 @@ Rules that keep it clean:
 
 | Player | All ten streets open | All 30 medals |
 | --- | --- | --- |
-| Good | after 12 minutes | after 1 hour |
-| Average | after 22 minutes | after 2.2 hours |
-| Average, with double coins | after 20 minutes | after 2.4 hours |
-| Beginner | after 1 hour | 26 of 30 after 8.7 hours |
+| Good | after 15 minutes | after 2.4 hours |
+| Average | after 31 minutes | after 5.4 hours |
+| Average, with double coins | after 28 minutes | after 6.1 hours |
+| Beginner | after 1.6 hours | 20 of 30 after 6.1 hours |
 
 This is time on the road, without the menus. The bot never gets tired and never
 looks away, so expect real people to need longer. One lucky run can move these
@@ -139,9 +139,9 @@ Medals run out after a few hours. The Road Trip does not. The middle one of 24 t
 
 | Player | Cups | Time | From worst to best trip |
 | --- | --- | --- | --- |
-| Good | 16 | 12 minutes | 9 to 31 cups |
-| Average | 8 | 7 minutes | 2 to 23 cups |
-| Beginner | 3 | 3 minutes | 1 to 9 cups |
+| Good | 13 | 10 minutes | 2 to 29 cups |
+| Average | 4 | 4 minutes | 1 to 10 cups |
+| Beginner | 1 | 2 minutes | 0 to 3 cups |
 
 Nothing is locked behind money. A bag of coins saves time, it does not open anything.
 

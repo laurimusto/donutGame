@@ -26,14 +26,15 @@ export interface Trouble {
   clearance: number;
 }
 
-/** How hard a street is, as numbers. Grade 0 is for beginners, 9 for the last street, and there is no end. */
+/** How hard a street is, as numbers. Grade 0 is the first street, 9 the last one, and there is no end. Below 0 there is less of everything. */
 export const troubleOf = (grade: number): Trouble => {
   const g = Math.max(0, grade);
+  const share = Math.max(0.25, 1 + Math.min(0, grade) * 0.45);
   return {
-    parked: [2 + g * 1.6, 30 + g * 6.5],
-    rollers: [g * 0.5, 3 + g],
+    parked: [(2 + g * 1.6) * share, (30 + g * 6.5) * share],
+    rollers: [g * 0.5, (3 + g) * share],
     traffic: g < 1 ? [0, 0] : [g * 0.4, 1.6 + g * 0.8],
-    syrup: [1.5 + g * 0.4, 6 + g * 0.6],
+    syrup: [(1.5 + g * 0.4) * share, (6 + g * 0.6) * share],
     pavement: [38 - g, 24 - g],
     clearance: Math.max(0.42, 0.95 - g * 0.06),
   };

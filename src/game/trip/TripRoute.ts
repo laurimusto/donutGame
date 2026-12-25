@@ -84,7 +84,7 @@ export class TripRoute {
       steep: STEEP,
       flat: FLAT,
       special: SPECIAL_ROADS,
-      trouble: troubleOf(far * 0.75 - 1),
+      trouble: troubleOf(far * 0.7 - 2.2),
     };
   }
 
