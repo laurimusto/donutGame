@@ -48,7 +48,7 @@ export class StreetView {
     const lay = (to: number, surface: Surface) => {
       if (to <= from) return;
       const { material, tile } = this.materials.road(surface);
-      this.strip(from, to, columns, material, tile, PLAIN);
+      this.strip(from, to, columns, material, tile, this.theme.ground.roadTint ?? PLAIN);
       from = to;
     };
     for (const { from: start, to, surface } of plan.paving) {

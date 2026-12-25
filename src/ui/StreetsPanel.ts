@@ -14,9 +14,9 @@ import { ICONS, TRAIT_ICONS } from "./icons";
 import { RoadTrip } from "../game/trip/RoadTrip";
 import { crumbRow, donutRow, medalRow, Sheet } from "./Panel";
 
-const ALL = [SchoolOuting.ID, DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
+const ALL = [DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id), SchoolOuting.ID];
 
-/** The list of streets: what is good and bad about each one, and what there is to win. The school, today's street and the road trip stand on top. */
+/** The list of streets: what is good and bad about each one, and what there is to win. Today's street and the road trip stand on top, the school at the end. */
 export class StreetsPanel extends Sheet {
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
@@ -41,6 +41,14 @@ export class StreetsPanel extends Sheet {
       <ul class="traits" aria-label="Good and bad here"></ul>
       <ul class="challenges" aria-label="Challenges"></ul>
     </li>`;
+  }
+
+  /** Opens at the street where the player is. */
+  override open(): void {
+    super.open();
+    const here = this.root.querySelector<HTMLElement>(".here");
+    const list = this.find(".body");
+    list.scrollTop = here ? here.offsetTop - list.offsetTop - 34 : 0;
   }
 
   refresh(view: GameView): void {
@@ -68,7 +76,7 @@ export class StreetsPanel extends Sheet {
       const isSecret = plan.id === SECRET_STREET && !isOpen;
       if (isSecret) this.write(`${card} h3`, "? ? ?");
       this.find(`${card} .traits`).innerHTML = isSecret ? "" : StreetsPanel.traits(plan);
-      this.find(`${card} .challenges`).innerHTML = isOpen ? StreetsPanel.challenges(view, plan) : "";
+      this.find(`${card} .challenges`).innerHTML = isSecret ? "" : StreetsPanel.challenges(view, plan);
     }
   }
 

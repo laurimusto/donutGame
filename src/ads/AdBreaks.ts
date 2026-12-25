@@ -2,6 +2,8 @@ import type { PlayerProfile, RunReport } from "../game/PlayerProfile";
 
 /** Nobody sees an ad before this run. */
 const FIRST_RUN = 8;
+/** Before this run nobody is asked to watch one either. */
+const FIRST_OFFER = 4;
 const RUNS_BETWEEN = 4;
 const SECONDS_BETWEEN = 180;
 
@@ -14,6 +16,11 @@ export class AdBreaks {
   private lastAt = -Infinity;
 
   constructor(private readonly profile: PlayerProfile) {}
+
+  /** May the game ask whether the player wants to watch an ad for coins? */
+  get mayOffer(): boolean {
+    return this.profile.runs >= FIRST_OFFER;
+  }
 
   /** Call it once after every run. @param now seconds */
   isDue(report: RunReport, now: number): boolean {

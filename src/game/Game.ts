@@ -261,6 +261,11 @@ export class Game implements GameView {
     this.sound.wake();
   }
 
+  /** An ad is ready, and this player is not new any more. */
+  get canOfferAd(): boolean {
+    return this.ads.canReward && this.breaks.mayOffer;
+  }
+
   /** Shows an ad that the player asked for. True when it was watched to the end. */
   async watchAd(): Promise<boolean> {
     this.sound.pause();

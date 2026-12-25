@@ -36,7 +36,9 @@ export interface LandPoint {
 
 export interface GroundStyle {
   walk: SurfaceName;
-  walkTint: string;
+  /** Colour over the road. Leave it out to see the road as it is. */
+  roadTint?: Color;
+  walkTint: ColorRepresentation;
   curbTint: string;
   land: SurfaceName;
   landTint: Color;

@@ -49,6 +49,7 @@
 .round.big:active { transform: scale(.93); }
 .round.big b { position: absolute; right: -6px; top: -6px; min-width: 28px; height: 28px; border-radius: 14px; background: #fff; color: var(--icing-deep); font-size: 18px; line-height: 28px; text-align: center; }
 .floats { position: absolute; inset: auto 0 58%; display: flex; flex-direction: column; align-items: center; font-size: 26px; line-height: 1.15; }
+.note.on ~ .floats span:not(:last-child) { display: none; } /* room for the message */
 .floats span { white-space: nowrap; animation: rise 1s ease-out forwards; }
 @keyframes rise { from { transform: scale(.5); } 14% { transform: scale(1.16); } 26%, 72% { transform: none; opacity: 1; } to { transform: translateY(-14px); opacity: 0; } }
 

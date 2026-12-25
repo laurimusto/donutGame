@@ -71,7 +71,7 @@ export class ResultState extends GameState {
     const { game, run, report } = this;
     // Where everybody rolls the same donut, an upgrade would not help.
     const advice = game.outing.isOwnDonut ? new Coach(game.profile.loadout).advise(run) : null;
-    const canDouble = !this.hasWatched && game.ads.canReward && report.pay.total > 0;
+    const canDouble = !this.hasWatched && game.canOfferAd && report.pay.total > 0;
     game.ui.result.show(run, report, advice, game, { quip: this.quip, canDouble });
   }
 

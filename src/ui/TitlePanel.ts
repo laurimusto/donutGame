@@ -78,6 +78,8 @@ export class TitlePanel extends Panel {
     for (const id of ["map", "kitchen", "looks"]) this.find(`[data-${id}]`).hidden = isSchool;
     this.find("[data-skip]").hidden = !isSchool;
     if (isSchool) this.find(".medal-slot").innerHTML = "";
+    // Two things to know about the start, one after the other.
+    this.write(".hint small", isSchool || profile.runs % 2 === 1 ? "Far for speed, a little for easy steering" : "Swipe to the side to look around");
   }
 
   /** A short remark in the middle of the screen. */

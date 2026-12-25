@@ -62,12 +62,16 @@ export class LooksPanel extends Sheet {
         tile.classList.toggle("worn", wardrobe.isWorn(item));
         tile.classList.toggle("trying", item === trying);
         tile.classList.toggle("locked", !isOwned);
+        const isSecret = !isOwned && item.unlock.by === "secret";
+        tile.classList.toggle("secret", isSecret);
+        this.write(`#look-${item.id}-${slot} b`, isSecret ? "? ? ?" : item.name);
         this.write(`#look-${item.id}-${slot} small`, isOwned ? (wardrobe.isWorn(item) ? "Worn" : "Yours") : LooksPanel.lockText(item));
       }
     }
     const body = trying?.slot === "body" ? trying : wardrobe.outfit.body;
     this.find(".trade").hidden = this.slot !== "body";
-    this.write(".trade", `${body.name}. ${body.good}. ${body.bad}.`);
+    const isHidden = body.unlock.by === "secret" && !wardrobe.owns(body);
+    this.write(".trade", isHidden ? "Nobody talks about this one. A hint is below." : `${body.name}. ${body.good}. ${body.bad}.`);
     this.showButton(trying, profile.coins, till.valueOf.bind(till));
   }
 

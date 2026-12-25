@@ -631,12 +631,15 @@ const moon: Theme = {
   ],
 };
 
+/** Turns the red sand of the canyon into the sand of a beach. */
+const WHITE_SAND = new Color(1.22, 1.9, 2.7);
+
 /** Sand, sun, and the sea on the right. */
 const beach: Theme = {
   ...harbour,
   textures: { surfaces: ["sand"], bumps: ["water"], pictures: ["sky"] },
   light: { ...desert.light, sky: "sky", skyGlow: [1.5, 1.32, 1.15], haze: "#d3e8f0", sun: [0.55, 0.7, 0.3], mirror: ["#c9a070", "#5fa9c4", "#d8c49a"] },
-  ground: { ...harbour.ground, walk: "sand", walkTint: "#fff3df", curbTint: "#d8bb8a", land: "sand", landTint: new Color("#ffe2b8"), isLandTinted: false, hasMarkings: false, tracks: 0.16 },
+  ground: { ...harbour.ground, walk: "sand", roadTint: WHITE_SAND, walkTint: WHITE_SAND, curbTint: "#e6d3ac", land: "sand", landTint: WHITE_SAND, isLandTinted: false, hasMarkings: false, tracks: 0.16 },
   houses: { ...harbour.houses, siding: ["#59bfa4", "#f1ebdf", "#ffb3c7", "#ffd257", "#7cc4e8"], accents: ["#ffffff", "#e14a85", "#2c6d8f"], lit: 0 },
   plants: { ...harbour.plants, leaves: [new Color(0.5, 0.68, 0.38), new Color(0.6, 0.7, 0.36)] },
   parts: () => [

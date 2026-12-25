@@ -102,7 +102,9 @@ export class ResultPanel extends Sheet {
     }
     this.find(".done").innerHTML = done.join("");
 
-    const parts = [`${pay.distance} for distance`, `${pay.picked} picked up`];
+    const parts: string[] = [];
+    if (pay.distance) parts.push(`${pay.distance} for distance`);
+    if (pay.picked) parts.push(`${pay.picked} picked up`);
     if (pay.cup) parts.push(`${pay.cup} for the coffee`);
     if (pay.missions) parts.push(`${pay.missions} for missions`);
     if (pay.crumbs) parts.push(`${pay.crumbs} for golden crumbs`);

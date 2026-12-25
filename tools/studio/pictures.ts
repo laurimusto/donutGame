@@ -18,6 +18,10 @@ const PLACES: Record<string, number> = {
   "night-fair": 118,
   "lava-cake-peak": 92,
   "moon-cake": 150,
+  "donut-beach": 85,
+  "foggy-moor": 110,
+  "frozen-lake": 40,
+  "midnight-fridge": 85,
 };
 
 await Promise.all(["public/streets", "public/toppings"].map((folder) => mkdir(folder, { recursive: true })));
