@@ -13,6 +13,7 @@ export const nightFair = new StreetDesigner({
   theme: "night",
   medals: [15000, 31000, 54000],
   road: Surface.Asphalt,
+  sight: 130,
   seed: 58,
   kit: STREET_KITS.night,
   toughness: 0.7,

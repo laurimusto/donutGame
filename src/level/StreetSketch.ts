@@ -27,6 +27,8 @@ export interface StreetKit {
   pavement: readonly ObstacleKind[];
   /** How high the waffles are, 1 = normal. Less where every jump goes far anyway. */
   waffles?: number;
+  /** Puddles on the way are lava instead of syrup. */
+  isHot?: boolean;
 }
 
 /** What a bridge looks like, besides where it starts. Lengths in metres. */

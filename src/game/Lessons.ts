@@ -13,6 +13,10 @@ export class Lessons {
     return true;
   }
 
+  knows(topic: string): boolean {
+    return this.known.has(topic);
+  }
+
   toJSON(): string[] {
     return [...this.known];
   }

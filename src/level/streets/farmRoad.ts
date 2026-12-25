@@ -13,6 +13,7 @@ export const farmRoad = new StreetDesigner({
   theme: "autumn",
   medals: [10500, 28000, 52000],
   road: Surface.Gravel,
+  spareCrashes: 1,
   seed: 44,
   kit: STREET_KITS.autumn,
   toughness: 0.5,

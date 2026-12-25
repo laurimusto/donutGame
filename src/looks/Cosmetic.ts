@@ -1,5 +1,7 @@
-/** Three things a donut can wear. None of them changes how it rolls. */
-export type Slot = "icing" | "topping" | "trail";
+import type { DonutSpec } from "../mods/DonutSpec";
+
+/** What rolls, and three things it can wear. Only the body changes how it rolls. */
+export type Slot = "body" | "icing" | "topping" | "trail";
 
 /** Things you can win but not buy: medals, golden crumbs, and cups on one road trip. */
 export type Trophy = "medals" | "crumbs" | "cups";
@@ -8,12 +10,25 @@ export type Unlock =
   | { by: "start" }
   | { by: "coins"; price: number }
   /** Free, after this many of them. */
-  | { by: Trophy; count: number };
+  | { by: Trophy; count: number }
+  /** Nobody is told how. The hint is all there is. */
+  | { by: "secret"; hint: string };
 
 interface Cosmetic {
   id: string;
   name: string;
   unlock: Unlock;
+}
+
+export type BodyShape = "donut" | "bagel" | "cookie" | "cinnamon" | "bun" | "cheese" | "tyre";
+
+export interface Body extends Cosmetic {
+  slot: "body";
+  shape: BodyShape;
+  good: string;
+  bad: string;
+  /** Changes the numbers of the donut a little. */
+  bake: (spec: DonutSpec) => void;
 }
 
 export interface Icing extends Cosmetic {
@@ -61,5 +76,5 @@ export interface Trail extends Cosmetic {
   isBright?: boolean;
 }
 
-export type AnyCosmetic = Icing | Topping | Trail;
-export type Outfit = { icing: Icing; topping: Topping; trail: Trail };
+export type AnyCosmetic = Body | Icing | Topping | Trail;
+export type Outfit = { body: Body; icing: Icing; topping: Topping; trail: Trail };

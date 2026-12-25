@@ -1,5 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import "@fontsource/bagel-fat-one/latin.css";
+import { AdBreaks } from "./ads/AdBreaks";
+import { createAds } from "./ads/createAds";
 import { SoundKit } from "./audio/SoundKit";
 import { Game } from "./game/Game";
 import { RivalTapes } from "./game/ghosts/RivalTapes";
@@ -7,9 +9,11 @@ import { PlayerProfile } from "./game/PlayerProfile";
 import { TripRoute } from "./game/trip/TripRoute";
 import { DragInput } from "./input/DragInput";
 import { Keyboard } from "./input/Keyboard";
+import { Tilt } from "./input/Tilt";
 import { Level } from "./level/Level";
 import { STREETS } from "./level/streets";
 import { DailyStreet } from "./level/streets/DailyStreet";
+import { donutSchool } from "./level/streets/donutSchool";
 import { MOD_CATALOGUE } from "./mods/catalogue";
 import { createHaptics } from "./platform/Haptics";
 import { createLeaderboard } from "./platform/Leaderboard";
@@ -37,7 +41,9 @@ async function boot(): Promise<void> {
       if (street === DailyStreet.ID) return daily.plan;
       return (street === TripRoute.ID ? profile.trip?.stop.plan : profile.atlas.find(street)) ?? STREETS[0]!;
     };
-    const level = new Level(planOf(profile.street));
+    // Whoever has never rolled starts at school.
+    const isNew = saved === null || (profile.runs === 0 && !profile.lessons.knows(donutSchool.id));
+    const level = new Level(isNew ? donutSchool : planOf(profile.street));
     const rivalTapes = new RivalTapes("ghosts/");
     const [scene] = await Promise.all([
       GameScene.create(canvas, new TextureLibrary("textures/"), level, (done) => (curtain.progress = done)),
@@ -56,6 +62,9 @@ async function boot(): Promise<void> {
       sound: new SoundKit(profile.muted),
       input: new DragInput(canvas),
       keyboard: new Keyboard(window),
+      tilt: new Tilt(window),
+      ads: await createAds(document.body),
+      breaks: new AdBreaks(profile),
       haptics: createHaptics(),
       leaderboard: createLeaderboard(),
       sharer: createSharer(import.meta.env.VITE_SHARE_LINK ?? ""),
@@ -63,7 +72,11 @@ async function boot(): Promise<void> {
     });
 
     window.addEventListener("resize", () => scene.stage.resize());
-    window.addEventListener("pointerup", () => game.sound.unlock());
+    window.addEventListener("pointerup", () => {
+      game.sound.unlock();
+      // An iPhone only lets a page feel the tilt after a tap, every time it is opened.
+      if (profile.tilts) void game.tilt.turnOn();
+    });
     // iOS may take the graphics memory back while the app is in the background.
     canvas.addEventListener("webglcontextlost", () => location.reload());
     document.addEventListener("visibilitychange", () => (document.hidden ? game.pause() : game.resume()));

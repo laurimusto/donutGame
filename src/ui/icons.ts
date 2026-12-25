@@ -2,6 +2,25 @@ import type { PowerUpKind } from "../level/PowerUpField";
 
 const icon = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 
+/** What is good or bad about a street. The names are the ids of the traits. */
+export const TRAIT_ICONS: Record<string, string> = {
+  jump: icon(`<path d="M8 40c4-22 20-30 32-20M40 8v12H28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
+  lift: icon(`<path d="M12 42c-6-7 5-10 0-19M24 42c-6-7 5-10 0-19M36 42c-6-7 5-10 0-19M24 14V4m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`),
+  coins: icon(`<circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="10"/>`),
+  tailwind: icon(`<path d="M4 17h24a6 6 0 10-6-6M4 26h34a6 6 0 11-6 6M4 35h16" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/>`),
+  soft: icon(`<path d="M24 41C6 28 6 10 17 10c4 0 7 3 7 6 0-3 3-6 7-6 11 0 11 18-7 31z" fill="currentColor"/>`),
+  dry: icon(`<path d="M28 4L10 28h12l-3 16 19-25H26z" fill="currentColor"/>`),
+  grip: icon(`<path d="M10 14v14a14 14 0 0028 0V14M10 10v5M38 10v5" fill="none" stroke="currentColor" stroke-width="9"/>`),
+  far: icon(`<path d="M5 24h34M27 11l14 13-14 13" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`),
+  slip: icon(`<path d="M6 36c10 0 8-10 16-10s6 10 20 10M6 24c10 0 8-10 16-10s6 10 20 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`),
+  slow: icon(`<path d="M6 36h36M12 36a13 13 0 0126 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="31" r="4" fill="currentColor"/>`),
+  lava: icon(`<path d="M25 4c2 10 13 14 13 26a14 14 0 01-28 0c0-7 4-10 6-15 3 2 4 4 4 7 4-4 6-10 5-18z" fill="currentColor"/>`),
+  sight: icon(`<path d="M4 24c10-15 30-15 40 0-10 15-30 15-40 0zM8 42L40 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`),
+  wind: icon(`<path d="M44 17H20a6 6 0 116-6M44 26H10a6 6 0 106 6M44 35H28" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/>`),
+  steep: icon(`<path d="M4 40L20 12l8 13 5-7 11 22z" fill="currentColor"/>`),
+  sticky: icon(`<path d="M24 5c8 12 13 17 13 25a13 13 0 01-26 0C11 22 16 17 24 5z" fill="currentColor"/>`),
+};
+
 /** Small drawings, one for each mod and button. */
 export const ICONS: Record<string, string> = {
   pin: icon(
@@ -36,6 +55,12 @@ export const ICONS: Record<string, string> = {
   ),
   honey: icon(
     `<path fill="#ffbe2e" d="M10 17h28v20c0 4-3 6-6 6H16c-3 0-6-2-6-6z"/><path fill="#fff3dc" d="M15 24h18v11H15z"/><path fill="#d9964a" d="M8 9h32v8H8z"/><path fill="#e88f00" d="M10 17h28v3c0 3-4 3-4 0 0-2-4-2-4 0v5c0 3-5 3-5 0v-4c0-3-5-3-5 0v2c0 3-5 3-5 0 0-2-5-1-5-3z"/><path fill="none" stroke="#a86400" stroke-width="2.600" stroke-linejoin="round" d="M24 26l4 2v4l-4 2-4-2v-4z"/>`,
+  ),
+  tilt: icon(
+    `<rect x="15" y="7" width="18" height="33" rx="4" fill="none" stroke="currentColor" stroke-width="4" transform="rotate(17 24 24)"/><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M5 20c-1 6 0 11 4 15m0 0v-7m0 7H2M43 28c1-6 0-11-4-15m0 0v7m0-7h7"/>`,
+  ),
+  film: icon(
+    `<rect x="4" y="9" width="40" height="30" rx="6" fill="currentColor"/><path fill="#fff" d="M19 16.500v15L32 24z"/>`,
   ),
   list: icon(
     `<path fill="currentColor" d="M7 26h10v15H7zM19 13h10v28H19zM31 20h10v21H31z"/>`,

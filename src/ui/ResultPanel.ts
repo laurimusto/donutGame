@@ -1,6 +1,8 @@
 import type { Advice } from "../game/Coach";
 import type { RunReport, TripNews } from "../game/PlayerProfile";
 import type { Run } from "../game/Run";
+import { CHALLENGE_REWARD } from "../game/challenges";
+import { SchoolOuting } from "../game/outings/SchoolOuting";
 import type { DonutMod } from "../mods/DonutMod";
 import type { EnergyLoss } from "../physics/EnergyLedger";
 import { thousands } from "../numbers";
@@ -30,6 +32,7 @@ export class ResultPanel extends Sheet {
          <button class="round share" data-share aria-label="Challenge a friend">${ICONS.share}</button>
        </header>
        <div class="body scroll">
+         <p class="quip"></p>
          <p class="facts"></p>
          <div class="chase"><p><i></i><span></span></p><div class="bar"><i></i></div></div>
          <div class="losses" role="img"><i class="rolling"></i><i class="wind"></i><i class="sliding"></i><i class="crashes"></i></div>
@@ -37,6 +40,7 @@ export class ResultPanel extends Sheet {
          <button class="fix" data-fix><span class="icon"></span><span><b></b><small></small></span><span class="price">${COIN}<b></b></span></button>
          <ul class="done"></ul>
          <p class="pay"><span>${COIN}<b></b></span><small></small></p>
+         <button class="double" data-double>${ICONS.film}<span>Watch an ad, get these coins again</span></button>
        </div>
        <footer>
          <button class="btn" data-again>Roll again</button>
@@ -47,6 +51,7 @@ export class ResultPanel extends Sheet {
     this.onTap("[data-again]", actions.again);
     this.onTap("[data-kitchen]", actions.openKitchen);
     this.onTap("[data-map]", actions.openStreets);
+    this.onTap("[data-double]", actions.watchAd);
     this.onTap("[data-fix]", () => this.mod && actions.upgrade(this.mod));
     this.find(".done").addEventListener("click", ({ target }) => {
       const street = (target as Element).closest<HTMLElement>(".opened")?.dataset.street;
@@ -57,7 +62,10 @@ export class ResultPanel extends Sheet {
     });
   }
 
-  show(run: Run, report: RunReport, advice: Advice | null, { profile, outing }: GameView): void {
+  /** @param extra a remark about the run, and whether an ad can double the coins */
+  show(run: Run, report: RunReport, advice: Advice | null, { profile, outing }: GameView, extra: { quip: string; canDouble: boolean }): void {
+    this.write(".quip", extra.quip);
+    this.find("[data-double]").hidden = !extra.canDouble;
     const { trip } = report;
     const isTripOver = trip?.outcome === "over";
     const score = isTripOver ? trip.total : report.score;
@@ -65,10 +73,12 @@ export class ResultPanel extends Sheet {
     if (trip) this.showDonuts(trip);
     else this.showStamp(report);
     // On a road trip everybody rolls the same donut, so there is nothing to upgrade.
-    this.root.classList.toggle("on-trip", trip !== null);
-    this.find("[data-kitchen]").hidden = trip !== null;
+    const isSchool = outing.id === SchoolOuting.ID;
+    this.root.classList.toggle("on-trip", trip !== null || isSchool);
+    this.find(".chase").hidden = isSchool;
+    this.find("[data-kitchen]").hidden = trip !== null || isSchool;
     this.find("[data-map]").hidden = trip === null;
-    this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : "Roll again");
+    this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : isSchool && run.reachedCup ? "To Bakery Hill" : "Roll again");
     const facts = [`${Math.floor(run.distance)} m`, `${run.sheet.bestMultiplier}x combo`, `${Math.round(run.topSpeed * 3.6)} km/h`];
     if (run.reachedCup) facts.push(`${run.seconds.toFixed(1)} s to the coffee`);
     this.write(".facts", isTripOver ? `The box is empty. ${trip.cups} ${trip.cups === 1 ? "cup" : "cups"} on this trip` : facts.join(", "));
@@ -80,7 +90,13 @@ export class ResultPanel extends Sheet {
     const { pay } = report;
     const done = report.missions.map(({ text, reward }) => `<li><i></i><span>${text}</span><b>+${reward}</b></li>`);
     if (report.crumbs.fresh) done.push(`<li><i class="crumb on"></i><span>${report.crumbs.found} of 3 golden crumbs found here</span><b>+${pay.crumbs}</b></li>`);
-    for (const { name } of report.looks) done.push(`<li><i class="crumb on"></i><span>New look: ${name}</span><b>Yours</b></li>`);
+    for (const { text } of report.challenges) done.push(`<li class="met"><i></i><span>Challenge: ${text}</span><b>+${CHALLENGE_REWARD}</b></li>`);
+    if (report.time) {
+      const gain = report.time.gain > 0 ? `${report.time.gain.toFixed(1)} s faster` : "Now beat it";
+      done.push(`<li class="time"><i></i><span>Best time: ${report.time.seconds.toFixed(1)} s</span><b>${gain}</b></li>`);
+    }
+    for (const { cheer } of report.secrets) done.push(`<li class="secret"><i class="crumb on"></i><span>${cheer}</span><b>Yours</b></li>`);
+    for (const { name } of report.looks.filter(({ unlock }) => unlock.by !== "secret")) done.push(`<li><i class="crumb on"></i><span>New look: ${name}</span><b>Yours</b></li>`);
     for (const { id, name } of report.opened) {
       done.push(`<li><button class="opened" data-street="${id}"><i></i><span>${name} is open</span><b>Go there</b></button></li>`);
     }
@@ -90,6 +106,7 @@ export class ResultPanel extends Sheet {
     if (pay.cup) parts.push(`${pay.cup} for the coffee`);
     if (pay.missions) parts.push(`${pay.missions} for missions`);
     if (pay.crumbs) parts.push(`${pay.crumbs} for golden crumbs`);
+    if (pay.challenges) parts.push(`${pay.challenges} for challenges`);
     if (pay.daily) parts.push(`${pay.daily} daily bonus`);
     this.write(".pay b", `+${thousands(pay.total)}`);
     this.write(".pay small", parts.join(", ") + (pay.isDoubled ? ". Doubled" : ""));

@@ -55,6 +55,14 @@ export interface GameActions {
   takeRecipe(recipe: Recipe): void;
   /** Returns true when the sound is off now. */
   toggleSound(): boolean;
+  /** Finger or tilting. Null when the phone does not allow it. */
+  toggleTilt(): Promise<boolean | null>;
+  /** Watches an ad to get the coins of the run once more. */
+  watchAd(): void;
+  /** Taps the name of the game. */
+  knock(): void;
+  /** Skips the lesson. */
+  leaveSchool(): void;
   hop(): void;
   fizz(): void;
   upgrade(mod: DonutMod): void;

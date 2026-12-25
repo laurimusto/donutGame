@@ -10,7 +10,11 @@ export const STREET_KITS: Record<ThemeId, StreetKit> = {
   candy: { light: ["gumdrop", "gumdrop", "popcorn"], heavy: ["gift", "crate"], solid: ["cupcake", "cupcake", "stall"], pavement: ["cupcake"] },
   desert: { light: ["cactus", "cactus", "cone"], heavy: ["barrel", "crate"], solid: ["rock", "rock", "van"], pavement: ["rock"], cars: ["van", "hatchback"] },
   rain: { light: ["cone", "cup"], heavy: ["crate", "milk"], solid: ["hatchback", "van", "hatchback"], pavement: ["planter"], cars: ["hatchback", "van"] },
-  lava: { light: ["cup", "cone"], heavy: ["barrel", "crate"], solid: ["rock"], pavement: ["rock"] },
+  lava: { light: ["cup", "cone"], heavy: ["barrel", "crate"], solid: ["rock"], pavement: ["rock"], isHot: true },
   moon: { light: ["cone", "cup"], heavy: ["crate", "barrel"], solid: ["cheese", "rock", "cheese"], pavement: ["cheese", "rock"], waffles: 0.55 },
+  beach: { light: ["cone", "popcorn", "cup"], heavy: ["barrel", "crate"], solid: ["boat", "stall", "rock"], pavement: ["rock"], cars: ["hatchback"] },
+  ice: { light: ["snowman", "gift", "snowman"], heavy: ["barrel", "crate"], solid: ["rock", "boat", "hatchback"], pavement: ["rock"] },
+  fog: { light: ["pumpkin", "cone"], heavy: ["milk", "crate"], solid: ["hatchback", "van", "rock"], pavement: ["rock"], cars: ["van", "hatchback"] },
+  dream: { light: ["gumdrop", "popcorn", "gumdrop"], heavy: ["milk", "gift"], solid: ["cheese", "cupcake", "cheese"], pavement: ["cupcake", "cheese"], waffles: 0.6 },
   night: { light: ["popcorn", "cup", "popcorn"], heavy: ["gift", "crate"], solid: ["stall", "hatchback", "van"], pavement: ["planter"], cars: ["hatchback", "van"] },
 };

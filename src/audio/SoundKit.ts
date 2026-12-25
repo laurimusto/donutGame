@@ -17,6 +17,8 @@ const ROLL_SOUND = new Map<Surface, [number, number]>([
   [Surface.Sand, [400, 0.75]],
   [Surface.Basalt, [700, 0.75]],
   [Surface.MoonDust, [240, 0.45]],
+  [Surface.Ice, [1250, 0.4]],
+  [Surface.Lava, [180, 1]],
   [Surface.Syrup, [210, 0.8]],
 ]);
 

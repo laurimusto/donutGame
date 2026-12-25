@@ -29,7 +29,12 @@ export class SteeringAssist implements Force {
   private readonly turn = new Vector3();
 
   /** @param authority sideways acceleration the steering asks for, m/s² */
-  constructor(private readonly authority: number) {}
+  constructor(private authority: number) {}
+
+  /** Makes the steering this many times sharper. */
+  sharpen(times: number): void {
+    this.authority *= times;
+  }
 
   /** -1 = full left, 1 = full right. */
   set steer(value: number) {

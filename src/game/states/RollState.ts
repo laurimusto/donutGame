@@ -9,6 +9,7 @@ import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
 import type { Target } from "../outings/Outing";
+import type { TimeRecord } from "../TimeBook";
 import type { Run, RunListener } from "../Run";
 
 const FULL_STEER = 58; // px
@@ -30,6 +31,10 @@ export class RollState extends GameState implements RunListener {
   private endWait = 0;
   private toldAboutIcing = false;
   private toldAboutCrumbs = false;
+  private tipsRead = 0;
+  private splitsCalled = 0;
+  /** The best time here so far. */
+  private readonly record: TimeRecord | null;
   /** Scores that are still to pass, the next one first. */
   private readonly targets: Target[];
 
@@ -39,6 +44,7 @@ export class RollState extends GameState implements RunListener {
   ) {
     super(game);
     this.targets = [...game.outing.targets];
+    this.record = game.outing.donuts === null ? game.profile.times.of(game.outing.id) : null;
   }
 
   override enter(): void {
@@ -47,7 +53,9 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.place = this.game.outing.donuts === null ? "" : `${this.game.outing.title}, `;
     this.game.ui.hud.follow(this.game.outing.racers);
     this.game.ui.hud.open();
-    if (this.game.profile.runs < 3) this.game.ui.hud.say("Slide your finger left or right to steer", 3.2);
+    const { tilt, profile, ui } = this.game;
+    if (tilt.isActive) ui.hud.say("Tilt to steer, tap to jump", 2.2);
+    else if (profile.runs < 3 && !this.run.level.plan.tips) ui.hud.say("Slide your finger left or right to steer", 3.2);
   }
 
   override leave(): void {
@@ -63,11 +71,14 @@ export class RollState extends GameState implements RunListener {
   }
 
   override onDragStart(): void {
-    this.finger = 0;
+    // A finger on the glass only means "jump" for somebody who steers by tilting.
+    if (this.game.tilt.isActive) this.onHop();
+    else this.finger = 0;
     this.flick.reset();
   }
 
   override onDrag(dx: number, _dy: number, x: number, y: number): void {
+    if (this.game.tilt.isActive) return;
     if (this.flick.follow(this.time, x, y)) this.onHop();
     const extra = dx > FULL_STEER ? dx - FULL_STEER : dx < -FULL_STEER ? dx + FULL_STEER : 0;
     if (extra) this.game.input.recentre(extra);
@@ -103,7 +114,7 @@ export class RollState extends GameState implements RunListener {
   override update(dt: number): void {
     const { run, game } = this;
     this.time += dt;
-    const wish = this.finger ?? game.keyboard.steer;
+    const wish = this.finger ?? (game.tilt.isActive ? game.tilt.steer : game.keyboard.steer);
     this.steer += (wish - this.steer) * Math.min(1, dt * 20);
     run.steering.steer = this.steer;
     run.advance(dt);
@@ -118,6 +129,8 @@ export class RollState extends GameState implements RunListener {
     this.teachCrumbs();
     this.teachRoads();
     this.teachJump();
+    this.readTips();
+    this.callSplits();
 
     if (run.reachedCup || run.phase === "over") this.endWait += dt;
     if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(game.outing.next(game, run));
@@ -200,7 +213,7 @@ export class RollState extends GameState implements RunListener {
     this.game.sound.boing();
     this.game.haptics.tap("heavy");
     const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
-    this.game.ui.hud.say(savesLeft > 0 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
+    this.game.ui.hud.say(savesLeft > 0 && savesLeft < 20 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
   }
 
   onSplash(points: number): void {
@@ -227,6 +240,7 @@ export class RollState extends GameState implements RunListener {
   /** Explains each kind of special road once, when the first one comes up. */
   private teachRoads(): void {
     const { run, game } = this;
+    if (run.level.plan.tips) return;
     const s = run.distance;
     const isComing = (at: number) => at - s > 24 && at - s < 58;
     const { boards, gates } = run.level.plan;
@@ -234,10 +248,28 @@ export class RollState extends GameState implements RunListener {
     if (mood && game.profile.lessons.isNew(mood)) game.ui.hud.say(MOOD_LESSONS[mood], 2.2);
   }
 
+  /** The words that belong to a street that teaches. */
+  private readTips(): void {
+    const { tips = [] } = this.run.level.plan;
+    const tip = tips[this.tipsRead];
+    if (!tip || this.run.distance < tip.at) return;
+    this.tipsRead++;
+    this.game.ui.hud.say(HAS_FINGERS ? tip.touch : (tip.keys ?? tip.touch), 3.4);
+  }
+
+  /** At a quarter, half and three quarters of the street: faster or slower than your best time? */
+  private callSplits(): void {
+    const { splits } = this.run;
+    if (splits.length === this.splitsCalled) return;
+    const i = this.splitsCalled++;
+    const best = this.record?.splits[i];
+    if (best !== undefined) this.game.ui.hud.split(splits[i]! - best);
+  }
+
   /** Before the first hole in an upper floor. */
   private teachJump(): void {
     const { run, game } = this;
-    if (run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`A hole! ${HAS_FINGERS ? "Swipe up" : "Press arrow up"} to jump`, 2);
+    if (!run.level.plan.tips && run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`A hole! ${HAS_FINGERS ? "Swipe up" : "Press arrow up"} to jump`, 2);
   }
 
   /** Until the first one is found, the game tells where to look. */
@@ -254,7 +286,7 @@ export class RollState extends GameState implements RunListener {
   }
 
   private teachIcing(surface: Surface): void {
-    if (this.toldAboutIcing || this.game.profile.runs > 1 || surface !== Surface.Icing) return;
+    if (this.toldAboutIcing || this.run.level.plan.tips || this.game.profile.runs > 1 || surface !== Surface.Icing) return;
     this.toldAboutIcing = true;
     this.game.ui.hud.say("Pink icing pushes you: stay on it!", 2.4);
   }

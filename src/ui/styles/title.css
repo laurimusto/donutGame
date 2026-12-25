@@ -45,3 +45,14 @@
   .goals { top: calc(var(--top) + 230px); }
   .goals li:nth-child(n + 3) { display: none; }
 }
+
+.title-panel .tilt { position: absolute; right: 12px; top: calc(var(--top) + 190px); background: rgb(58 26 34 / .38); }
+.title-panel .tilt.on { background: var(--icing); box-shadow: 0 0 0 3px #fff; }
+.aiming .tilt, .looking .tilt { opacity: 0; }
+.title-panel .aside { position: absolute; top: 41%; inset-inline: 24px; text-align: center; font-size: 22px; line-height: 1.2; text-wrap: balance; opacity: 0; transition: opacity .25s; }
+.title-panel .aside.on { opacity: 1; }
+.power small { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; color: #fff; font: 400 17px/1.15 var(--display); -webkit-text-stroke: 4px var(--cocoa); paint-order: stroke fill; }
+.at-school nav { grid-template-columns: 1fr; width: 210px; }
+@media (max-height: 700px) {
+  .title-panel .tilt { top: calc(var(--top) + 170px); }
+}

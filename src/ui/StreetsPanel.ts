@@ -1,16 +1,22 @@
+import { ChallengeBook } from "../game/challenges";
+import { SchoolOuting } from "../game/outings/SchoolOuting";
+import { StreetAtlas } from "../game/StreetAtlas";
 import { Rivals } from "../game/Rivals";
 import { TripRoute } from "../game/trip/TripRoute";
 import { DailyStreet } from "../level/streets/DailyStreet";
-import { STREETS } from "../level/streets";
+import type { LevelPlan } from "../level/LevelPlan";
+import { SECRET_STREET, STREETS } from "../level/streets";
+import { donutSchool } from "../level/streets/donutSchool";
+import { traitsOf } from "../level/traits";
 import { thousands } from "../numbers";
 import type { GameActions, GameView } from "./GameUi";
-import { ICONS } from "./icons";
+import { ICONS, TRAIT_ICONS } from "./icons";
 import { RoadTrip } from "../game/trip/RoadTrip";
 import { crumbRow, donutRow, medalRow, Sheet } from "./Panel";
 
-const ALL = [DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
+const ALL = [SchoolOuting.ID, DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
 
-/** The list of streets, with today's street and the road trip on top. */
+/** The list of streets: what is good and bad about each one, and what there is to win. The school, today's street and the road trip stand on top. */
 export class StreetsPanel extends Sheet {
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
@@ -32,6 +38,8 @@ export class StreetsPanel extends Sheet {
     return `<li id="street-${id}">
       <button class="go"><i class="view"></i><span><h3></h3><p></p><span class="medal-slot"></span></span></button>
       <button class="round list" aria-label="Highscores">${ICONS.list}</button>
+      <ul class="traits" aria-label="Good and bad here"></ul>
+      <ul class="challenges" aria-label="Challenges"></ul>
     </li>`;
   }
 
@@ -39,8 +47,9 @@ export class StreetsPanel extends Sheet {
     view.refreshDay();
     const { profile, daily } = view;
     const all = STREETS.length * 3;
-    this.write(".total", `${profile.atlas.medals} of ${all} medals\n${profile.crumbs.total} of ${all} crumbs`);
+    this.write(".total", `${profile.atlas.medals} of ${all} medals\n${profile.challenges.count} of ${all} challenges`);
     this.showTrip(view);
+    this.showSchool(view);
     for (const plan of [daily.plan, ...STREETS]) {
       const card = `#street-${plan.id}`;
       const isDaily = plan.id === DailyStreet.ID;
@@ -51,12 +60,37 @@ export class StreetsPanel extends Sheet {
       item.classList.toggle("here", plan.id === view.plan.id);
       this.find(`${card} .view`).className = `view ${plan.theme}`;
       this.write(`${card} h3`, isDaily ? "Daily Street" : plan.name);
-      this.write(`${card} p`, isOpen ? this.describe(view, best, plan.length, plan.about, isDaily) : this.lockText(plan.id));
+      this.write(`${card} p`, isOpen ? this.describe(view, plan, best) : this.lockText(plan.id));
       const crumbs = isDaily ? "" : crumbRow(profile.crumbs.on(plan.id));
       this.find(`${card} .medal-slot`).innerHTML = isOpen ? medalRow(new Rivals(plan).beatenBy(best)) + crumbs : "";
       this.find<HTMLButtonElement>(`${card} .go`).disabled = !isOpen;
       this.find(`${card} .list`).hidden = !isOpen;
+      const isSecret = plan.id === SECRET_STREET && !isOpen;
+      if (isSecret) this.write(`${card} h3`, "? ? ?");
+      this.find(`${card} .traits`).innerHTML = isSecret ? "" : StreetsPanel.traits(plan);
+      this.find(`${card} .challenges`).innerHTML = isOpen ? StreetsPanel.challenges(view, plan) : "";
     }
+  }
+
+  private static traits(plan: LevelPlan): string {
+    return traitsOf(plan)
+      .map(({ id, text, isGood }) => `<li class="${isGood ? "good" : "bad"}">${TRAIT_ICONS[id]}<span>${text}</span></li>`)
+      .join("");
+  }
+
+  private static challenges({ profile }: GameView, { id }: LevelPlan): string {
+    return ChallengeBook.of(id)
+      .map((challenge) => `<li class="${profile.challenges.isMet(id, challenge) ? "met" : ""}"><i></i>${challenge.text}</li>`)
+      .join("");
+  }
+
+  private showSchool({ profile, plan }: GameView): void {
+    const card = `#street-${SchoolOuting.ID}`;
+    this.find(card).classList.toggle("here", plan.id === SchoolOuting.ID);
+    this.find(`${card} .view`).className = "view spring";
+    this.write(`${card} h3`, donutSchool.name);
+    this.write(`${card} p`, profile.lessons.knows(SchoolOuting.ID) ? "Passed. Nobody checks if you come back" : donutSchool.about);
+    this.find(`${card} .list`).hidden = true;
   }
 
   private showTrip({ profile, plan }: GameView): void {
@@ -78,13 +112,15 @@ export class StreetsPanel extends Sheet {
     this.find(`${card} .list`).hidden = !isOpen;
   }
 
-  private describe({ profile, daily }: GameView, best: number, length: number, about: string, isDaily: boolean): string {
-    if (best) return `${about}. Best ${thousands(best)}`;
-    if (isDaily && profile.isDailyBonusOpen(daily.day)) return `${about}. First run today: +60 coins`;
+  private describe({ profile, daily }: GameView, { id, about, length }: LevelPlan, best: number): string {
+    const time = profile.times.of(id)?.seconds;
+    if (best) return `${about}\nBest ${thousands(best)}${time ? `, ${time.toFixed(1)} s to the coffee` : ""}`;
+    if (id === DailyStreet.ID && profile.isDailyBonusOpen(daily.day)) return `${about}. First run today: +60 coins`;
     return `${about}. ${thousands(length)} m`;
   }
 
   private lockText(id: string): string {
+    if (id === SECRET_STREET) return `Something hums in the dark. ${StreetAtlas.KEY} golden crumbs might light the way`;
     const before = STREETS[STREETS.findIndex((plan) => plan.id === id) - 1]!;
     return `Win bronze on ${before.name} to open it: ${thousands(before.medals[0])} points`;
   }

@@ -1,8 +1,8 @@
 .streets .total { font: 400 14.5px/1.2 var(--display); text-align: right; white-space: pre-line; }
-.streets li { display: flex; align-items: center; gap: 6px; padding: 10px 0; }
-.streets .go { flex: 1; min-width: 0; display: grid; grid-template-columns: 84px 1fr; gap: 13px; align-items: center; }
+.streets .body > li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 6px; padding: 12px 0; }
+.streets .go { min-width: 0; display: grid; grid-template-columns: 84px 1fr; gap: 13px; align-items: center; }
 .streets .go > span { min-width: 0; }
-.streets p { margin-top: 2px; font-size: 14px; line-height: 1.27; color: var(--cocoa-soft); }
+.streets p { margin-top: 2px; font-size: 14px; line-height: 1.27; color: var(--cocoa-soft); white-space: pre-line; }
 .streets .medal-slot { display: flex; align-items: center; height: 20px; margin-top: 5px; }
 .streets .view { width: 84px; height: 84px; border-radius: 18px; background: var(--crease) center / cover; box-shadow: 0 3px 0 var(--crease); }
 .streets .here .view { box-shadow: 0 0 0 3px var(--sugar), 0 0 0 6px var(--icing); }
@@ -30,3 +30,23 @@
 .board .you { border-radius: 14px; background: #ffe3ee; border-color: transparent; }
 .board .you + li { border-color: transparent; }
 .board .you span { font-weight: 750; }
+.view.beach { background-image: url("/streets/beach.webp"); }
+.view.ice { background-image: url("/streets/ice.webp"); }
+.view.fog { background-image: url("/streets/fog.webp"); }
+.view.dream { background-image: url("/streets/dream.webp"); }
+
+/* What is good and bad about a street, and what there is to do */
+.streets .traits, .streets .challenges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
+.streets .traits { gap: 5px 12px; margin-top: 8px; }
+.streets .traits:empty, .streets .challenges:empty { display: none; }
+.streets .traits li, .streets .challenges li { display: flex; align-items: center; border: 0; font-size: 13.5px; line-height: 1.2; }
+.streets .traits li { gap: 5px; font-weight: 700; }
+.streets .traits svg { width: 17px; height: 17px; flex: none; }
+.streets .good { color: #23795a; }
+.streets .bad { color: #b3392c; }
+.streets .challenges { display: grid; gap: 3px; margin-top: 7px; color: var(--cocoa-soft); }
+.streets .challenges li { gap: 7px; }
+.streets .challenges i { width: 15px; height: 15px; flex: none; border-radius: 50%; border: 2px solid #dcbfca; }
+.streets .challenges .met { color: var(--cocoa); }
+.streets .challenges .met i { border: 0; background: radial-gradient(circle, transparent 0 21%, var(--gold) 23% 55%, #d98a00 58%); }
+.streets .locked .traits { opacity: .75; }

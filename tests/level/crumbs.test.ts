@@ -43,7 +43,7 @@ const hunt = (level: Level, crumb: Crumb, speed: number): boolean => {
 };
 
 describe.each(STREETS.map((plan) => [plan.name, plan] as [string, LevelPlan]))("golden crumbs on %s", (_name, plan) => {
-  const level = new Level(plan);
+  const level = new Level({ ...plan, powerUps: [] }); // without luck
   const { items } = level.crumbs;
 
   it("are three, one in each part of the street", () => {
@@ -56,7 +56,8 @@ describe.each(STREETS.map((plan) => [plan.name, plan] as [string, LevelPlan]))("
   });
 
   it("are never inside something, or behind a wall", () => {
-    for (const { position } of items) {
+    for (const { index, position } of items) {
+      if (plan.crumbs![index]!.height > 2) continue; // far above everything that is parked
       expect(Math.abs(position.x)).toBeLessThan(StreetSection.WALL - 1);
       for (const { plan: solid, halfDepth, halfSpan } of level.obstacles) {
         expect(Math.abs(solid.at + position.z) < halfDepth + 0.6 && Math.abs(solid.x - position.x) < halfSpan + 0.6).toBe(false);

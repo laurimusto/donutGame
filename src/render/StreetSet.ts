@@ -100,7 +100,7 @@ export class StreetSet {
     this.cup.update(dt, viewer.z);
     this.pads.update(dt);
     this.icing.update(dt, isOnIcing);
-    this.syrup.update();
+    this.syrup.update(dt);
     this.discs.update(dt, viewer);
     this.obstacles.update(dt, viewer);
     this.powerUps.update(dt, viewer);

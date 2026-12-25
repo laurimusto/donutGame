@@ -3,7 +3,7 @@ import { Surface } from "../physics/Surface";
 import type { BumpName, SurfaceName, TextureLibrary } from "./TextureLibrary";
 
 /** How strong the bumps of each surface look. */
-const BUMPS: Partial<Record<SurfaceName, number>> = { asphalt: 1.1, cobbles: 1.3, snow: 1.5, planks: 1.2, gravel: 1.3, brick: 1.2, plaster: 0.9, siding: 1.1, roof: 1.1, chocolate: 1.2, sand: 1.2, basalt: 1.4, moondust: 1.5 };
+const BUMPS: Partial<Record<SurfaceName, number>> = { asphalt: 1.1, cobbles: 1.3, snow: 1.5, planks: 1.2, gravel: 1.3, brick: 1.2, plaster: 0.9, siding: 1.1, roof: 1.1, chocolate: 1.2, sand: 1.2, basalt: 1.4, moondust: 1.5, ice: 0.8 };
 
 /** Which picture belongs to which physics surface, and how many metres it covers. */
 const ROADS = new Map<Surface, { name: SurfaceName; tile: number }>([
@@ -15,6 +15,7 @@ const ROADS = new Map<Surface, { name: SurfaceName; tile: number }>([
   [Surface.Chocolate, { name: "chocolate", tile: 2.4 }],
   [Surface.Sand, { name: "sand", tile: 3 }],
   [Surface.Basalt, { name: "basalt", tile: 3.4 }],
+  [Surface.Ice, { name: "ice", tile: 5 }],
   [Surface.MoonDust, { name: "moondust", tile: 4 }],
 ]);
 

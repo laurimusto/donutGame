@@ -18,7 +18,11 @@ export class Surface {
   static readonly Gravel = new Surface("gravel", 0.7, 1.55);
   static readonly Wet = new Surface("wet", 0.5, 0.8);
   static readonly Chocolate = new Surface("chocolate", 0.85, 1.15);
-  static readonly Sand = new Surface("sand", 0.72, 1.5);
+  /** It holds the donut well, and slows it down. */
+  static readonly Sand = new Surface("sand", 1.05, 1.62);
+  static readonly Ice = new Surface("ice", 0.3, 0.45);
+  /** Glowing rock. It grips, and it burns. */
+  static readonly Lava = new Surface("lava", 0.9, 2.2, 0.4);
   static readonly Basalt = new Surface("basalt", 0.95, 1.35);
   static readonly MoonDust = new Surface("moondust", 1.3, 1.8);
   static readonly Icing = new Surface("icing", 0.2, 0.35);

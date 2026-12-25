@@ -77,7 +77,9 @@ export class TroubleMaker {
     this.scatter(syrup, (at) => this.pour(at));
     this.scatter(parked, (at) => this.stand(this.parked(at, solid)));
     for (const side of [-1, 1]) this.furnish(side);
-    return { ...this.street, obstacles: this.obstacles, syrup: this.syrup };
+    const own = this.street.syrup.length;
+    const puddles = this.kit.isHot ? { syrup: this.syrup.slice(0, own), lava: this.syrup.slice(own) } : { syrup: this.syrup };
+    return { ...this.street, obstacles: this.obstacles, ...puddles };
   }
 
   /** Tries places until enough of them have worked. More of them are near the end. */

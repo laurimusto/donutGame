@@ -631,4 +631,79 @@ const moon: Theme = {
   ],
 };
 
-export const THEMES: Record<ThemeId, Theme> = { spring, winter, candy, harbour, desert, autumn, rain, night, lava, moon };
+/** Sand, sun, and the sea on the right. */
+const beach: Theme = {
+  ...harbour,
+  textures: { surfaces: ["sand"], bumps: ["water"], pictures: ["sky"] },
+  light: { ...desert.light, sky: "sky", skyGlow: [1.5, 1.32, 1.15], haze: "#d3e8f0", sun: [0.55, 0.7, 0.3], mirror: ["#c9a070", "#5fa9c4", "#d8c49a"] },
+  ground: { ...harbour.ground, walk: "sand", walkTint: "#fff3df", curbTint: "#d8bb8a", land: "sand", landTint: new Color("#ffe2b8"), isLandTinted: false, hasMarkings: false, tracks: 0.16 },
+  houses: { ...harbour.houses, siding: ["#59bfa4", "#f1ebdf", "#ffb3c7", "#ffd257", "#7cc4e8"], accents: ["#ffffff", "#e14a85", "#2c6d8f"], lit: 0 },
+  plants: { ...harbour.plants, leaves: [new Color(0.5, 0.68, 0.38), new Color(0.6, 0.7, 0.36)] },
+  parts: () => [
+    new StartHouse({ colour: "#59bfa4", accent: "#ffffff", wall: "siding" }),
+    new TownRow(-1, "market"),
+    new Sea("#1f7f9a"),
+    new Railing(1),
+    new SeaMarks(),
+    new SignPoles([1]),
+    new Bunting(["#ffd257", "#ffffff", "#e14a85", "#59bfa4"]),
+    new DistanceSigns("#e14a85"),
+    new FlourSacks("#ecd9b0"),
+  ],
+};
+
+/** A lake in the winter night, with lights over the ice. */
+const ice: Theme = {
+  ...winter,
+  textures: { surfaces: ["ice", "snow"], pictures: ["sky-night"] },
+  light: { ...night.light, skyGlow: [2.2, 3.1, 3.2], sunColour: "#bfe6ff", sunPower: 1.5, above: "#6f9ab8", below: "#4f7a92", fill: 1.35, haze: "#17304a", hazeFrom: 60, donutLamp: 18, reflections: 1, mirror: ["#7fb4cc", "#dfeefb", "#9cc8e0"] },
+  ground: { ...winter.ground, curbTint: "#bfe0ee", landLeft: ROLLING, landRight: ROLLING, tracks: 0.05 },
+  lampsLit: true,
+  parts: () => [
+    new StartHouse({ colour: "#2f5f86", accent: "#eaf6fd", wall: "siding" }),
+    new Lamps(),
+    new LightString(["#8ff0ff", "#ffffff", "#b99cff", "#8dffcf"], 2.2),
+    new SignPoles([-1, 1]),
+    new DistanceSigns("#234f78"),
+    new FlourSacks("#e6f1f8"),
+  ],
+};
+
+/** You hear the sheep, but you do not see them. */
+const fog: Theme = {
+  ...autumn,
+  textures: { surfaces: ["cobbles"], pictures: ["sky-rain"] },
+  light: { ...rain.light, sunPower: 0.9, above: "#c9d3cf", below: "#7b8478", fill: 1.8, haze: "#a9b5b0", donutLamp: 14, mirror: ["#7d8580", "#9aa59c", "#9aa59c"] },
+  ground: { ...autumn.ground, landTint: new Color("#7d8a5c"), curbTint: "#8d9488", walkTint: "#c3cbb4" },
+  plants: { ...autumn.plants, leaves: [new Color("#7a7f4c"), new Color("#8a6f3c"), new Color("#6b7a52")], hedge: new Color("#6b7a52") },
+  lampsLit: true,
+  weather: null,
+  parts: () => [
+    new StartHouse({ colour: "#7d8a7a", accent: "#c98f3a", wall: "siding" }),
+    new Fields(),
+    new Windmill(0.4, -30),
+    new Lamps(),
+    new SignPoles([-1, 1]),
+    new DistanceSigns("#3a4a3a"),
+    new FlourSacks("#c3c6b4"),
+  ],
+};
+
+/** The secret street: candy under a sky full of stars. */
+const dream: Theme = {
+  ...candy,
+  textures: { surfaces: ["chocolate", "snow"], pictures: ["sky-space"] },
+  light: { ...night.light, sky: "sky-space", skyGlow: [3, 2.6, 3.6], sunColour: "#ffd0f2", sunPower: 1.9, above: "#8d6fd0", below: "#c45a9a", fill: 1.35, haze: "#2a1240", hazeFrom: 70, donutLamp: 22, mirror: ["#4a2a5a", "#ff8fd0", "#8ff0ff"] },
+  ground: { ...candy.ground, walkTint: "#d9b3ff", curbTint: "#8ff0ff", landTint: new Color("#b088f0") },
+  lampsLit: true,
+  parts: () => [
+    new StartHouse({ colour: "#8d62e0", accent: "#8ff0ff", wall: "plaster" }),
+    new CandyForest(),
+    new LightString(["#ff5fa8", "#8ff0ff", "#ffd35a", "#b98cff"], 2.6, 31),
+    new SignPoles([-1, 1]),
+    new DistanceSigns("#6a2f8f"),
+    new FlourSacks("#d9c3f0"),
+  ],
+};
+
+export const THEMES: Record<ThemeId, Theme> = { spring, winter, candy, harbour, desert, autumn, rain, night, lava, moon, beach, ice, fog, dream };

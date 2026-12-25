@@ -21,6 +21,11 @@ export class KitchenMaterials {
     });
   }
 
+  /** Baked things in any colour. The colour comes from the mesh. */
+  crumb(): MeshPhysicalMaterial {
+    return new MeshPhysicalMaterial({ normalMap: this.textures.normals("dough"), normalScale: new Vector2(0.8, 0.8), vertexColors: true, roughness: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.4 });
+  }
+
   /** Dough you can look through, with a glowing edge. The glow has the colour of `emissive`. */
   ghost(): MeshStandardMaterial {
     const { map, normalMap } = this.textures.surface("dough");

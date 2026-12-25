@@ -34,6 +34,8 @@ const LOOSE = new Map<Surface, Burst>([
   [Surface.Sand, BURSTS.sand],
   [Surface.MoonDust, BURSTS.ash],
   [Surface.Wet, BURSTS.spray],
+  [Surface.Ice, BURSTS.snow],
+  [Surface.Lava, BURSTS.steam],
   [Surface.Syrup, BURSTS.syrup],
 ]);
 
@@ -201,6 +203,7 @@ export class RunEffects implements RunListener {
       this.behind(0.5).y += pusher === PINK ? 1.5 : 0.4;
       this.drops.burst(pusher.burst, this.spot, this.drift, 1 + this.rushNow);
     }
+    if (this.run.oven.isSmoking && Math.random() < dt * 34) this.drops.burst(BURSTS.steam, donut.position, this.behind(0.7).setY(2.2));
     const loose = LOOSE.get(footing.surface);
     const sliding = footing.grounded && footing.slipSpeed > 1.2 && donut.speed > 2;
     const amount = sliding ? Math.min(70, footing.slipSpeed * 14) : loose && footing.grounded ? donut.speed * 1.6 : 0;

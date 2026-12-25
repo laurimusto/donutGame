@@ -1,3 +1,5 @@
+import { SchoolOuting } from "../game/outings/SchoolOuting";
+import { Tilt } from "../input/Tilt";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
@@ -9,24 +11,29 @@ import { RECIPE_ICONS } from "./recipeIcons";
 
 /** First screen: the street, the next one to beat, and how to start. */
 export class TitlePanel extends Panel {
+  private asideTimer = 0;
+
   constructor(parent: HTMLElement, actions: GameActions) {
     super(
       parent,
       "section",
       "title-panel",
-      `<header><h1>Donut Downhill</h1></header>
+      `<header><h1 data-knock>Donut Downhill</h1></header>
        <button class="round sound" data-sound></button>
+       <button class="round tilt" data-tilt></button>
+       <p class="aside" role="status"></p>
        <button class="street" data-streets>
          <b></b><span class="medal-slot"></span><small></small><span class="mix" role="img"></span>
        </button>
        <ul class="goals" aria-label="Missions"></ul>
-       <div class="power" aria-hidden="true"><i></i><b></b></div>
+       <div class="power" aria-hidden="true"><i></i><b></b><small></small></div>
        <div class="foot">
          <p class="hint"><span class="finger">${ICONS.finger}</span>Pull the donut back, then let go<small>Swipe to the side to look around</small></p>
          <nav>
            <button class="btn plain small" data-map>Streets<i class="badge" hidden></i></button>
            <button class="btn plain small" data-kitchen>Upgrades<i class="badge" hidden></i></button>
            <button class="btn plain small" data-looks>Looks</button>
+           <button class="btn plain small" data-skip>Skip the lesson</button>
          </nav>
        </div>`,
     );
@@ -36,6 +43,15 @@ export class TitlePanel extends Panel {
     this.onTap("[data-kitchen]", actions.openKitchen);
     this.onTap("[data-looks]", actions.openLooks);
     this.onTap("[data-sound]", () => this.showSound(actions.toggleSound()));
+    this.onTap("[data-skip]", actions.leaveSchool);
+    this.onTap("[data-knock]", actions.knock);
+    this.find("[data-tilt]").hidden = !Tilt.isPossible;
+    this.onTap("[data-tilt]", () => {
+      void actions.toggleTilt().then((isOn) => {
+        if (isOn !== null) this.showTilt(isOn);
+        this.tell(isOn === null ? "This browser does not let the game feel the tilt" : isOn ? "Tilt to steer, tap to jump" : "Your finger steers again");
+      });
+    });
   }
 
   refresh({ profile, daily, outing }: GameView): void {
@@ -56,6 +72,33 @@ export class TitlePanel extends Panel {
     const waitsTrip = profile.atlas.isOpen(TripRoute.ID) && !profile.trip && profile.scores.best(TripRoute.ID) === 0;
     this.find("[data-map] .badge").hidden = !waitsDaily && !waitsTrip;
     this.showSound(profile.muted);
+    this.showTilt(profile.tilts);
+    const isSchool = outing.id === SchoolOuting.ID;
+    this.root.classList.toggle("at-school", isSchool);
+    for (const id of ["map", "kitchen", "looks"]) this.find(`[data-${id}]`).hidden = isSchool;
+    this.find("[data-skip]").hidden = !isSchool;
+    if (isSchool) this.find(".medal-slot").innerHTML = "";
+  }
+
+  /** A short remark in the middle of the screen. */
+  tell(text: string): void {
+    this.write(".aside", text);
+    this.find(".aside").classList.add("on");
+    window.clearTimeout(this.asideTimer);
+    this.asideTimer = window.setTimeout(() => this.find(".aside").classList.remove("on"), 3200);
+  }
+
+  /** What this pull is good for. */
+  set style(text: string) {
+    this.write(".power small", text);
+  }
+
+  private showTilt(isOn: boolean): void {
+    const button = this.find("[data-tilt]");
+    button.innerHTML = ICONS.tilt!;
+    button.classList.toggle("on", isOn);
+    button.setAttribute("aria-pressed", String(isOn));
+    button.setAttribute("aria-label", "Steer by tilting the phone");
   }
 
   /** How far the band is pulled, 0..1. Hides the words while the player aims. */

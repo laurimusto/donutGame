@@ -16,3 +16,6 @@
 @media (max-width: 350px) {
   .looks .grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+.looks .trade { flex: none; padding: 8px 22px 0; text-align: center; font-size: 14.5px; font-weight: 650; }
+.looks .tabs button { font-size: 16px; }

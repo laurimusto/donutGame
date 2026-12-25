@@ -12,6 +12,7 @@ const designer = new StreetDesigner({
   theme: "harbour",
   medals: [6500, 22000, 45000],
   road: Surface.Asphalt,
+  wind: { side: -2.2, along: 0 },
   seed: 31,
   kit: STREET_KITS.harbour,
   toughness: 0.3,

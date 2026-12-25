@@ -5,28 +5,42 @@ import { STREET_KITS } from "../StreetKits";
 import { TroubleMaker, troubleOf } from "../TroubleMaker";
 import { bakeryHill } from "./bakeryHill";
 import { candyForest } from "./candyForest";
+import { donutBeach } from "./donutBeach";
 import { cinnamonCanyon } from "./cinnamonCanyon";
 import { farmRoad } from "./farmRoad";
+import { foggyMoor } from "./foggyMoor";
+import { frozenLake } from "./frozenLake";
 import { harbourRun } from "./harbourRun";
 import { lavaCakePeak } from "./lavaCakePeak";
+import { midnightFridge } from "./midnightFridge";
 import { moonCake } from "./moonCake";
 import { nightFair } from "./nightFair";
 import { rainyAvenue } from "./rainyAvenue";
 import { winterMarket } from "./winterMarket";
 
 const hider = new CrumbHider();
-const fill = (street: LevelPlan, grade: number) => new TroubleMaker(street, STREET_KITS[street.theme], troubleOf(grade), seededRandom(640 + grade)).fill();
+const fill = (street: LevelPlan, grade: number, seed: number) => new TroubleMaker(street, STREET_KITS[street.theme], troubleOf(grade), seededRandom(seed)).fill();
 
-/** Every street, in the order they open. Each one is harder than the last, and hides three golden crumbs. */
-export const STREETS: readonly LevelPlan[] = [
-  bakeryHill,
-  winterMarket,
-  candyForest,
-  harbourRun,
-  cinnamonCanyon,
-  farmRoad,
-  rainyAvenue,
-  nightFair,
-  lavaCakePeak,
-  moonCake,
-].map((street, grade) => hider.hideOn(fill(street, grade)));
+/** This one is not on the list until somebody has found enough golden crumbs. */
+export const SECRET_STREET = midnightFridge.id;
+
+/** Every street with its grade, in the order they open. Each one is harder than the last. */
+const LIST: readonly (readonly [street: LevelPlan, grade: number, seed: number])[] = [
+  [bakeryHill, 0, 640],
+  [winterMarket, 1, 641],
+  [candyForest, 2, 642],
+  [donutBeach, 2.5, 751],
+  [harbourRun, 3, 643],
+  [cinnamonCanyon, 4, 644],
+  [farmRoad, 5, 645],
+  [foggyMoor, 5.5, 752],
+  [rainyAvenue, 6, 646],
+  [nightFair, 7, 647],
+  [frozenLake, 7, 753],
+  [lavaCakePeak, 8, 648],
+  [moonCake, 9, 649],
+  [midnightFridge, 6, 754],
+];
+
+/** Every street of the list, filled up, and with three golden crumbs hidden on it. */
+export const STREETS: readonly LevelPlan[] = LIST.map(([street, grade, seed]) => hider.hideOn(fill(street, grade, seed)));

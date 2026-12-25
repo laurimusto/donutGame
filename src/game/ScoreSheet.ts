@@ -35,7 +35,12 @@ export class ScoreSheet {
   private finish = 0;
 
   /** @param comboTime seconds between two feats before the combo ends */
-  constructor(private readonly comboTime = 2.4) {}
+  constructor(private comboTime = 2.4) {}
+
+  /** Gives this many seconds more between two feats. */
+  addPatience(seconds: number): void {
+    this.comboTime += seconds;
+  }
 
   /** Everything except the metres. */
   get featPoints(): number {

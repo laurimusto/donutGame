@@ -13,6 +13,8 @@ export interface RunFacts extends RunTally {
   topSpeed: number;
   combo: number;
   reachedCup: boolean;
+  /** From the launch to the end of the run. */
+  seconds: number;
 }
 
 /** A small goal with a reward in coins. */

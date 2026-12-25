@@ -1,4 +1,5 @@
 import type { PlayerProfile } from "../game/PlayerProfile";
+import { BODIES } from "../looks/bodies";
 import { thousands } from "../numbers";
 import { Product } from "./Product";
 
@@ -47,6 +48,49 @@ export class DoubleCoins extends Product {
   }
 }
 
+/** No more ads between runs. Ads that the player asks for stay, because they pay coins. */
+export class RemoveAds extends Product {
+  static readonly ID = "donutdownhill.remove_ads";
+
+  constructor() {
+    super(RemoveAds.ID, "No ads", 2.99, true);
+  }
+
+  describe(): string {
+    return "Nothing between you and the next run, for good";
+  }
+
+  deliver({ goods }: PlayerProfile): void {
+    goods.keep(this.id);
+  }
+
+  isUseful({ goods }: PlayerProfile): boolean {
+    return !goods.has(this.id) && !goods.has(BakersBox.ID);
+  }
+}
+
+/** Everything that is for good, in one box. */
+export class BakersBox extends Product {
+  static readonly ID = "donutdownhill.bakers_box";
+
+  constructor() {
+    super(BakersBox.ID, "Baker's box", 4.99, true);
+  }
+
+  describe(): string {
+    return "No ads, double coins, the Bagel, the Cookie and the Cinnamon Roll";
+  }
+
+  deliver({ goods, wardrobe }: PlayerProfile): void {
+    for (const id of [this.id, RemoveAds.ID, DoubleCoins.ID]) goods.keep(id);
+    for (const body of BODIES) if (body.unlock.by !== "secret") wardrobe.add(body);
+  }
+
+  isUseful({ goods }: PlayerProfile): boolean {
+    return !goods.has(this.id);
+  }
+}
+
 /** One more level on every upgrade. Can be bought again. */
 export class UpgradeBox extends Product {
   constructor(private readonly samePriceInCoins: number) {
@@ -83,5 +127,7 @@ export const PRODUCTS: readonly Product[] = [
   new CoinPack("donutdownhill.coins_medium", "Bucket of coins", 8000, 1.99),
   new CoinPack("donutdownhill.coins_large", "Truck of coins", 25000, 4.99),
   new DoubleCoins(),
+  new RemoveAds(),
+  new BakersBox(),
   new UpgradeBox(SMALL_BAG.coins),
 ];
