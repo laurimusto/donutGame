@@ -5,7 +5,9 @@ export class Keyboard {
 
   constructor(target: Window) {
     target.addEventListener("keydown", (event) => {
-      if (event.repeat || event.target instanceof HTMLButtonElement) return;
+      // A button that was just clicked still listens to these two. All other keys belong to the game.
+      const isForButton = event.target instanceof HTMLButtonElement && (event.code === "Space" || event.code === "Enter");
+      if (event.repeat || isForButton) return;
       this.held.add(event.code);
       this.onPress?.(event.code);
     });

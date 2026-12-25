@@ -4,6 +4,7 @@ import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
 import type { LuckyGate, LuckyLane } from "../../level/LuckyGate";
 import type { Contact } from "../../physics/Contact";
+import { Flick } from "../../input/Flick";
 import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
@@ -11,6 +12,7 @@ import type { Target } from "../outings/Outing";
 import type { Run, RunListener } from "../Run";
 
 const FULL_STEER = 58; // px
+const HAS_FINGERS = typeof matchMedia === "undefined" || matchMedia("(pointer: coarse)").matches;
 /** What the colours of the special roads mean. */
 const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
   risk: "Red is risky: many coins, easy to fall",
@@ -19,9 +21,10 @@ const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
 };
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
-/** The donut is on its way. One finger steers, buttons hop and boost. */
+/** The donut is on its way. One finger steers and flicks up to jump. Buttons jump and boost too. */
 export class RollState extends GameState implements RunListener {
   private finger: number | null = null;
+  private readonly flick = new Flick();
   private steer = 0;
   private time = 0;
   private endWait = 0;
@@ -61,9 +64,11 @@ export class RollState extends GameState implements RunListener {
 
   override onDragStart(): void {
     this.finger = 0;
+    this.flick.reset();
   }
 
-  override onDrag(dx: number): void {
+  override onDrag(dx: number, _dy: number, x: number, y: number): void {
+    if (this.flick.follow(this.time, x, y)) this.onHop();
     const extra = dx > FULL_STEER ? dx - FULL_STEER : dx < -FULL_STEER ? dx + FULL_STEER : 0;
     if (extra) this.game.input.recentre(extra);
     const share = MathUtils.clamp(dx / FULL_STEER, -1, 1);
@@ -112,6 +117,7 @@ export class RollState extends GameState implements RunListener {
     this.teachIcing(footing.surface);
     this.teachCrumbs();
     this.teachRoads();
+    this.teachJump();
 
     if (run.reachedCup || run.phase === "over") this.endWait += dt;
     if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(game.outing.next(game, run));
@@ -226,6 +232,12 @@ export class RollState extends GameState implements RunListener {
     const { boards, gates } = run.level.plan;
     const mood = boards.find(({ at }) => isComing(at))?.mood ?? (gates.some(({ at }) => isComing(at)) ? "luck" : null);
     if (mood && game.profile.lessons.isNew(mood)) game.ui.hud.say(MOOD_LESSONS[mood], 2.2);
+  }
+
+  /** Before the first hole in an upper floor. */
+  private teachJump(): void {
+    const { run, game } = this;
+    if (run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`A hole! ${HAS_FINGERS ? "Swipe up" : "Press arrow up"} to jump`, 2);
   }
 
   /** Until the first one is found, the game tells where to look. */

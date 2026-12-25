@@ -38,7 +38,7 @@ export class Hud extends Panel {
        <div class="combo" hidden><b></b><i></i></div>
        <p class="note" role="status"></p>
        <div class="actions">
-         <button class="round big" data-hop aria-label="Hop">${ICONS.hop}</button>
+         <button class="round big" data-hop aria-label="Jump">${ICONS.hop}</button>
          <button class="round big" data-fizz aria-label="Fire the soda">${ICONS.burst}<b></b></button>
        </div>
        <div class="floats" aria-hidden="true"></div>`,
@@ -64,7 +64,8 @@ export class Hud extends Panel {
     this.showCombo(run.sheet.multiplier, run.sheet.comboLeft);
 
     const hop = this.find<HTMLButtonElement>("[data-hop]");
-    hop.hidden = !run.hop.isAvailable || run.reachedCup;
+    hop.hidden = run.reachedCup;
+    hop.classList.toggle("now", run.canClearHole && run.hop.charge >= 1);
     hop.style.setProperty("--charge", run.hop.charge.toFixed(2));
     hop.classList.toggle("ready", run.hop.charge >= 1);
     const fizz = this.find<HTMLButtonElement>("[data-fizz]");

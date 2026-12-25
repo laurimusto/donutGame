@@ -21,7 +21,8 @@ npm run dev
 Open the address it prints. To play on your iPhone, use the "Network" address
 while the phone is on the same Wi-Fi.
 
-Keys: space = launch / fire soda, arrows = steer, arrow up = hop, enter = again.
+On a phone: slide to steer, swipe up or tap the arrow button to jump.
+Keys: space = launch / fire soda, arrows = steer, arrow up = jump, enter = again.
 Before the launch, drag to the side or use the arrows to look around.
 
 To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local`.
@@ -104,7 +105,7 @@ All lists: whole number, high to low.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.5.0 && git push origin v0.5.0
+git tag v0.5.1 && git push origin v0.5.1
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

@@ -20,7 +20,7 @@ import { CrustBounce } from "../physics/forces/CrustBounce";
 import type { ElasticBand } from "../physics/forces/ElasticBand";
 import { FizzJet } from "../physics/forces/FizzJet";
 import { Glide } from "../physics/forces/Glide";
-import { Gravity } from "../physics/forces/Gravity";
+import { Gravity, GRAVITY } from "../physics/forces/Gravity";
 import { JellyHop } from "../physics/forces/JellyHop";
 import { Jet } from "../physics/forces/Jet";
 import type { Pool } from "../physics/forces/Pool";
@@ -37,6 +37,8 @@ import { HouseRules } from "./HouseRules";
 import { ScoreSheet, type Feat } from "./ScoreSheet";
 import { StuntJudge, type Stunt } from "./StuntJudge";
 
+/** The jump button lights up this long before a hole at most, s. */
+const JUMP_NOTICE = 0.6;
 const STANDARD_MASS = 69; // kg, the donut without upgrades
 const CRASH_SPEED = 5; // m/s
 /** A run that stops this soon after a crash was ended by it. Seconds. */
@@ -101,6 +103,8 @@ export interface RunTally {
   bridges: number;
   /** Bridges that it fell off. */
   falls: number;
+  /** So many of these falls went through a hole in the floor. */
+  holes: number;
   /** Lucky doors. */
   doors: number;
   /** Longest flight, seconds on the screen. */
@@ -120,7 +124,7 @@ export class Run {
   readonly hop: JellyHop;
   readonly crust: CrustBounce;
   readonly band: ElasticBand;
-  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, doors: 0, longestFlight: 0 };
+  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0 };
   readonly sheet: ScoreSheet;
   readonly powers: PowerRack;
   /** Golden crumbs that were found on the way. */
@@ -272,12 +276,28 @@ export class Run {
     for (const kind of this.rules.headStart) this.powers.take(POWER_UPS[kind]);
   }
 
-  /** The player taps the hop button. False when the jelly is not ready. */
+  /** The player wants to jump. False when the donut is not ready yet. */
   jump(): boolean {
-    if (!this.hop.isAvailable || this.hop.charge < 1) return false;
+    if (this.hop.charge < 1) return false;
     this.hop.request();
     this.tally.hops++;
     return true;
+  }
+
+  /** How far the next hole in this floor is, m. Infinity when there is none. */
+  get holeAhead(): number {
+    const s = -this.donut.position.z;
+    return Math.min(...(this.bridgeNow?.plan.gaps ?? []).map(({ at }) => at - s).filter((ahead) => ahead > 0), Infinity);
+  }
+
+  /** A jump right now would clear the next hole. */
+  get canClearHole(): boolean {
+    const { holeAhead } = this;
+    if (holeAhead === Infinity) return false;
+    const width = this.bridgeNow!.plan.gaps[0]!.length;
+    const { speed } = this.donut;
+    const reach = (speed * 2 * this.spec.hopSpeed * 0.9) / (this.level.plan.gravity ?? GRAVITY);
+    return holeAhead < Math.max(1.2, Math.min(speed * JUMP_NOTICE, reach - width));
   }
 
   /** Moves the run forward. Real time goes in, equal small steps come out. */
@@ -374,7 +394,10 @@ export class Run {
     const s = -z;
     const before = this.bridgeNow;
     this.bridgeNow = level.bridgeUnder(x, s, donut.lowest);
-    if (before && !this.bridgeNow && s < before.to) this.tally.falls++;
+    if (before && !this.bridgeNow && s < before.to) {
+      this.tally.falls++;
+      if (before.isOverHole(x, s)) this.tally.holes++;
+    }
     if (before && !this.bridgeNow && s >= before.to) {
       this.tally.bridges++;
       const points = this.award("bridge", before.worth);

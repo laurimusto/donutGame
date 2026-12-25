@@ -113,17 +113,17 @@ export class HoneyCoat extends DonutMod {
 
 export class JellyCore extends DonutMod {
   constructor() {
-    super("jelly", "Jelly core", "Car in the way?", "Tap to hop over it.", 30);
+    super("jelly", "Jelly core", "Car in the way?", "Jumps higher, until it clears the roof.", 30);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
     if (level === 0) return;
     spec.bounciness += 0.01 * level;
-    spec.hopSpeed = Math.sqrt(2 * GRAVITY * (0.6 + 0.2 * level));
+    spec.hopSpeed = Math.sqrt(2 * GRAVITY * (0.9 + 0.17 * level));
   }
 
   read(spec: DonutSpec): string {
-    return `Hop height ${(spec.hopSpeed ** 2 / (2 * GRAVITY)).toFixed(1)} m`;
+    return `Jump height ${(spec.hopSpeed ** 2 / (2 * GRAVITY)).toFixed(1)} m`;
   }
 }
 

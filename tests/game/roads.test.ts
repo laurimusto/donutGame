@@ -1,10 +1,13 @@
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { POWER_UPS } from "../../src/game/powerups/catalogue";
-import type { Run } from "../../src/game/Run";
+import { Run } from "../../src/game/Run";
 import { Bridge, type BridgePlan } from "../../src/level/Bridge";
 import type { FortuneKind } from "../../src/level/fortunes";
 import { Level } from "../../src/level/Level";
 import { LuckyGate } from "../../src/level/LuckyGate";
+import { STREETS } from "../../src/level/streets";
+import { DonutSpec } from "../../src/mods/DonutSpec";
 import { GroundSample } from "../../src/physics/Ground";
 import { Surface } from "../../src/physics/Surface";
 import { seededRandom } from "../../src/seededRandom";
@@ -72,6 +75,30 @@ describe("a bridge", () => {
     const jump = (speed: number) => after(over({ gaps: [{ at: 90, length: 3.4 }] }, { speed }), 8).tally;
     expect(jump(20)).toMatchObject({ bridges: 1, falls: 0 });
     expect(jump(11.5)).toMatchObject({ bridges: 0, falls: 1 });
+  });
+
+  it("has no hole that a donut without upgrades cannot jump over, even at 55 km/h", () => {
+    for (const plan of STREETS) {
+      for (const bridge of plan.bridges.filter(({ gaps }) => gaps.length > 0)) {
+        const run = new Run(new Level(plan), new DonutSpec());
+        run.hold(0, 0);
+        run.release();
+        while (run.band.isHooked) run.advance(1 / 240);
+        const floor = run.level.bridges.find((one) => one.plan === bridge)!;
+        for (const hole of bridge.gaps) {
+          const from = hole.at - 9;
+          run.donut.reset(new Vector3(floor.middleAt(from), floor.floorAt(from) + run.donut.shape.outerRadius, -from));
+          const pace = new Vector3(0, run.level.hills.slopeAt(from), -1).setLength(11.4);
+          run.donut.setMotion(pace, new Vector3(-11.4 / run.donut.shape.outerRadius, 0, 0));
+          run.advance(1 / 60); // it has to notice that it is upstairs now
+          after(run, 1.5, () => {
+            if (run.canClearHole) run.jump();
+            run.steering.steer = Math.max(-1, Math.min(1, floor.middleAt(s(run) + 3) - run.donut.position.x));
+          });
+          expect(run.tally.holes, `${plan.name}, hole at ${hole.at.toFixed(0)} m`).toBe(0);
+        }
+      }
+    }
   });
 
   it("lets the donut roll under it, and does not lift it up", () => {

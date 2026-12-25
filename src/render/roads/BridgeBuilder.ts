@@ -20,6 +20,10 @@ const SLAB = [[0, 0.1, CRUST], [0.1, 0.2, CREAM], [0.2, Bridge.THICKNESS, CRUST]
 /** Layers of the cake that carries the way up, from the street up. */
 const CAKE = [[0, 0.62, SPONGE], [0.62, 0.76, CREAM], [0.76, 1.36, SPONGE], [1.36, 1.48, JAM], [1.48, 2.06, SPONGE], [2.06, 2.2, CREAM], [2.2, 3, SPONGE]] as const;
 const KERB = 0.13; // m wide
+/** Yellow and brown checks before a hole. */
+const WARNING = [new Color("#ffcf3a"), new Color("#4a2413")] as const;
+const WARNING_ROW = 0.75; // m
+const WARNING_ROWS = 3;
 const RAIL_HEIGHT = 0.95; // m
 const along = new Vector3();
 const turn = new Quaternion();
@@ -72,6 +76,7 @@ export class BridgeBuilder {
     for (const side of [-1, 1]) this.glaze(bridge, from, to, side);
     this.edge(bridge, from, 1);
     this.edge(bridge, to, -1);
+    if (to < bridge.to) this.warning(bridge, to);
   }
 
   /** Red and white, so nobody misses where the floor ends. */
@@ -86,6 +91,20 @@ export class BridgeBuilder {
       const [low, top] = [0, high];
       if (side < 0) writer.quad([p(a, KERB, low), p(b, KERB, low), p(b, KERB, top), p(a, KERB, top)], colour);
       else writer.quad([p(b, KERB, low), p(a, KERB, low), p(a, KERB, top), p(b, KERB, top)], colour);
+    }
+  }
+
+  /** Stripes across the floor right before a hole, because you cannot see one from far away. */
+  private warning(bridge: Bridge, hole: number): void {
+    const blocks = 6;
+    for (let row = 0; row < WARNING_ROWS; row++) {
+      const [a, b] = [hole - (row + 1) * WARNING_ROW, hole - row * WARNING_ROW];
+      const writer = this.batch.at(a, this.materials.trim);
+      for (let i = 0; i < blocks; i++) {
+        const [l, r] = [-1 + (2 * i) / blocks, -1 + (2 * (i + 1)) / blocks] as const;
+        const p = (s: number, side: number) => this.point(bridge, s, side * 0.9, -0.015);
+        writer.quad([p(a, l), p(a, r), p(b, r), p(b, l)], WARNING[(i + row) % 2]!);
+      }
     }
   }
 

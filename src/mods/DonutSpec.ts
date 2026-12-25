@@ -31,8 +31,8 @@ export class DonutSpec {
   pull = 3;
   /** Length of the hot caramel in front of the slingshot, m. */
   runway = 0;
-  /** Upward speed of a jelly hop, m/s. 0 = no jelly inside. */
-  hopSpeed = 0;
+  /** Upward speed of one jump, m/s. Every donut can jump: this is 0.9 m high. */
+  hopSpeed = 4.2;
   fizzCharges = 0;
   fizzThrust = 0; // m/s²
   /** Crashes that the crust survives in one run. */

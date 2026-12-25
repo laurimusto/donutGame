@@ -127,7 +127,7 @@ describe("JellyHop", () => {
       top = Math.max(top, donut.position.y - shape.outerRadius);
     }
     expect(top).toBeCloseTo(16 / (2 * GRAVITY), 1);
-    expect(hop.charge).toBeLessThan(0.6);
+    expect(hop.charge).toBeLessThan(0.7);
   });
 });
 

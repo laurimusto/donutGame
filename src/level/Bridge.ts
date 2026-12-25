@@ -71,12 +71,21 @@ export class Bridge {
 
   /** Is there a floor to roll on, and not a hole? */
   carries(x: number, s: number): boolean {
-    return this.covers(s) && Math.abs(x - this.middleAt(s)) < this.halfWidthAt(s) && !this.plan.gaps.some(({ at, length }) => s > at && s < at + length);
+    return this.isOverFloor(x, s) && !this.isOverHole(x, s);
+  }
+
+  isOverHole(x: number, s: number): boolean {
+    return this.isOverFloor(x, s) && this.plan.gaps.some(({ at, length }) => s > at && s < at + length);
+  }
+
+  /** Is this spot between the two edges? The floor may have a hole here. */
+  private isOverFloor(x: number, s: number): boolean {
+    return this.covers(s) && Math.abs(x - this.middleAt(s)) < this.halfWidthAt(s);
   }
 
   /** Is a donut with its lowest point at this height upstairs, or over a hole in the floor? */
   isUpstairs(x: number, s: number, feet: number): boolean {
-    return this.covers(s) && Math.abs(x - this.middleAt(s)) < this.halfWidthAt(s) && this.isHighEnough(s, feet);
+    return this.isOverFloor(x, s) && this.isHighEnough(s, feet);
   }
 
   /** Does a donut with its lowest point at this height get onto the floor, or is it too low already? */

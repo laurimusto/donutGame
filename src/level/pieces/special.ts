@@ -12,18 +12,24 @@ const RUN_UP = 10;
 export class UpperFloor extends StreetPiece {
   readonly length = RUN_UP + 110;
 
+  /** @param firstHole metres from the foot of the bridge. Where the road climbs, nobody has the speed for one. */
+  constructor(private readonly firstHole = 53) {
+    super();
+  }
+
   lay(sketch: StreetSketch, start: number, side: number): void {
     const from = start + RUN_UP;
     const { toughness } = sketch;
-    const hole = 3 + toughness * 1.6;
+    const hole = 2.4 + toughness * 2.2;
     const bridge = sketch.bridge(from, side * 2.6, {
       name: "Upper floor",
       length: 82,
       halfWidth: 1.45 - toughness * 0.45,
-      gaps: toughness > 0.45 ? [{ at: 44, length: hole }, { at: 63, length: hole }] : [{ at: 53, length: hole }],
+      // Far enough apart to be ready for a second jump.
+      gaps: toughness > 0.45 ? [{ at: 39, length: hole }, { at: 68, length: hole }] : [{ at: this.firstHole, length: hole }],
     });
     sketch.coinsOn(bridge, bridge.top - 6, bridge.to - 9);
-    sketch.bubbleOn(bridge, bridge.to - 5);
+    sketch.bubbleOn(bridge, bridge.to - 4);
     // Whoever stays down goes through a narrow gap between two rows.
     sketch.lane(from + 30, from + 78, side * -1.6);
     sketch.coins(from + 32, from + 56, side * -1.6);
