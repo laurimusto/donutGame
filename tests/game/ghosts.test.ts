@@ -23,7 +23,7 @@ const bakery = STREETS[0]!;
 const mark = (): TapeMark => ({ s: 0, x: 0, lift: 0 });
 const roll = (plan = bakery, seed = 4) => {
   const donut = new ModLoadout(MOD_CATALOGUE, { band: 3, glaze: 3 }).build();
-  return new Bot(new Run(new Level(plan), donut), 0.9, seededRandom(seed)).play();
+  return new Bot(new Run(new Level({ ...plan, luck: 1 }), donut), 0.9, seededRandom(seed)).play();
 };
 /** The same run with some other numbers. */
 const pretend = (run: Run, changes: Partial<Run>): Run =>
@@ -31,7 +31,7 @@ const pretend = (run: Run, changes: Partial<Run>): Run =>
 
 describe("RunTape", () => {
   it("shows the donut where it really was", () => {
-    const run = new Run(new Level(bakery), new ModLoadout(MOD_CATALOGUE, { band: 3, glaze: 3, jelly: 3 }).build());
+    const run = new Run(new Level({ ...bakery, luck: 1 }), new ModLoadout(MOD_CATALOGUE, { band: 3, glaze: 3, jelly: 3 }).build());
     const bot = new Bot(run, 0.9, seededRandom(4));
     const seen: { t: number; s: number; x: number }[] = [];
     run.hold(1, 0);

@@ -76,7 +76,7 @@ describe("TripRoute", () => {
     for (const seed of tries) {
       const trip = tripAfter(seed % 4, seed);
       const { spec, rules } = trip.mix();
-      if (new Bot(new Run(new Level(trip.stop.plan), spec, rules), 1, seededRandom(seed)).play().reachedCup) cups++;
+      if (new Bot(new Run(new Level({ luck: seed, ...trip.stop.plan }), spec, rules), 1, seededRandom(seed)).play().reachedCup) cups++;
     }
     expect(cups).toBeGreaterThanOrEqual(4);
   });
@@ -221,7 +221,7 @@ describe("a road trip in the profile", () => {
 });
 
 describe("HouseRules", () => {
-  const plan = STREETS[0]!;
+  const plan = { ...STREETS[0]!, luck: 5 };
   const roll = (change: (rules: HouseRules) => void) => {
     const rules = new HouseRules();
     change(rules);

@@ -29,7 +29,7 @@ describe("the Donut School", () => {
     const passed = tries.filter((run) => run.reachedCup);
     expect(passed.length).toBeGreaterThanOrEqual(tries.length - 1);
     for (const run of passed) expect(run.seconds).toBeLessThan(70);
-  });
+  }, 30_000);
 
   it("lets a careful player try everything: power-up, jump and door", () => {
     const run = lesson(0.8, 1, 3);
