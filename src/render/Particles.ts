@@ -52,6 +52,7 @@ export const BURSTS = {
   sand: { count: 2, colours: ["#e2a66f", "#c9824f", "#f0c08c"], size: 0.03, spread: 1.2, life: 0.55 },
   ash: { count: 2, colours: ["#b9b9c4", "#8f8f9a", "#dcdce4"], size: 0.032, spread: 1.4, life: 1.1, fall: 0.4 },
   spray: { count: 3, colours: ["#dfeaf6", "#ffffff", "#b4c7db"], size: 0.024, spread: 1.5, life: 0.42 },
+  syrup: { count: 2, colours: ["#7a3508", "#a8561a", "#d58a4a"], size: 0.034, spread: 1.3, life: 0.6 },
   dust: { count: 2, colours: ["#cdb48a", "#b99c70", "#dcc9a4"], size: 0.03, spread: 1.1, life: 0.5 },
   icing: { count: 3, colours: ["#ff5fa4", "#ff8dbf", "#ffd3e6"], size: 0.034, spread: 1.7, life: 0.5 },
   steam: { count: 3, colours: ["#ff9a3d", "#ffd08a", "#fff1dc", "#7a4526"], size: 0.034, spread: 1, life: 0.42, fall: 0.15 },

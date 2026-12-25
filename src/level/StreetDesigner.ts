@@ -9,6 +9,8 @@ import { seededRandom } from "../seededRandom";
 export type StreetTitle = Pick<LevelPlan, "id" | "name" | "about" | "theme" | "medals" | "road" | "gravity" | "air"> & {
   seed: number;
   kit: StreetKit;
+  /** Of the first special roads. 0 = easy, 1 = hard. They get harder on the way down. */
+  toughness?: number;
 };
 
 /** How steep the next hill is. Grades are metres down per metre forward. */
@@ -27,6 +29,10 @@ const LEAD_OUT = 18;
 const GAP = 6; // m of free road between two pieces
 const LAUNCH = 18; // m of free road after the slingshot
 const RUN_IN = 46; // m of open road before the cup
+/** After this many metres, an easy street would be as hard as they get. */
+const TOUGHER_AFTER = 4500;
+/** A power-up hangs between two pieces, but only this far after the last one. Metres. */
+export const BUBBLE_EVERY = 105;
 
 /**
  * Builds a street from hills and pieces, from top to bottom.
@@ -42,7 +48,7 @@ export class StreetDesigner {
 
   constructor(private readonly title: StreetTitle) {
     const random = seededRandom(title.seed);
-    this.sketch = new StreetSketch(random, title.kit);
+    this.sketch = new StreetSketch(random, title.kit, title.toughness);
     this.side = random() < 0.5 ? -1 : 1;
     this.fall(LAUNCH, 0.12);
   }
@@ -90,15 +96,15 @@ export class StreetDesigner {
     this.sketch.coins(from + 8, length - 8, 0);
     this.hills.push([length + 30, this.height - 1]);
 
-    const { seed: _, kit: __, ...title } = this.title;
-    const { lanes, ramps, pads, powerUps, props, obstacles, coinRows } = this.sketch;
-    return { ...title, length, hills: this.hills, paving: this.paving, lanes, ramps, pads, powerUps, props, obstacles, coins: coinRows };
+    const { seed: _, kit: __, toughness: ___, ...title } = this.title;
+    const { lanes, syrup, ramps, pads, powerUps, props, obstacles, coinRows, bridges, gates, walls, boards } = this.sketch;
+    return { ...title, length, hills: this.hills, paving: this.paving, lanes, syrup, ramps, pads, powerUps, props, obstacles, coins: coinRows, bridges, gates, walls, boards };
   }
 
-  /** The free road between two pieces. A power-up hangs there. */
+  /** The free road between two pieces. Sometimes a power-up hangs there. */
   private junction(): number {
     const { sketch, end } = this;
-    sketch.bubble(end + 0.5, (sketch.random() < 0.5 ? -1 : 1) * sketch.between(0.4, 2.4));
+    if (end - sketch.lastBubble > BUBBLE_EVERY) sketch.bubble(end + 0.5, (sketch.random() < 0.5 ? -1 : 1) * sketch.between(0.4, 2.4));
     return end;
   }
 
@@ -109,6 +115,7 @@ export class StreetDesigner {
   }
 
   private lay(piece: StreetPiece, from: number): void {
+    this.sketch.toughness = Math.min(1, (this.title.toughness ?? 0) + from / TOUGHER_AFTER);
     piece.lay(this.sketch, from, this.side);
     this.side = -this.side;
   }

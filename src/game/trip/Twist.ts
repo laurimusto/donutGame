@@ -3,6 +3,7 @@ import type { StreetPiece } from "../../level/pieces/StreetPiece";
 import type { HillShape } from "../../level/StreetDesigner";
 import type { StreetLook } from "../../level/streetLooks";
 import type { StreetKit } from "../../level/StreetSketch";
+import type { Trouble } from "../../level/TroubleMaker";
 import type { Bowl } from "./Recipe";
 
 /** The order for one street. A twist may change it before the street is built. */
@@ -14,8 +15,10 @@ export interface StreetOrder {
   /** Pieces for the steep parts and for the flat ones. */
   steep: readonly StreetPiece[];
   flat: readonly StreetPiece[];
-  /** How full of parked things the road is. 1 = as the pieces bring them. */
-  fullness: number;
+  /** One of these is on every street. Leave the list empty for a street without special roads. */
+  special: readonly StreetPiece[];
+  /** What else is in the way. */
+  trouble: Trouble;
 }
 
 /**

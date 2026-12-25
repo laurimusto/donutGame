@@ -37,7 +37,7 @@ export class Lamps extends SceneryPart {
   private shineOn(site: Site, pool: MeshBasicMaterial, side: number, s: number): void {
     const writer = site.batch.at(s, pool, false);
     const tint = new Color(1, 0.72, 0.38);
-    const [half, middle] = [5.2, side * 4.6];
+    const [half, middle] = [5.8, side * 5.2];
     const steps = 6;
     const p = (x: number, at: number) => new Vector3(x, site.level.placeAt(x, at).y + 0.02, -at);
     for (let i = 0; i < steps; i++) {

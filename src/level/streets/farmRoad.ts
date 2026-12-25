@@ -1,6 +1,7 @@
 import { Surface } from "../../physics/Surface";
-import { CrateWall, IcingRun, ParkedMess, SmashAlley, SugarStrip, Zigzag } from "../pieces/flat";
-import { DoubleJump, RushHour, Slalom, SugarJump, WaffleJump } from "../pieces/steep";
+import { CrateWall, IcingRun, SmashAlley, SugarStrip, Zigzag } from "../pieces/flat";
+import { CakeBridge, Fork, LuckyRoads, SwingingFloor, UpperFloor } from "../pieces/special";
+import { DoubleJump, RushHour, Slalom, SugarJump } from "../pieces/steep";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
 
@@ -14,13 +15,14 @@ export const farmRoad = new StreetDesigner({
   road: Surface.Gravel,
   seed: 44,
   kit: STREET_KITS.autumn,
+  toughness: 0.5,
 })
-  .hill({ steep: 0.33, flat: 0.035, climb: 7 }, new Slalom(), new SmashAlley(), new SugarStrip())
-  .hill({ steep: 0.32, flat: 0.02, climb: 8 }, new WaffleJump(), new IcingRun(), new SmashAlley())
-  .hill({ steep: 0.315, flat: 0.015, climb: 9 }, new RushHour(), new Zigzag(), new SugarStrip())
-  .hill({ steep: 0.315, flat: 0.01, climb: 9 }, new DoubleJump(), new SmashAlley(), new ParkedMess())
+  .hill({ steep: 0.33, flat: 0.035, climb: 7 }, new Slalom(), new SmashAlley(), new UpperFloor())
+  .hill({ steep: 0.32, flat: 0.02, climb: 8 }, new LuckyRoads(), new IcingRun(), new SugarStrip())
+  .hill({ steep: 0.315, flat: 0.015, climb: 9 }, new RushHour(), new Fork())
+  .hill({ steep: 0.315, flat: 0.01, climb: 9 }, new DoubleJump(), new CakeBridge())
   .hill({ steep: 0.32, flat: 0.005, climb: 10 }, new SugarJump(), new IcingRun(), new CrateWall())
-  .hill({ steep: 0.32, flat: 0.0, climb: 10 }, new Slalom(), new SugarStrip(), new SmashAlley())
-  .hill({ steep: 0.32, flat: 0.0, climb: 10 }, new SugarJump(), new Zigzag(), new SmashAlley())
-  .hill({ steep: 0.33, flat: -0.005, climb: 7 }, new RushHour(), new IcingRun())
+  .hill({ steep: 0.32, flat: 0, climb: 10 }, new LuckyRoads(), new SwingingFloor())
+  .hill({ steep: 0.32, flat: 0, climb: 10 }, new SugarJump(), new Zigzag(), new SmashAlley())
+  .hill({ steep: 0.33, flat: -0.005, climb: 7 }, new RushHour(), new UpperFloor())
   .finish();

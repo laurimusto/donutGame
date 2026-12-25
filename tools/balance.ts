@@ -19,6 +19,7 @@ class Playground {
   roll(plan: LevelPlan, loadout: ModLoadout, skill: number): Run {
     const level = this.levels.get(plan) ?? new Level(plan);
     this.levels.set(plan, level);
+    level.luck = this.random;
     level.reset();
     return new Bot(new Run(level, loadout.build()), skill, this.random).play();
   }
@@ -97,6 +98,7 @@ class Tours {
     let seconds = 0;
     let level = new Level(trip.stop.plan);
     while (!trip.isOver && trip.stop.number < 40) {
+      level.luck = this.random;
       level.reset();
       const { spec, rules } = trip.mix();
       const run = new Bot(new Run(level, spec, rules), this.skill, this.random).play();

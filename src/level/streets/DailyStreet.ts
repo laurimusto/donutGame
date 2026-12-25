@@ -3,12 +3,16 @@ import { Deck } from "../Deck";
 import type { LevelPlan } from "../LevelPlan";
 import { FLAT_PIECES } from "../pieces/flat";
 import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../pieces/power";
+import { LuckyRoads, SPECIAL_ROADS } from "../pieces/special";
 import { STEEP_PIECES } from "../pieces/steep";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
 import { helpOn, STREET_LOOKS } from "../streetLooks";
+import { TroubleMaker, troubleOf } from "../TroubleMaker";
 
 const HILLS = 6;
+/** As hard as the fifth street. */
+const GRADE = 4;
 const RECIPE_TOTAL = 52;
 /** Lowest and highest level of each upgrade in today's donut. */
 const RECIPE_LIMITS = {
@@ -29,7 +33,7 @@ type Recipe = Record<keyof typeof RECIPE_LIMITS, number>;
 
 /**
  * One new street every day, made from the date. Everybody gets the same street
- * and the same donut, so nobody can buy a place in this list.
+ * the same donut and the same luck, so nobody can buy a place in this list.
  */
 export class DailyStreet {
   static readonly ID = "daily";
@@ -65,14 +69,17 @@ export class DailyStreet {
       medals: [10000, 25000, 37000],
       seed: seed * 7,
       kit: STREET_KITS[look.theme],
+      toughness: 0.4,
     });
-    const steep = new Deck([...STEEP_PIECES, new IcingSlide()], random);
+    const steep = new Deck([...STEEP_PIECES, new IcingSlide(), new LuckyRoads()], random);
+    const special = new Deck(SPECIAL_ROADS, random);
     const flat = new Deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver()], random);
     for (let i = 0; i < HILLS; i++) {
-      const shape = { steep: 0.3 + random() * 0.04, flat: 0.008 + help + random() * 0.012, climb: 9.5 + random() * 3 };
-      designer.hill(shape, steep.deal(), flat.deal(), ...(i % 2 ? [flat.deal()] : []));
+      const shape = { steep: 0.3 + random() * 0.04, flat: 0.013 + help + random() * 0.012, climb: 8.5 + random() * 3 };
+      designer.hill(shape, steep.deal(), i % 2 ? special.deal() : flat.deal());
     }
-    return designer.finish();
+    const street = new TroubleMaker(designer.finish(), STREET_KITS[look.theme], troubleOf(GRADE), random).fill();
+    return { ...street, luck: seed };
   }
 
   /** Different every day, but always equally strong. */

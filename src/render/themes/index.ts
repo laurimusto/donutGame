@@ -14,59 +14,59 @@ import type { LandPoint, Theme } from "./Theme";
 
 /** Gardens that rise a little behind the houses. */
 const GENTLE: readonly LandPoint[] = [
-  { x: 9.4, lift: 0.09, shade: 0.8 },
-  { x: 14, lift: 0.5, shade: 1 },
-  { x: 30, lift: 1.5, shade: 1 },
-  { x: 75, lift: 4, shade: 0.95 },
+  { x: 0, lift: 0.09, shade: 0.8 },
+  { x: 4.6, lift: 0.5, shade: 1 },
+  { x: 20.6, lift: 1.5, shade: 1 },
+  { x: 65.6, lift: 4, shade: 0.95 },
 ];
 
 /** Grass that falls down to the sea. */
 const CLIFF: readonly LandPoint[] = [
-  { x: 9.4, lift: 0.08, shade: 0.75 },
-  { x: 11, lift: -0.5, shade: 0.95 },
-  { x: 16, lift: -3, shade: 1 },
-  { x: 34, lift: -13, shade: 0.95 },
-  { x: 90, lift: -52, shade: 0.85 },
-  { x: 170, lift: -110, shade: 0.8 },
+  { x: 0, lift: 0.08, shade: 0.75 },
+  { x: 1.6, lift: -0.5, shade: 0.95 },
+  { x: 6.6, lift: -3, shade: 1 },
+  { x: 24.6, lift: -13, shade: 0.95 },
+  { x: 80.6, lift: -52, shade: 0.85 },
+  { x: 160.6, lift: -110, shade: 0.8 },
 ];
 
 const ROLLING: readonly LandPoint[] = [
-  { x: 9.4, lift: 0.08, shade: 0.75 },
-  { x: 13, lift: 0.2, shade: 1 },
-  { x: 30, lift: 0.95, shade: 1.04 },
-  { x: 60, lift: 3.4, shade: 0.94 },
-  { x: 120, lift: 4.5, shade: 1.02 },
+  { x: 0, lift: 0.08, shade: 0.75 },
+  { x: 3.6, lift: 0.2, shade: 1 },
+  { x: 20.6, lift: 0.95, shade: 1.04 },
+  { x: 50.6, lift: 3.4, shade: 0.94 },
+  { x: 110.6, lift: 4.5, shade: 1.02 },
 ];
 
 /** Walls of stone in steps, like layers of a cake. */
 const CANYON: readonly LandPoint[] = [
-  { x: 9.4, lift: 0.08, shade: 0.72 },
-  { x: 12.4, lift: 0.5, shade: 1 },
-  { x: 15.2, lift: 2.6, shade: 0.74 },
-  { x: 16.4, lift: 6.4, shade: 1.12 },
-  { x: 19.5, lift: 7.4, shade: 0.7 },
-  { x: 20.8, lift: 13, shade: 1.08 },
-  { x: 25, lift: 14.2, shade: 0.68 },
-  { x: 26.6, lift: 20.5, shade: 1.1 },
-  { x: 40, lift: 22, shade: 0.9 },
-  { x: 130, lift: 25, shade: 0.95 },
+  { x: 0, lift: 0.08, shade: 0.72 },
+  { x: 3, lift: 0.5, shade: 1 },
+  { x: 5.8, lift: 2.6, shade: 0.74 },
+  { x: 7, lift: 6.4, shade: 1.12 },
+  { x: 10.1, lift: 7.4, shade: 0.7 },
+  { x: 11.4, lift: 13, shade: 1.08 },
+  { x: 15.6, lift: 14.2, shade: 0.68 },
+  { x: 17.2, lift: 20.5, shade: 1.1 },
+  { x: 30.6, lift: 22, shade: 0.9 },
+  { x: 120.6, lift: 25, shade: 0.95 },
 ];
 
 /** A bank of rock that ends in the lava. */
 const LAVA_BANK: readonly LandPoint[] = [
-  { x: 9.4, lift: 0.08, shade: 0.6 },
-  { x: 10, lift: -0.05, shade: 0.9 },
-  { x: 10.8, lift: -0.8, shade: 0.7 },
-  { x: 11.6, lift: -2, shade: 0.5 },
+  { x: 0, lift: 0.08, shade: 0.6 },
+  { x: 0.6, lift: -0.05, shade: 0.9 },
+  { x: 1.4, lift: -0.8, shade: 0.7 },
+  { x: 2.2, lift: -2, shade: 0.5 },
 ];
 
 const MOON_LAND: readonly LandPoint[] = [
-  { x: 9.4, lift: 0.08, shade: 0.78 },
-  { x: 14, lift: 0.3, shade: 1 },
-  { x: 26, lift: 1.3, shade: 0.94 },
-  { x: 48, lift: 1, shade: 1.02 },
-  { x: 80, lift: 4.6, shade: 0.92 },
-  { x: 150, lift: 7, shade: 0.98 },
+  { x: 0, lift: 0.08, shade: 0.78 },
+  { x: 4.6, lift: 0.3, shade: 1 },
+  { x: 16.6, lift: 1.3, shade: 0.94 },
+  { x: 38.6, lift: 1, shade: 1.02 },
+  { x: 70.6, lift: 4.6, shade: 0.92 },
+  { x: 140.6, lift: 7, shade: 0.98 },
 ];
 
 const spring: Theme = {

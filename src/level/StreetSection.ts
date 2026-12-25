@@ -1,10 +1,11 @@
 /** The shape of the street from house to house, in metres from the middle. */
 export class StreetSection {
-  static readonly ROAD = 5;
+  /** Half of the road between the curbs. */
+  static readonly ROAD = 6.2;
   static readonly CURB_WIDTH = 0.28;
   static readonly CURB_HEIGHT = 0.12;
   /** House walls. The donut cannot go further. */
-  static readonly WALL = 8.4;
+  static readonly WALL = 9.6;
 
   static isRoad(x: number): boolean {
     return Math.abs(x) < StreetSection.ROAD;

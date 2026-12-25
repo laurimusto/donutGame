@@ -96,7 +96,7 @@ export class Prop implements Pushable {
   }
 
   private ground(ground: Ground, radius: number, dt: number): void {
-    const { height, normal } = ground.sample(this.position.x, this.position.z, this.sample);
+    const { height, normal } = ground.sample(this.position.x, this.position.z, this.sample, this.position.y - radius);
     const depth = height + radius - this.position.y;
     if (depth <= 0) return;
     this.position.y += depth;

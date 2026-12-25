@@ -1,5 +1,6 @@
 import type { Object3D, Vector3 } from "three";
 import type { Level } from "../../level/Level";
+import { StreetSection } from "../../level/StreetSection";
 import type { HouseBuilder } from "../HouseBuilder";
 import type { Materials } from "../Materials";
 import type { SignPainter } from "../SignPainter";
@@ -8,7 +9,7 @@ import type { Theme } from "../themes/Theme";
 import type { TreeBuilder } from "../TreeBuilder";
 
 /** Where houses and fences begin, metres from the middle of the road. */
-export const FRONT = 8.95;
+export const FRONT = StreetSection.WALL + 0.55;
 
 /** The tools and the place that every part of the scenery works with. */
 export interface Site {

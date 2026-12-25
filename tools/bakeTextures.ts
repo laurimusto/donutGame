@@ -6,7 +6,7 @@ import { Leaves, RoadPaint } from "./textures/Leaves";
 import { Sky, SKIES } from "./textures/Sky";
 import { Asphalt, Cobbles, Grass, Pavement } from "./textures/street";
 import { TextureBaker } from "./textures/TextureBaker";
-import { Basalt, Chocolate, MoonDust, Sand } from "./textures/worlds";
+import { Basalt, Chocolate, MoonDust, Sand, Wafer } from "./textures/worlds";
 
 /** `npm run textures` bakes everything. Add names to bake only those. */
 const folder = fileURLToPath(new URL("../public/textures", import.meta.url));
@@ -20,7 +20,7 @@ const timed = async (name: string, work: () => Promise<void>) => {
   console.log(`${name.padEnd(10)} ${((performance.now() - start) / 1000).toFixed(1)} s`);
 };
 
-for (const Material of [Dough, Icing, Asphalt, Cobbles, Pavement, Grass, Brick, Plaster, Siding, RoofTiles, Wood, Snow, Planks, Gravel, Water, Chocolate, Sand, Basalt, MoonDust]) {
+for (const Material of [Dough, Icing, Asphalt, Cobbles, Pavement, Grass, Brick, Plaster, Siding, RoofTiles, Wood, Snow, Planks, Gravel, Water, Chocolate, Sand, Basalt, MoonDust, Wafer]) {
   const texture = new Material();
   await timed(texture.name, () => baker.bake(texture));
 }

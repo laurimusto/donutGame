@@ -1,45 +1,10 @@
-import { Vector3 } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { POWER_UPS } from "../../src/game/powerups/catalogue";
-import { Run, type RunListener } from "../../src/game/Run";
-import { Level } from "../../src/level/Level";
-import type { LevelPlan } from "../../src/level/LevelPlan";
+import type { Run } from "../../src/game/Run";
 import { POWER_UP_KINDS, type PowerUpKind } from "../../src/level/PowerUpField";
-import { DonutSpec } from "../../src/mods/DonutSpec";
-import { Surface } from "../../src/physics/Surface";
+import { after, listen, rolling } from "./testRoad";
 
-/** A long, almost flat road with nothing on it. */
-const road: LevelPlan = {
-  id: "test", name: "Test", about: "", theme: "spring", medals: [1, 2, 3], length: 900, road: Surface.Asphalt,
-  hills: [[-40, 0.4], [0, 0], [300, -3], [930, -9.3]],
-  paving: [], lanes: [], ramps: [], pads: [], powerUps: [], props: [], obstacles: [], coins: [],
-};
-
-/** A donut (round, unless `kneading` says otherwise) that already rolls at `speed` m/s, 20 m after the start. */
-function rolling(plan: Partial<LevelPlan> = {}, speed = 15, kneading = 1): Run {
-  const spec = new DonutSpec();
-  spec.kneading = kneading;
-  const level = new Level({ ...road, ...plan });
-  const run = new Run(level, spec);
-  run.hold(1, 0);
-  run.release();
-  while (run.band.isHooked) run.advance(1 / 240);
-  run.donut.reset(new Vector3(0, level.hills.heightAt(20) + run.donut.shape.outerRadius, -20));
-  run.donut.setMotion(new Vector3(0, 0, -speed), new Vector3(-speed / run.donut.shape.outerRadius, 0, 0));
-  return run;
-}
-
-const after = (run: Run, seconds: number) => {
-  for (let t = 0; t < seconds; t += 1 / 60) run.advance(1 / 60);
-  return run;
-};
 const take = (run: Run, kind: PowerUpKind) => run.powers.take(POWER_UPS[kind]);
-const listen = (run: Run) => {
-  const listener = { onCoin: vi.fn(), onSmash: vi.fn(), onPad: vi.fn(), onPowerUp: vi.fn(), onCrumb: vi.fn(), onCrush: vi.fn(), onStunt: vi.fn(), onImpact: vi.fn(), onSave: vi.fn(), onSplash: vi.fn() } satisfies RunListener;
-  run.listener = listener;
-  return listener;
-};
-
 describe("a bubble on the road", () => {
   it("is taken once, gives points, and tells the rest of the game", () => {
     const run = rolling({ powerUps: [{ kind: "espresso", at: 40, x: 0.5 }] });
@@ -161,7 +126,7 @@ describe("a stripe of icing", () => {
 
   it("makes the donut faster on flat road, also with the first, lumpy shape", () => {
     for (const kneading of [0, 1]) {
-      const run = rolling({ lanes: stripe }, 14, kneading);
+      const run = rolling({ lanes: stripe }, { speed: 14, kneading });
       const before = run.donut.speed;
       while (run.distance < 88) run.advance(1 / 60);
       expect((run.donut.speed - before) * 1.35 * 3.6).toBeGreaterThan(12); // km/h on the screen

@@ -1,5 +1,5 @@
 /** What a player can do for points. */
-export type Feat = "coin" | "smash" | "pad" | "power" | "close" | "over" | "crush" | "air";
+export type Feat = "coin" | "smash" | "pad" | "power" | "close" | "over" | "crush" | "air" | "bridge";
 
 export const FEAT_POINTS: Record<Feat, number> = {
   coin: 10,
@@ -10,6 +10,7 @@ export const FEAT_POINTS: Record<Feat, number> = {
   over: 80,
   crush: 80,
   air: 40, // for each half second in the air
+  bridge: 60, // three times as much without rails
 };
 
 /** Feats in a row for 2x, 3x, 4x and 5x. */

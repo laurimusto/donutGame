@@ -21,6 +21,8 @@ export interface SaveData {
   records: StreetRecords;
   /** The best run on every street. */
   tapes: Record<string, TapeSave>;
+  /** What the game has explained already. */
+  lessons: string[];
   /** Golden crumbs that were found, by street. */
   crumbs: Record<string, number[]>;
   missions: MissionSave;

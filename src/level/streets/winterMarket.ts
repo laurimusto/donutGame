@@ -1,6 +1,7 @@
 import { Surface } from "../../physics/Surface";
 import { IcingRun, ParkedMess, SmashAlley, SugarStrip, Zigzag } from "../pieces/flat";
-import { DoubleJump, RushHour, Slalom, SugarJump, WaffleJump } from "../pieces/steep";
+import { CakeBridge, Fork, LuckyRoads, UpperFloor } from "../pieces/special";
+import { RushHour, Slalom, SugarJump, WaffleJump } from "../pieces/steep";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
 
@@ -14,11 +15,12 @@ export const winterMarket = new StreetDesigner({
   road: Surface.Snow,
   seed: 12,
   kit: STREET_KITS.winter,
+  toughness: 0.1,
 })
-  .hill({ steep: 0.31, flat: 0.03, climb: 5 }, new WaffleJump(), new SmashAlley())
-  .hill({ steep: 0.295, flat: 0.02, climb: 6 }, new DoubleJump(), new IcingRun(), new SugarStrip())
-  .hill({ steep: 0.29, flat: 0.015, climb: 7 }, new RushHour(), new SmashAlley(), new Zigzag())
-  .hill({ steep: 0.29, flat: 0.01, climb: 7 }, new SugarJump(), new ParkedMess(), new IcingRun())
-  .hill({ steep: 0.295, flat: 0.005, climb: 8 }, new Slalom(), new SmashAlley(), new SugarStrip())
-  .hill({ steep: 0.3, flat: 0.005, climb: 5 }, new SugarJump(), new Zigzag())
+  .hill({ steep: 0.31, flat: 0.03, climb: 5 }, new WaffleJump(), new SmashAlley(), new UpperFloor())
+  .hill({ steep: 0.295, flat: 0.02, climb: 6 }, new LuckyRoads(), new IcingRun(), new SugarStrip())
+  .hill({ steep: 0.29, flat: 0.015, climb: 7 }, new RushHour(), new CakeBridge())
+  .hill({ steep: 0.29, flat: 0.01, climb: 7 }, new SugarJump(), new ParkedMess(), new Fork())
+  .hill({ steep: 0.295, flat: 0.005, climb: 8 }, new Slalom(), new UpperFloor())
+  .hill({ steep: 0.3, flat: 0.005, climb: 5 }, new LuckyRoads(), new Zigzag())
   .finish();

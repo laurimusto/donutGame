@@ -129,3 +129,35 @@ export class MoonDust extends Texture {
     return { rim: Math.exp(-(((t - 1) / 0.22) ** 2)), bowl: 1 - smooth(0.35, 0.95, t) };
   }
 }
+
+/** The floor of a bridge: a crisp wafer with a grid pressed into it. */
+export class Wafer extends Texture {
+  override readonly width = 512;
+  override readonly height = 512;
+  override readonly cavity = 0.5;
+  private static readonly CELLS = 4;
+  private readonly noise = new TileNoise(211);
+
+  constructor() {
+    super("wafer", 1.2, 1.2);
+  }
+
+  shade(u: number, v: number, out: Texel): void {
+    const { noise } = this;
+    const [x, y] = [u * Wafer.CELLS, v * Wafer.CELLS];
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const bend = noise.fbm(u, v, 12, 3) * 0.03;
+    const toRidge = Math.min(Math.min(x - i, 1 - x + i), Math.min(y - j, 1 - y + j)) + bend; // share of a cell
+    const pocket = smooth(0.09, 0.2, toRidge);
+    const baked = noise.fbm(u, v, 3, 4) * 0.5 + 0.5;
+    const grain = noise.fbm(u, v, 60, 3, 0.7);
+    const pore = smooth(0.52, 0.7, noise.fbm(u + 0.3, v + 0.7, 44, 2, 0.6));
+
+    const light = 0.9 + noise.cell(i, j, 5) * 0.12 + grain * 0.12;
+    out.colour(222 * light, 164 * light, 92 * light);
+    out.blend(168, 102, 44, (1 - pocket) * 0.5 + clamp01(baked - 0.45) * 0.55);
+    out.blend(120, 68, 28, pore * 0.45);
+    out.height = (1 - pocket) * 0.016 + grain * 0.0009 - pore * 0.0014;
+    out.roughness = 0.82 - (1 - pocket) * 0.12 + grain * 0.06;
+  }
+}

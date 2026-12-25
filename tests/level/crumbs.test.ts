@@ -12,10 +12,11 @@ import { ModLoadout } from "../../src/mods/ModLoadout";
 
 const donut = new ModLoadout(MOD_CATALOGUE, { pin: 5, studs: 3 }).build();
 
-/** The line closest to `wanted` with nothing solid on it in the next 32 m. */
-const freeLine = (level: Level, s: number, wanted: number): number => {
-  const ahead = level.obstacles.filter(({ plan, halfDepth }) => plan.at + halfDepth > s - 0.5 && plan.at - halfDepth < s + 32);
-  const lines = Array.from({ length: 61 }, (_, i) => -7.5 + i * 0.25).filter((x) => ahead.every(({ plan, halfSpan }) => Math.abs(plan.x - x) > halfSpan + 0.55));
+/** The line closest to `wanted` with nothing solid on it before the crumb. Upstairs everything solid is far below. */
+const freeLine = (run: Run, s: number, wanted: number, goal: number): number => {
+  if (run.bridge) return run.bridge.middleAt(s + 8);
+  const ahead = run.level.obstacles.filter(({ at, halfDepth }) => at + halfDepth > s - 0.5 && at - halfDepth < Math.min(s + 32, goal + 1));
+  const lines = Array.from({ length: 69 }, (_, i) => -8.5 + i * 0.25).filter((x) => ahead.every((one) => Math.abs(one.x - x) > one.halfSpan + 0.55));
   return lines.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0] ?? wanted;
 };
 
@@ -24,15 +25,16 @@ const hunt = (level: Level, crumb: Crumb, speed: number): boolean => {
   level.reset();
   const run = new Run(level, donut);
   const goal = -crumb.position.z;
-  const from = goal - 60;
+  const upstairs = crumb.position.y - level.hills.heightAt(goal) > 3 ? level.bridges.find((bridge) => bridge.covers(goal)) : undefined;
+  const from = upstairs ? upstairs.from - 4 : goal - 60;
   run.release();
-  const start = level.placeAt(crumb.position.x, from);
+  const start = level.placeAt(upstairs?.plan.x ?? freeLine(run, from, crumb.position.x, goal), from);
   run.donut.reset(start.setY(start.y + run.donut.shape.outerRadius));
   const slope = level.hills.slopeAt(from);
   run.donut.setMotion(new Vector3(0, slope, -1).setLength(speed), new Vector3(-speed / run.donut.shape.outerRadius, 0, 0));
   for (let t = 0; t < 12 && -run.donut.position.z < goal + 6; t += 1 / 60) {
     const { x, z } = run.donut.position;
-    const line = freeLine(level, -z, crumb.position.x);
+    const line = freeLine(run, -z, upstairs?.plan.x ?? crumb.position.x, goal);
     run.steering.steer = Math.max(-1, Math.min(1, ((line - x) * 2 - run.donut.velocity.x * 0.9) / 3));
     run.advance(1 / 60);
     if (crumb.taken) return true;

@@ -77,6 +77,11 @@ export class TreeBuilder {
     this.leaves(centre, new Vector3(0.42, 0.55, halfLength), Math.round(halfLength * 15), 0.62, this.style.hedge, s);
   }
 
+  /** A round one, as big as a football or as a car. */
+  bush(centre: Vector3, radius: number, s: number): void {
+    this.leaves(centre, new Vector3(radius, radius, radius), 22, radius * 1.25, this.style.hedge, s);
+  }
+
   private leaves(centre: Vector3, spread: Vector3, count: number, cardSize: number, colour: Color, s: number): void {
     const writer = this.leafWriter(s);
     const right = new Vector3();

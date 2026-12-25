@@ -3,16 +3,21 @@ import { RunTape } from "./RunTape";
 export interface TapeSave {
   /** Day of the run, such as "2026-12-24". */
   day: string;
+  /** Which version of the streets it was recorded on. */
+  edition: number;
   marks: number[];
 }
+
+/** Goes up whenever the streets are rebuilt. A ghost of the old street would roll through walls. */
+const EDITION = 2;
 
 /** The player's best run on every street, to race against. */
 export class TapeShelf {
   private readonly tapes = new Map<string, { day: string; tape: RunTape }>();
 
   constructor(saved: Record<string, TapeSave> = {}) {
-    for (const [street, { day, marks }] of Object.entries(saved)) {
-      const tape = RunTape.read(marks);
+    for (const [street, { day, edition, marks }] of Object.entries(saved)) {
+      const tape = edition === EDITION ? RunTape.read(marks) : null;
       if (tape) this.tapes.set(street, { day, tape });
     }
   }
@@ -31,6 +36,6 @@ export class TapeShelf {
   }
 
   toJSON(): Record<string, TapeSave> {
-    return Object.fromEntries([...this.tapes].map(([street, { day, tape }]) => [street, { day, marks: tape.toJSON() }]));
+    return Object.fromEntries([...this.tapes].map(([street, { day, tape }]) => [street, { day, edition: EDITION, marks: tape.toJSON() }]));
   }
 }

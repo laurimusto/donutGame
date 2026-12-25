@@ -18,9 +18,26 @@ export class MeshWriter {
   private readonly uvs: number[] = [];
   private readonly colours: number[] = [];
   private readonly indices: number[] = [];
+  private built: BufferGeometry | null = null;
 
   get isEmpty(): boolean {
     return this.indices.length === 0;
+  }
+
+  /** Corners so far. */
+  get size(): number {
+    return this.positions.length / 3;
+  }
+
+  /** Moves corners of the finished mesh, measured from where they were written. */
+  move(from: number, to: number, matrix: Matrix4): void {
+    const position = this.built!.getAttribute("position") as BufferAttribute;
+    for (let i = from; i < to; i++) {
+      corner.fromArray(this.positions, i * 3).applyMatrix4(matrix);
+      position.setXYZ(i, corner.x, corner.y, corner.z);
+    }
+    position.addUpdateRange(from * 3, (to - from) * 3);
+    position.needsUpdate = true;
   }
 
   vertex(position: Vector3, normal: Vector3, u: number, v: number, colour: Color, shade = 1): number {
@@ -98,6 +115,7 @@ export class MeshWriter {
     const big = this.positions.length / 3 > 65535;
     geometry.setIndex(new BufferAttribute(big ? new Uint32Array(this.indices) : new Uint16Array(this.indices), 1));
     geometry.computeBoundingSphere();
+    this.built = geometry;
     return geometry;
   }
 }

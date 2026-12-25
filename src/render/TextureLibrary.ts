@@ -2,7 +2,7 @@ import { MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, TextureLoader, 
 
 export type SurfaceName =
   | "dough" | "asphalt" | "cobbles" | "pavement" | "snow" | "planks" | "gravel"
-  | "chocolate" | "sand" | "basalt" | "moondust"
+  | "chocolate" | "sand" | "basalt" | "moondust" | "wafer"
   | "grass" | "brick" | "plaster" | "siding" | "roof" | "wood";
 export type BumpName = SurfaceName | "icing" | "water";
 export type SkyName =
@@ -17,9 +17,9 @@ export interface TextureList {
   pictures?: readonly PictureName[];
 }
 
-const WITH_ROUGHNESS: readonly SurfaceName[] = ["dough", "asphalt", "cobbles", "pavement", "snow", "planks", "gravel", "chocolate", "sand", "basalt", "moondust"];
+const WITH_ROUGHNESS: readonly SurfaceName[] = ["dough", "asphalt", "cobbles", "pavement", "snow", "planks", "gravel", "chocolate", "sand", "basalt", "moondust", "wafer"];
 const EVERYWHERE: TextureList = {
-  surfaces: ["dough", "asphalt", "pavement", "grass", "brick", "plaster", "siding", "roof", "wood"],
+  surfaces: ["dough", "asphalt", "pavement", "wafer", "grass", "brick", "plaster", "siding", "roof", "wood"],
   bumps: ["icing"],
   pictures: ["leaves", "paint"],
 };

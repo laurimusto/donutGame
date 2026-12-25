@@ -22,7 +22,7 @@ export class TitlePanel extends Panel {
        <ul class="goals" aria-label="Missions"></ul>
        <div class="power" aria-hidden="true"><i></i><b></b></div>
        <div class="foot">
-         <p class="hint"><span class="finger">${ICONS.finger}</span>Pull the donut back, then let go</p>
+         <p class="hint"><span class="finger">${ICONS.finger}</span>Pull the donut back, then let go<small>Swipe to the side to look around</small></p>
          <nav>
            <button class="btn plain small" data-map>Streets<i class="badge" hidden></i></button>
            <button class="btn plain small" data-kitchen>Upgrades<i class="badge" hidden></i></button>
@@ -63,6 +63,11 @@ export class TitlePanel extends Panel {
     this.root.classList.toggle("aiming", pull > 0.04);
     this.find(".power").style.setProperty("--pull", pull.toFixed(3));
     this.write(".power b", pull >= 0.99 ? "Full power" : `${Math.round(pull * 100)}%`);
+  }
+
+  /** The player turns the camera: everything that is in the way fades out. */
+  set isLooking(isLooking: boolean) {
+    this.root.classList.toggle("looking", isLooking);
   }
 
   /** The recipes in the dough of a road trip. */

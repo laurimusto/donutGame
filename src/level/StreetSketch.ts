@@ -1,11 +1,17 @@
+import type { BoardPlan, RoadMood } from "./BoardPlan";
+import { Bridge, type BridgeGap, type BridgePlan } from "./Bridge";
 import type { CoinRow } from "./CoinField";
+import type { WallPlan } from "./EclairWall";
 import type { LanePlan } from "./IcingLane";
 import type { PropPlan } from "./LevelPlan";
-import type { ObstacleKind, ObstaclePlan } from "./Obstacle";
+import type { GatePlan } from "./LuckyGate";
+import { fitsUnderBridge, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
 import { POWER_UP_KINDS, type PowerUpKind, type PowerUpPlan } from "./PowerUpField";
 import type { PropKind } from "./Prop";
 import type { RampPlan } from "./Ramp";
+import { StreetSection } from "./StreetSection";
 import type { PadPlan } from "./SugarPad";
+import type { SyrupPlan } from "./SyrupPuddle";
 
 /** The things that belong on one kind of street. */
 export interface StreetKit {
@@ -15,27 +21,56 @@ export interface StreetKit {
   heavy: readonly PropKind[];
   /** Do not move at all. */
   solid: readonly ObstacleKind[];
+  /** Can come towards the donut. Leave it out where nobody drives. */
+  cars?: readonly ObstacleKind[];
+  /** Stands on the pavements. */
+  pavement: readonly ObstacleKind[];
   /** How high the waffles are, 1 = normal. Less where every jump goes far anyway. */
   waffles?: number;
 }
 
+/** What a bridge looks like, besides where it starts. Lengths in metres. */
+export interface BridgeOrder {
+  /** What the board over the way up says. */
+  name: string;
+  /** With the way up. */
+  length: number;
+  halfWidth: number;
+  toX?: number;
+  hasRails?: boolean;
+  /** Holes. `at` is measured from the start of the bridge. */
+  gaps?: readonly BridgeGap[];
+}
+
 /** Power-ups are dealt like cards, so they all come by. The espresso comes twice. */
 const POWER_UP_CARDS: readonly PowerUpKind[] = [...POWER_UP_KINDS, "espresso"];
+/** What can hang behind a lucky door. */
+const GIFTS: readonly PowerUpKind[] = ["espresso", "shield", "giant", "double"];
+/** Pieces are designed for a road that is 5 m wide on each side. */
+const SPREAD = StreetSection.ROAD / 5;
+const PILLAR_EVERY = 13; // m
 
 /** Everything on the road while a street is being designed. */
 export class StreetSketch {
   readonly lanes: LanePlan[] = [];
+  readonly syrup: SyrupPlan[] = [];
   readonly ramps: RampPlan[] = [];
   readonly pads: PadPlan[] = [];
   readonly props: PropPlan[] = [];
   readonly obstacles: ObstaclePlan[] = [];
   readonly coinRows: CoinRow[] = [];
   readonly powerUps: PowerUpPlan[] = [];
+  readonly bridges: BridgePlan[] = [];
+  readonly gates: GatePlan[] = [];
+  readonly walls: WallPlan[] = [];
+  readonly boards: BoardPlan[] = [];
   private cards: PowerUpKind[] = ["espresso"];
 
   constructor(
     readonly random: () => number,
     private readonly kit: StreetKit,
+    /** How narrow the bridges are, and how wide their holes. 0 = easy, 1 = hard. */
+    public toughness = 0,
   ) {}
 
   between(low: number, high: number): number {
@@ -47,16 +82,20 @@ export class StreetSketch {
   }
 
   lane(from: number, to: number, x: number, halfWidth = 0.85): void {
-    this.lanes.push({ from, to, x, halfWidth });
+    this.lanes.push({ from, to, x: x * SPREAD, halfWidth });
+  }
+
+  puddle(from: number, to: number, x: number, halfWidth = 1.4): void {
+    this.syrup.push({ from, to, x: x * SPREAD, halfWidth });
   }
 
   /** `size` 1 is a normal waffle. */
   ramp(at: number, x: number, size = 1): void {
-    this.ramps.push({ at, x, length: 5.5 * Math.sqrt(size), height: 1.2 * size * (this.kit.waffles ?? 1), width: 3 });
+    this.ramps.push({ at, x: x * SPREAD, length: 5.5 * Math.sqrt(size), height: 1.2 * size * (this.kit.waffles ?? 1), width: 3 });
   }
 
   pad(at: number, x: number): void {
-    this.pads.push({ at, x });
+    this.pads.push({ at, x: x * SPREAD });
   }
 
   /**
@@ -64,8 +103,14 @@ export class StreetSketch {
    * It hangs on the other side of the road when something solid stands here.
    */
   bubble(at: number, wishedX: number, kind = this.nextCard()): void {
-    const isBlocked = this.obstacles.some((solid) => Math.abs(solid.at - at) < 6 && Math.abs(solid.x - wishedX) < 2.6);
-    this.powerUps.push({ kind, at, x: isBlocked ? -wishedX : wishedX });
+    const x = wishedX * SPREAD;
+    const isBlocked = this.obstacles.some((solid) => Math.abs(solid.at - at) < 6 && Math.abs(solid.x - x) < 2.6);
+    this.powerUps.push({ kind, at, x: isBlocked ? -x : x });
+  }
+
+  /** Where the last power-up hangs, metres from the slingshot. The first one may come a bit earlier. */
+  get lastBubble(): number {
+    return Math.max(-35, ...this.powerUps.map(({ at }) => at));
   }
 
   private nextCard(): PowerUpKind {
@@ -79,21 +124,78 @@ export class StreetSketch {
   }
 
   light(at: number, x: number): void {
-    this.props.push({ kind: this.pick(this.kit.light), at, x });
+    this.props.push({ kind: this.pick(this.kit.light), at, x: x * SPREAD });
   }
 
   heavy(at: number, x: number): void {
-    this.props.push({ kind: this.pick(this.kit.heavy), at, x });
+    this.props.push({ kind: this.pick(this.kit.heavy), at, x: x * SPREAD });
   }
 
   /** Something that does not move. `yaw` turns it across the road. */
   solid(at: number, x: number, yaw = 0): void {
-    const kind = this.pick(this.kit.solid);
-    this.obstacles.push({ kind, at, x, yaw });
+    const isUnder = this.bridges.some((bridge) => at > bridge.at && at < bridge.at + bridge.length);
+    const kind = this.pick(isUnder ? this.kit.solid.filter(fitsUnderBridge) : this.kit.solid);
+    this.obstacles.push({ kind, at, x: x * SPREAD, yaw });
+  }
+
+  /** A rolling pin that rolls `sweep` metres to each side. */
+  roller(at: number, x: number, sweep: number, sweepSpeed = 3): void {
+    this.obstacles.push({ kind: "roller", at, x: x * SPREAD, sweep, sweepSpeed, phase: this.random() });
   }
 
   coins(from: number, to: number, x: number, toX = x, lift = 0): void {
-    const count = Math.max(4, Math.min(10, Math.round((to - from) / 4.4)));
-    this.coinRows.push({ from, to, fromX: x, toX, count, lift });
+    this.coinRows.push({ from, to, fromX: x * SPREAD, toX: toX * SPREAD, count: StreetSketch.countFor(to - from), lift });
+  }
+
+  /** An upper floor on stilts. Put things on it with the methods below. */
+  bridge(at: number, x: number, { name, length, halfWidth, toX = x, hasRails = false, gaps = [] }: BridgeOrder): Bridge {
+    const plan: BridgePlan = { at, length, x: x * SPREAD, toX: toX * SPREAD, halfWidth, hasRails, gaps: gaps.map((gap) => ({ ...gap, at: at + gap.at })) };
+    const bridge = new Bridge(plan, () => 0);
+    this.bridges.push(plan);
+    this.boards.push({ at: at + 1, x: plan.x, width: (halfWidth + Bridge.MOUTH) * 2, text: name, mood: hasRails ? "safe" : "risk" });
+    for (let s = bridge.top + 2; s < bridge.to - 1; s += PILLAR_EVERY) {
+      if (plan.gaps.some((gap) => s > gap.at - 0.6 && s < gap.at + gap.length + 0.6)) continue;
+      const middle = bridge.middleAt(s);
+      const feet = halfWidth > 1.5 ? [halfWidth - 0.3, 0.3 - halfWidth] : [0];
+      for (const foot of feet) this.obstacles.push({ kind: "pillar", at: s, x: middle + foot });
+    }
+    return bridge;
+  }
+
+  /** Coins along the floor of a bridge, `side` metres from its middle. They follow its bends. */
+  coinsOn(bridge: Bridge, from: number, to: number, side = 0, lift = 0): void {
+    const steps = bridge.plan.toX === bridge.plan.x ? 1 : Math.ceil((to - from) / 12);
+    for (let i = 0; i < steps; i++) {
+      const [a, b] = [from + ((to - from) * i) / steps, from + ((to - from) * (i + 1)) / steps - (i < steps - 1 ? 2.6 : 0)];
+      const count = Math.round((b - a) / 2.6) + 1;
+      this.coinRows.push({ from: a, to: b, fromX: bridge.middleAt(a) + side, toX: bridge.middleAt(b) + side, count, lift, isUp: true });
+    }
+  }
+
+  bubbleOn(bridge: Bridge, at: number, kind = this.nextCard()): void {
+    this.powerUps.push({ kind, at, x: bridge.middleAt(at), isUp: true });
+  }
+
+  lightOn(bridge: Bridge, at: number, side: number): void {
+    this.props.push({ kind: this.pick(this.kit.light), at, x: bridge.middleAt(at) + side, isUp: true });
+  }
+
+  /** Three roads. Only luck decides what is on them. */
+  gate(at: number): void {
+    this.gates.push({ at, gifts: [this.pick(GIFTS), this.pick(GIFTS), this.pick(GIFTS)] });
+  }
+
+  /** A board over the start of a road, `width` metres broad. */
+  board(at: number, x: number, width: number, text: string, mood: RoadMood): void {
+    this.boards.push({ at, x: x * SPREAD, width, text, mood });
+  }
+
+  /** A wall along the road. */
+  wall(from: number, to: number, x: number): void {
+    this.walls.push({ from, to, x: x * SPREAD });
+  }
+
+  private static countFor(length: number): number {
+    return Math.max(4, Math.min(10, Math.round(length / 4.4)));
   }
 }

@@ -45,7 +45,7 @@ export class CanyonWalls extends SceneryPart {
     for (let s = -20; s < level.plan.length + 40; s += 17 + random() * 20) {
       const writer = batch.at(s, stone);
       const wide = 3 + random() * 4.5;
-      const middle = new Vector3(side * (17.5 + random() * 7 + wide * 0.4), this.height(site, s) - 3, -s);
+      const middle = new Vector3(side * (FRONT + 8.5 + random() * 7 + wide * 0.4), this.height(site, s) - 3, -s);
       const layers = 6 + Math.floor(random() * 6);
       const first = Math.floor(random() * BANDS.length);
       let y = 0;

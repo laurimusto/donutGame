@@ -67,7 +67,7 @@ export class Railing extends SceneryPart {
       const big = 0.35 + random() * 0.85;
       const ground = this.height(site, s) - far * 0.42;
       const turn = new Quaternion().setFromAxisAngle(new Vector3(random(), random(), random()).normalize(), random() * 6);
-      const place = new Matrix4().compose(new Vector3(this.side * (9.6 + far), ground, -s), turn, new Vector3(big * 1.4, big, big * 1.2));
+      const place = new Matrix4().compose(new Vector3(this.side * (FRONT + 0.65 + far), ground, -s), turn, new Vector3(big * 1.4, big, big * 1.2));
       batch.at(s, materials.surface("pavement")).add(rock, place, ROCK.clone().multiplyScalar(0.8 + random() * 0.4));
     }
   }

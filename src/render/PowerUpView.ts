@@ -45,20 +45,19 @@ class Hanging {
   }
 
   reset(): void {
-    this.popping = 0;
-    this.ring.visible = true;
+    this.popping = this.bubble.taken ? POP_TIME : 0; // a gift behind a door is not there yet
   }
 
   update(dt: number, time: number, ahead: number): void {
     const { bubble, group, model } = this;
-    if (bubble.taken) this.popping += dt;
+    this.popping = bubble.taken ? this.popping + dt : 0;
     group.visible = ahead < RANGE && ahead > -4 && this.popping < POP_TIME;
     if (!group.visible) return;
     const t = this.popping / POP_TIME;
     const beat = time * 2.4 + bubble.position.z;
     this.aura.scale.setScalar(1 + t * 0.7);
     this.aura.strength = (1 - t) ** 2;
-    if (bubble.taken) this.ring.visible = false;
+    this.ring.visible = !bubble.taken;
     // The light must not fill the screen when the camera drives through it.
     this.beam.visible = !bubble.taken && ahead > 13;
     model.position.y = Math.sin(beat) * 0.05;

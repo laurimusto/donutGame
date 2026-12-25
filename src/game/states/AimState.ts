@@ -4,11 +4,27 @@ import { GameState } from "../GameState";
 import type { Run } from "../Run";
 import { RollState } from "./RollState";
 
-/** The donut sits in the band. Pull back to aim, let go to launch. */
+/** The finger has to move this far before the game knows what it wants, px. */
+const DECIDE = 10;
+/** Radians for one pixel of the finger. */
+const TURN = 0.0078;
+const TILT = 0.0055;
+/** Radians per second, with the arrow keys. */
+const KEY_TURN = 2;
+
+/** What the finger does right now. */
+type Grip = "nothing" | "pull" | "look";
+
+/**
+ * The donut sits in the band. Pull it back and let go to launch. A finger that
+ * goes to the side instead turns the camera.
+ */
 export class AimState extends GameState {
   private pull = 0;
   private aim = 0;
-  private held = false;
+  private grip: Grip = "nothing";
+  private seenX = 0;
+  private seenY = 0;
   private lastTick = 0;
   private readonly run: Run;
 
@@ -34,26 +50,22 @@ export class AimState extends GameState {
     this.game.ui.title.close();
   }
 
-  override onDragStart(): void {
-    this.held = true;
+  override onDragStart(x: number, y: number): void {
+    this.seenX = this.seenY = 0;
+    this.take(this.game.scene.isOnDonut(x, y) ? "pull" : "nothing");
   }
 
   override onDrag(dx: number, dy: number): void {
-    this.pull = MathUtils.clamp(dy / AimState.reach, 0, 1);
-    this.aim = MathUtils.clamp(-dx / 110, -1, 1);
-    this.game.ui.title.power = this.pull;
-    if (Math.abs(this.pull - this.lastTick) > 0.09) {
-      this.lastTick = this.pull;
-      this.game.sound.stretch(this.pull);
-      this.game.haptics.tap("light");
-    }
+    if (this.grip === "nothing" && Math.hypot(dx, dy) > DECIDE) this.take(dy > Math.abs(dx) * 0.8 ? "pull" : "look");
+    if (this.grip === "pull") this.stretch(dx, dy);
+    else if (this.grip === "look") this.look(dx, dy);
   }
 
   override onDragEnd(): void {
-    this.held = false;
+    const { grip } = this;
+    this.take("nothing");
     this.game.sound.unlock();
-    if (this.pull < 0.12) return;
-    this.launch();
+    if (grip === "pull" && this.pull >= 0.12) this.launch();
   }
 
   /** Playing on a computer: space pulls back fully and lets go. */
@@ -66,18 +78,45 @@ export class AimState extends GameState {
   }
 
   override update(dt: number): void {
-    if (!this.held) {
+    if (this.grip !== "pull") {
       this.pull = Math.max(0, this.pull - dt * 5);
       this.game.ui.title.power = this.pull;
     }
+    const { steer } = this.game.keyboard;
+    if (steer !== 0) this.game.scene.camera.turn(steer * KEY_TURN * dt, 0);
+    this.game.ui.title.isLooking = this.grip === "look" || steer !== 0;
     this.run.hold(this.pull, this.aim);
     this.game.scene.bandPull = this.pull;
   }
 
+  private take(grip: Grip): void {
+    this.grip = grip;
+    if (grip === "pull") this.game.scene.camera.swingBack();
+  }
+
+  private stretch(dx: number, dy: number): void {
+    this.pull = MathUtils.clamp(dy / AimState.reach, 0, 1);
+    this.aim = MathUtils.clamp(-dx / 110, -1, 1);
+    this.game.ui.title.power = this.pull;
+    if (Math.abs(this.pull - this.lastTick) > 0.09) {
+      this.lastTick = this.pull;
+      this.game.sound.stretch(this.pull);
+      this.game.haptics.tap("light");
+    }
+  }
+
+  /** The street turns with the finger, as if you hold it. */
+  private look(dx: number, dy: number): void {
+    this.game.scene.camera.turn((this.seenX - dx) * TURN, (dy - this.seenY) * TILT);
+    [this.seenX, this.seenY] = [dx, dy];
+  }
+
   private launch(): void {
-    this.game.sound.launch(this.pull);
-    this.game.haptics.tap("heavy");
-    this.game.scene.effects.launch(this.pull);
+    const { scene, sound, haptics } = this.game;
+    if (scene.camera.isTurned) scene.camera.cut();
+    sound.launch(this.pull);
+    haptics.tap("heavy");
+    scene.effects.launch(this.pull);
     this.run.release();
     this.game.go(new RollState(this.game, this.run));
   }

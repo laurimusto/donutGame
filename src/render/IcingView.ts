@@ -2,6 +2,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color
 import type { IcingLane } from "../level/IcingLane";
 import type { Level } from "../level/Level";
 import type { Materials } from "./Materials";
+import { pourSpill } from "./spill";
 
 const ARROW_EVERY = 2.6; // m
 const FLOW = 5; // m/s, how fast the arrows run down the street
@@ -20,7 +21,7 @@ export class IcingView {
   constructor(level: Level, materials: Materials) {
     this.flow = new MeshBasicMaterial({ map: this.arrows, transparent: true, depthWrite: false, blending: AdditiveBlending });
     for (const lane of level.lanes) {
-      const icing = new Mesh(this.pour(level, lane), materials.spilledIcing);
+      const icing = new Mesh(pourSpill(level, lane), materials.spilledIcing);
       icing.receiveShadow = true;
       const arrows = new Mesh(this.stripe(level, lane), this.flow);
       arrows.renderOrder = 1;
@@ -57,44 +58,6 @@ export class IcingView {
     geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
     geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
     geometry.setIndex(index);
-    return geometry;
-  }
-
-  /** Thick, glossy icing with a round rim. Same outline as the physics uses. */
-  private pour(level: Level, lane: IcingLane): BufferGeometry {
-    const { from, to, x } = lane.plan;
-    const across = 14;
-    const step = 0.2;
-    const rows = Math.round((to - from) / step);
-    const position: number[] = [];
-    const uv: number[] = [];
-    const index: number[] = [];
-    for (let r = 0; r <= rows; r++) {
-      const s = from + ((to - from) * r) / rows;
-      const left = lane.halfWidthAt(s, -1);
-      const right = lane.halfWidthAt(s, 1);
-      for (let c = 0; c <= across; c++) {
-        const q = -Math.cos((c / across) * Math.PI); // more points near the rim
-        const px = x + (q < 0 ? q * left : q * right);
-        const toRim = (1 - Math.abs(q)) * Math.min(left, right);
-        const round = Math.sqrt(1 - (1 - Math.min(1, toRim / 0.045)) ** 2);
-        const swell = 0.012 * Math.exp(-(((toRim - 0.06) / 0.05) ** 2));
-        position.push(px, level.hills.heightAt(s) - 0.006 + round * 0.034 + swell, -s);
-        uv.push(px / 1.6, s / 1.6);
-      }
-    }
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < across; c++) {
-        const a = r * (across + 1) + c;
-        const b = a + across + 1;
-        index.push(a, a + 1, b, b, a + 1, b + 1);
-      }
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
-    geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-    geometry.setIndex(index);
-    geometry.computeVertexNormals();
     return geometry;
   }
 

@@ -43,7 +43,7 @@ export class Fields extends SceneryPart {
     const { level, trees, random } = site;
     for (let s = -20; s < level.plan.length + 20; s += 9 + random() * 13) {
       const far = random() ** 1.5 * 30;
-      trees.tree(new Vector3(side * (12 + far), this.height(site, s) + far * 0.045, -s), 6 + random() * 4.5, s);
+      trees.tree(new Vector3(side * (FRONT + 3 + far), this.height(site, s) + far * 0.045, -s), 6 + random() * 4.5, s);
     }
   }
 
@@ -54,15 +54,15 @@ export class Fields extends SceneryPart {
     const stalk = new CylinderGeometry(0.02, 0.035, 0.12, 5);
     for (let s = 12; s < level.plan.length - 10; s += 16 + random() * 22) {
       if (random() > 0.45) {
-        const far = 13 + random() * 18;
-        const foot = new Vector3(side * far, this.height(site, s) + 0.35 + (far - 13) * 0.045, -s);
+        const far = random() * 18;
+        const foot = new Vector3(side * (FRONT + 4 + far), this.height(site, s) + 0.35 + far * 0.045, -s);
         bales.put(LocalFrame.onHill(foot, random() * 3, -level.hills.slopeAt(s)), s);
         continue;
       }
       for (let i = 0; i < 7; i++) {
         const at = s + (random() - 0.5) * 4;
         const big = 0.8 + random() * 0.9;
-        const place = new Vector3(side * (9.8 + random() * 2), this.height(site, at) + 0.27 * big, -at);
+        const place = new Vector3(side * (FRONT + 0.85 + random() * 2), this.height(site, at) + 0.27 * big, -at);
         const writer = batch.at(s, materials.trim);
         writer.add(ball, new Matrix4().makeScale(big, big, big).setPosition(place), PUMPKIN.clone().multiplyScalar(0.85 + random() * 0.3));
         writer.add(stalk, new Matrix4().setPosition(place.x, place.y + 0.2 * big, place.z), STALK);
@@ -72,7 +72,7 @@ export class Fields extends SceneryPart {
 
   private barn(site: Site, side: number, s: number): void {
     const width = 11;
-    const foot = new Vector3(side * 21, this.height(site, s + width / 2) + 0.6, -(s + width / 2));
+    const foot = new Vector3(side * (FRONT + 12), this.height(site, s + width / 2) + 0.6, -(s + width / 2));
     site.houses.build(
       {
         width,

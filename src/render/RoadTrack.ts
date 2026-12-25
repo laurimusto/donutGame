@@ -35,6 +35,8 @@ export class RoadTrack {
   private next = 0;
   private wet = 0;
   private last: { x: number; z: number; half: number } | null = null;
+  /** Height of the lowest point of the donut, so the line lands on the right floor. */
+  private feet = Infinity;
 
   constructor(private readonly ground: Ground) {
     const index: number[] = [];
@@ -56,8 +58,12 @@ export class RoadTrack {
     this.fade(0);
   }
 
-  /** @param half half the width of the track, m */
-  update(dt: number, donut: Vector3, surface: Surface, isTouching: boolean, slip: number, half: number): void {
+  /**
+   * @param half half the width of the track, m
+   * @param feet height of the lowest point of the donut
+   */
+  update(dt: number, donut: Vector3, surface: Surface, isTouching: boolean, slip: number, half: number, feet: number): void {
+    this.feet = feet;
     this.wet = isTouching && surface === Surface.Icing ? WET_TIME : Math.max(0, this.wet - dt);
     const mark = isTouching ? this.inkFor(surface, slip) : null;
     if (!mark || donut.z > 0) this.last = null;
@@ -88,7 +94,7 @@ export class RoadTrack {
   }
 
   private corner(i: number, x: number, z: number): void {
-    const { height, surface } = this.ground.sample(x, z, this.sample);
+    const { height, surface } = this.ground.sample(x, z, this.sample, this.feet);
     this.position.setXYZ(i, x, height + (surface === Surface.Icing ? 0.062 : 0.018), z);
   }
 

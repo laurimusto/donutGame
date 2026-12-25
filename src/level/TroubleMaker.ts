@@ -1,0 +1,174 @@
+import { Bridge } from "./Bridge";
+import type { LevelPlan } from "./LevelPlan";
+import { LuckyGate } from "./LuckyGate";
+import { fitsUnderBridge, Obstacle, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
+import { StreetSection } from "./StreetSection";
+import type { StreetKit } from "./StreetSketch";
+import { SugarPad } from "./SugarPad";
+import type { SyrupPlan } from "./SyrupPuddle";
+import { WayFinder } from "./WayFinder";
+
+/** Things on a kilometre of road: at the start of the street, and at its end. */
+export type Rise = readonly [start: number, end: number];
+
+/** How hard a street is, besides its pieces. */
+export interface Trouble {
+  /** Parked things. */
+  parked: Rise;
+  /** Rolling pins that sweep across the road. */
+  rollers: Rise;
+  /** Cars that come towards the donut. */
+  traffic: Rise;
+  syrup: Rise;
+  /** Metres between two things on the same pavement, or nobody would need the road. */
+  pavement: Rise;
+  /** Free road on each side of the way that always stays open, m. Less is harder. */
+  clearance: number;
+}
+
+/** How hard a street is, as numbers. Grade 0 is for beginners, 9 for the last street, and there is no end. */
+export const troubleOf = (grade: number): Trouble => {
+  const g = Math.max(0, grade);
+  return {
+    parked: [2 + g * 1.4, 26 + g * 4.4],
+    rollers: [g * 0.5, 3 + g * 0.8],
+    traffic: g < 1 ? [0, 0] : [g * 0.4, 1.4 + g * 0.6],
+    syrup: [1.5 + g * 0.4, 6 + g * 0.6],
+    pavement: [38 - g, 24 - g],
+    clearance: Math.max(0.5, 0.95 - g * 0.045),
+  };
+};
+
+const FIRST = 105; // m from the slingshot
+const LAST = 72; // m before the cup
+const FURTHEST_OUT = StreetSection.ROAD - 1.1; // m from the middle
+const TRIES = 12; // for each thing
+const APART = 0.7; // m between two things
+/** Where things stand on the pavement, metres from the middle of the road. */
+const [KERB_SIDE, HOUSE_SIDE] = [StreetSection.ROAD + 1, StreetSection.WALL - 0.75];
+
+/**
+ * Puts more and more in the way, the further down the street. It never closes the
+ * road: a way past everything stays free, for a donut that can only steer.
+ */
+export class TroubleMaker {
+  private readonly obstacles: ObstaclePlan[];
+  private readonly syrup: SyrupPlan[];
+  private readonly way: WayFinder;
+
+  constructor(
+    private readonly street: LevelPlan,
+    private readonly kit: StreetKit,
+    private readonly trouble: Trouble,
+    private readonly random: () => number,
+  ) {
+    this.obstacles = [...street.obstacles];
+    this.syrup = [...street.syrup];
+    this.way = WayFinder.on(street, trouble.clearance);
+  }
+
+  fill(): LevelPlan {
+    const { parked, rollers, traffic, syrup } = this.trouble;
+    const { solid, cars = [] } = this.kit;
+    // What needs the most room comes first.
+    if (cars.length) this.scatter(traffic, (at) => this.stand(this.car(at, cars)));
+    this.scatter(rollers, (at) => this.stand(this.roller(at)));
+    this.scatter(syrup, (at) => this.pour(at));
+    this.scatter(parked, (at) => this.stand(this.parked(at, solid)));
+    for (const side of [-1, 1]) this.furnish(side);
+    return { ...this.street, obstacles: this.obstacles, syrup: this.syrup };
+  }
+
+  /** Tries places until enough of them have worked. More of them are near the end. */
+  private scatter([start, end]: Rise, put: (at: number) => boolean): void {
+    const length = this.street.length - FIRST - LAST;
+    let wanted = Math.round((((start + end) / 2) * length) / 1000);
+    for (let left = wanted * TRIES; left > 0 && wanted > 0; left--) {
+      const share = this.random();
+      if (this.random() * Math.max(start, end) > start + (end - start) * share) continue;
+      if (put(FIRST + share * length)) wanted--;
+    }
+  }
+
+  /** Puts things on one pavement, closer and closer. */
+  private furnish(side: number): void {
+    const [start, end] = this.trouble.pavement;
+    const { length } = this.street;
+    for (let at = this.between(48, 74); at < length - LAST; ) {
+      this.obstacles.push({ kind: this.pick(this.kit.pavement), at, x: side * this.between(KERB_SIDE, HOUSE_SIDE), yaw: this.between(0, 1.5) });
+      at += (start + ((end - start) * at) / length) * this.between(0.7, 1.3);
+    }
+  }
+
+  private between(low: number, high: number): number {
+    return low + (high - low) * this.random();
+  }
+
+  private pick<T>(list: readonly T[]): T {
+    return list[Math.floor(this.random() * list.length)]!;
+  }
+
+  private parked(at: number, kinds: readonly ObstacleKind[]): ObstaclePlan {
+    const isAcross = this.random() < 0.18;
+    return { kind: this.pick(kinds), at, x: this.between(-FURTHEST_OUT, FURTHEST_OUT), yaw: isAcross ? this.between(0.9, 1.5) : this.between(-0.5, 0.5) };
+  }
+
+  private roller(at: number): ObstaclePlan {
+    const sweep = this.between(1.3, 2.7);
+    const free = StreetSection.ROAD - sweep - 0.6;
+    return { kind: "roller", at, x: this.between(-free, free), sweep, sweepSpeed: this.between(2.2, 4.4), phase: this.random() };
+  }
+
+  private car(at: number, kinds: readonly ObstacleKind[]): ObstaclePlan {
+    const side = this.random() < 0.5 ? -1 : 1;
+    return { kind: this.pick(kinds), at, x: side * this.between(1.8, 4.6), drive: -this.between(6, 10), way: 34 };
+  }
+
+  private stand(plan: ObstaclePlan): boolean {
+    const mine = Obstacle.territory(plan);
+    const touches = this.obstacles.some((other) => {
+      const theirs = Obstacle.territory(other);
+      return mine.from < theirs.to + APART && mine.to > theirs.from - APART && mine.left < theirs.right + APART && mine.right > theirs.left - APART;
+    });
+    const { bridges } = this.street;
+    const isTooHigh = !fitsUnderBridge(plan.kind) && bridges.some(({ at, length }) => mine.to > at && mine.from < at + length);
+    if (touches || isTooHigh || !this.isFree(mine.from, mine.to, mine.left, mine.right, Boolean(plan.drive)) || !this.way.add(plan)) return false;
+    this.obstacles.push(plan);
+    return true;
+  }
+
+  private pour(at: number): boolean {
+    const halfWidth = this.between(1, 1.7);
+    const to = at + this.between(7, 11);
+    const x = this.between(-FURTHEST_OUT + 0.6, FURTHEST_OUT - 0.6);
+    const isNew = this.syrup.every((other) => at > other.to + 14 || to < other.from - 14);
+    if (!isNew || !this.isFree(at, to, x - halfWidth, x + halfWidth)) return false;
+    this.syrup.push({ from: at, to, x, halfWidth });
+    return true;
+  }
+
+  /**
+   * Nothing the donut wants to roll over is here, and none of the special roads.
+   * @param isPassing it does not stay, so it may cross a stripe of icing
+   */
+  private isFree(from: number, to: number, left: number, right: number, isPassing = false): boolean {
+    const { lanes, ramps, pads, powerUps, bridges, gates, walls } = this.street;
+    /** Does it stand on a strip of road? `before` and `after` are free metres at the ends of the strip. */
+    const isOn = (start: number, end: number, x: number, half: number, before: number, after: number) =>
+      to > start - before && from < end + after && right > x - half && left < x + half;
+    return !(
+      (!isPassing && lanes.some((lane) => isOn(lane.from, lane.to, lane.x, lane.halfWidth + 0.45, 3, 3))) ||
+      ramps.some((ramp) => isOn(ramp.at, ramp.at + ramp.length, ramp.x, ramp.width / 2 + 0.5, 12, 14)) ||
+      pads.some((pad) => isOn(pad.at, pad.at + SugarPad.LENGTH, pad.x, SugarPad.HALF_WIDTH + 0.4, 9, 8)) ||
+      powerUps.some((bubble) => isOn(bubble.at, bubble.at, bubble.x, 1.4, 7, 7)) ||
+      bridges.some(({ at, length, x, toX = x, halfWidth, gaps }) => {
+        const half = halfWidth + Bridge.MOUTH + 0.5;
+        // The way up, the place where the donut lands, and what you see through a hole.
+        const isUnderHole = gaps.some((gap) => isOn(gap.at, gap.at + gap.length, (x + toX) / 2, half + Math.abs(toX - x) / 2, 3, 6));
+        return isUnderHole || isOn(at, at + Bridge.RISE, x, half, 22, 0) || isOn(at + length, at + length, toX, half, 0, 30);
+      }) ||
+      gates.some(({ at }) => to > at - 24 && from < at + LuckyGate.LENGTH + 8) ||
+      walls.some((wall) => to > wall.from - 20 && from < wall.to + 4)
+    );
+  }
+}

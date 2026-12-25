@@ -37,6 +37,8 @@ export class ContactFinder {
   private lowest = 0;
   /** How much of a lump the road can feel, 1..0. */
   private firmness = 1;
+  /** Height of the lowest point of the donut, m. */
+  private feet = 0;
 
   constructor(
     private readonly ground: Ground,
@@ -45,6 +47,7 @@ export class ContactFinder {
 
   find(body: DonutBody, colliders: readonly Collider[], feel: DonutFeel): readonly Contact[] {
     this.used = 0;
+    this.feet = body.lowest;
     this.aimRing(body);
     this.touchGround(body, feel);
     this.touchWalls(body, feel);
@@ -56,7 +59,7 @@ export class ContactFinder {
 
   /** Lines up sample 0 with the point that touches first, so rolling is smooth. */
   private aimRing(body: DonutBody): void {
-    this.ground.sample(body.position.x, body.position.z, this.sample);
+    this.ground.sample(body.position.x, body.position.z, this.sample, this.feet);
     const lean = this.sample.normal.dot(body.axis);
     this.down.copy(this.sample.normal).negate().addScaledVector(body.axis, lean);
     if (this.down.lengthSq() < 1e-6) this.down.set(0, 0, 1).addScaledVector(body.axis, -body.axis.z);
@@ -80,7 +83,7 @@ export class ContactFinder {
     const foot = outline.footing(this.lowest, this.firmness);
     for (let i = 0; i < RING_SAMPLES; i++) {
       const ball = this.ringPoint(body, foot + (i / RING_SAMPLES) * Math.PI * 2);
-      const { height, normal, surface } = this.ground.sample(ball.x, ball.z, this.sample);
+      const { height, normal, surface } = this.ground.sample(ball.x, ball.z, this.sample, this.feet);
       const depth = tubeRadius - (ball.y - height) * normal.y;
       if (depth <= 0) continue;
       const contact = this.add(ball, normal, tubeRadius, depth);
@@ -122,9 +125,9 @@ export class ContactFinder {
 
   private touchCollider(body: DonutBody, collider: Collider, feel: DonutFeel): void {
     const { outerRadius, tubeRadius } = body.shape;
-    if (!collider.isNear(body.position, outerRadius)) return;
+    if (!collider.isNear(body.position, outerRadius, this.feet)) return;
 
-    this.moveSpotTowards(body, collider.centre);
+    this.moveSpotTowards(body, collider.guess(body.position));
     for (let i = 0; i < REFINE_STEPS; i++) {
       const distance = collider.distanceTo(this.spot, this.normal);
       if (!Number.isFinite(distance)) return;

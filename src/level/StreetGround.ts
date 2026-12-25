@@ -1,9 +1,11 @@
 import type { Ground, GroundSample } from "../physics/Ground";
 import { Surface } from "../physics/Surface";
+import type { Bridge } from "./Bridge";
 import type { HeightProfile } from "./HeightProfile";
 import type { IcingLane } from "./IcingLane";
 import type { Ramp } from "./Ramp";
 import { StreetSection } from "./StreetSection";
+import type { SyrupPuddle } from "./SyrupPuddle";
 
 export interface PavingPlan {
   from: number;
@@ -18,17 +20,27 @@ export class StreetGround implements Ground {
     private readonly road: Surface,
     private readonly paving: readonly PavingPlan[],
     private readonly lanes: readonly IcingLane[],
+    private readonly syrup: readonly SyrupPuddle[],
     private readonly ramps: readonly Ramp[],
+    private readonly bridges: readonly Bridge[],
     private readonly length: number,
     private readonly pitFloor: number,
   ) {}
 
-  sample(x: number, z: number, out: GroundSample): GroundSample {
+  sample(x: number, z: number, out: GroundSample, feet = Infinity): GroundSample {
     const s = -z;
     if (s > this.length) {
       out.height = this.pitFloor;
       out.surface = Surface.Wall;
       out.normal.set(0, 1, 0);
+      return out;
+    }
+
+    const bridge = this.bridges.find((one) => one.carries(x, s) && one.isHighEnough(s, feet));
+    if (bridge) {
+      out.height = bridge.floorAt(s);
+      out.surface = Surface.Waffle;
+      out.normal.set(0, 1, this.hills.slopeAt(s) + bridge.slopeAt(s)).normalize();
       return out;
     }
 
@@ -55,6 +67,7 @@ export class StreetGround implements Ground {
 
   private surfaceAt(x: number, s: number): Surface {
     if (!StreetSection.isRoad(x)) return Surface.Pavement;
+    if (this.syrup.some((puddle) => puddle.contains(x, s))) return Surface.Syrup;
     for (const lane of this.lanes) {
       if (lane.contains(x, s)) return Surface.Icing;
     }

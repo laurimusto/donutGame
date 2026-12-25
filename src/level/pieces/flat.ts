@@ -75,8 +75,8 @@ export class CrateWall extends StreetPiece {
   readonly length = 40;
 
   lay(sketch: StreetSketch, from: number, side: number): void {
-    const hole = side * sketch.pick([-2.4, -1.2, 1.2, 2.4]);
-    for (let x = -4.2; x <= 4.21; x += 1.05) if (Math.abs(x - hole) > 1.25) sketch.heavy(from + 20, x);
+    const hole = side * sketch.pick([-2.52, -1.26, 1.26, 2.52]);
+    for (let x = -4.2; x <= 4.21; x += 0.84) if (Math.abs(x - hole) > 0.9) sketch.heavy(from + 20, x);
     sketch.coins(from + 5, from + 17, 0, hole);
     sketch.coins(from + 23, from + 37, hole);
   }

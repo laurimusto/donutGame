@@ -1,12 +1,15 @@
 import { seededRandom } from "../seededRandom";
+import { Bridge } from "./Bridge";
 import type { CrumbPlan } from "./CrumbField";
 import { HeightProfile } from "./HeightProfile";
 import type { LevelPlan } from "./LevelPlan";
-import { Obstacle } from "./Obstacle";
+import { Obstacle, type ObstaclePlan } from "./Obstacle";
+import { StreetSection } from "./StreetSection";
 
 const START = 90; // m, nothing is hidden before this
 const END = 95; // m before the cup, where the flour sacks lead into the door
 const GRAVITY = 9.81; // m/s²
+const LOW = 0.8; // m from the ground to the middle of a crumb
 
 /** A kind of place where a crumb can hide. */
 abstract class HidingPlace {
@@ -27,8 +30,10 @@ abstract class HidingPlace {
 
 /** Next to the houses, where nobody rolls. */
 class OnThePavement extends HidingPlace {
+  private static readonly OUT = (StreetSection.ROAD + StreetSection.WALL) / 2;
+
   find(from: number, to: number, random: () => number): CrumbPlan {
-    return { at: from + (to - from) * random(), x: random() < 0.5 ? -7 : 7, height: 0.8 };
+    return { at: from + (to - from) * random(), x: random() < 0.5 ? -OnThePavement.OUT : OnThePavement.OUT, height: LOW };
   }
 }
 
@@ -56,31 +61,71 @@ class BehindSomething extends HidingPlace {
   private static readonly GAP = 5; // m
 
   find(from: number, to: number, random: () => number): CrumbPlan | null {
-    const { GAP } = BehindSomething;
     const { obstacles } = this.street;
     const spots = obstacles
-      .filter(({ drive }) => !drive)
-      .map((solid) => {
-        const { halfDepth, halfSpan } = Obstacle.footprint(solid);
-        // On the side with more room.
-        return { at: solid.at + halfDepth + GAP, x: solid.x - Math.sign(solid.x || 1) * halfSpan, height: 0.8 };
-      })
-      .filter((spot) => spot.at > from && spot.at < to && this.isCalm(spot) && obstacles.every(({ at, x }) => Math.abs(at - spot.at) > GAP - 1 || Math.abs(x - spot.x) > 3));
-    return this.pick(spots, random);
+      .filter(({ kind, drive, sweep, x }) => !drive && !sweep && kind !== "pillar" && Math.abs(x) < StreetSection.ROAD)
+      .map((solid) => ({ solid, spot: BehindSomething.behind(solid) }))
+      .filter(({ spot }) => spot.at > from && spot.at < to && this.isCalm(spot))
+      .map(({ solid, spot }) => ({ spot, crowd: this.crowdAt(spot, solid) }));
+    const fewest = Math.min(...spots.map(({ crowd }) => crowd));
+    return this.pick(spots.filter(({ crowd }) => crowd === fewest).map(({ spot }) => spot), random);
+  }
+
+  /** On the side with more room. */
+  private static behind(solid: ObstaclePlan): CrumbPlan {
+    const { halfDepth, halfSpan } = Obstacle.footprint(solid);
+    return { at: solid.at + halfDepth + BehindSomething.GAP, x: solid.x - Math.sign(solid.x || 1) * halfSpan, height: LOW };
+  }
+
+  /** How many other things stand on the way to this spot, or right behind it. */
+  private crowdAt({ at, x }: CrumbPlan, host: ObstaclePlan): number {
+    return this.street.obstacles.filter((other) => {
+      const { from, to, left, right } = Obstacle.territory(other);
+      return other !== host && to > at - 42 && from < at + 12 && left < x + 2.6 && right > x - 2.6;
+    }).length;
+  }
+}
+
+/** On the upper floor, for those who dare. */
+class OnABridge extends HidingPlace {
+  find(from: number, to: number, random: () => number): CrumbPlan | null {
+    const plan = this.pick(this.street.bridges.filter((one) => !one.hasRails && one.at + one.length / 2 > from && one.at + one.length / 2 < to), random);
+    if (!plan) return null;
+    const bridge = new Bridge(plan, () => 0);
+    const spots = Array.from({ length: 12 }, (_, i) => bridge.top + 6 + ((bridge.to - bridge.top - 12) * i) / 11);
+    const at = this.pick(spots.filter((s) => bridge.carries(bridge.middleAt(s), s) && plan.gaps.every((gap) => Math.abs(gap.at + gap.length / 2 - s) > 5)), random)!;
+    return { at, x: bridge.middleAt(at), height: bridge.liftAt(at) + LOW };
   }
 }
 
 /** Hides three golden crumbs on a street: one in each third, and each in another kind of place. */
 export class CrumbHider {
+  private static readonly PARTS = 3;
+
   hideOn(street: LevelPlan): LevelPlan {
     const random = seededRandom(Math.round(street.length * 13 + street.id.length));
     const pavement = new OnThePavement(street);
-    const places: readonly HidingPlace[] = [pavement, new OverAWaffle(street), new BehindSomething(street)];
-    const part = (street.length - START - END) / places.length;
-    const crumbs = places.map((place, i) => {
+    const places: HidingPlace[] = [new OnABridge(street), new OverAWaffle(street), new BehindSomething(street), pavement];
+    // Every street begins with another kind.
+    for (let i = street.id.length % places.length; i > 0; i--) places.push(places.shift()!);
+    const part = (street.length - START - END) / CrumbHider.PARTS;
+    const crumbs = Array.from({ length: CrumbHider.PARTS }, (_, i) => {
       const [from, to] = [START + part * i, START + part * (i + 1)];
-      return place.find(from, to, random) ?? pavement.find(from, to, random);
+      for (const place of places) {
+        const spot = place.find(from, to, random);
+        if (!spot) continue;
+        places.splice(places.indexOf(place), 1);
+        return spot;
+      }
+      return pavement.find(from, to, random);
     });
-    return { ...street, crumbs };
+    return { ...street, crumbs, obstacles: CrumbHider.clearPavement(street.obstacles, crumbs) };
+  }
+
+  /** Takes the things away that stand between the road and a crumb on the pavement. */
+  private static clearPavement(obstacles: readonly ObstaclePlan[], crumbs: readonly CrumbPlan[]): ObstaclePlan[] {
+    const { ROAD } = StreetSection;
+    const isInTheWay = ({ at, x }: ObstaclePlan) => crumbs.some((crumb) => Math.abs(crumb.x) > ROAD && x * Math.sign(crumb.x) > ROAD - 2.3 && at > crumb.at - 34 && at < crumb.at + 12);
+    return obstacles.filter((one) => !isInTheWay(one));
   }
 }

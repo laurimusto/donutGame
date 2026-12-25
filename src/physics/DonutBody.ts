@@ -49,6 +49,12 @@ export class DonutBody {
     return this.scale;
   }
 
+  /** Height of its lowest point, m. Lumps do not count. */
+  get lowest(): number {
+    const { ringRadius, tubeRadius } = this.shapeNow;
+    return this.position.y - tubeRadius - ringRadius * Math.sqrt(Math.max(0, 1 - this.axis.y ** 2));
+  }
+
   /** Jumps up at `speed` m/s, whatever it was doing before. */
   leap(speed: number): void {
     this.velocity.y = Math.max(this.velocity.y, 0) + speed;
