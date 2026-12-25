@@ -17,6 +17,7 @@ import { TapeShelf } from "./ghosts/TapeShelf";
 import { MISSIONS } from "./missions/catalogue";
 import { EndlessMissions } from "./missions/EndlessMissions";
 import type { Mission, RunFacts } from "./missions/Mission";
+import { Lessons } from "./Lessons";
 import { MissionBoard } from "./missions/MissionBoard";
 import { Rivals, type Rival } from "./Rivals";
 import type { Run } from "./Run";
@@ -91,6 +92,7 @@ export class PlayerProfile {
   /** The best run on every street, to see it again. */
   readonly tapes: TapeShelf;
   readonly crumbs: CrumbJar;
+  readonly lessons: Lessons;
   readonly atlas: StreetAtlas;
   readonly missions: MissionBoard;
   readonly goods: Goods;
@@ -110,6 +112,7 @@ export class PlayerProfile {
     this.scores = new ScoreBook(saved?.records);
     this.tapes = new TapeShelf(saved?.tapes);
     this.crumbs = new CrumbJar(saved?.crumbs);
+    this.lessons = new Lessons(saved?.lessons);
     this.atlas = new StreetAtlas(STREETS, this.scores);
     this.missions = new MissionBoard(MISSIONS, saved?.missions, new EndlessMissions());
     this.goods = new Goods(saved?.goods);
@@ -269,6 +272,7 @@ export class PlayerProfile {
       records: this.scores.toJSON(),
       tapes: this.tapes.toJSON(),
       crumbs: this.crumbs.toJSON(),
+      lessons: this.lessons.toJSON(),
       missions: this.missions.toJSON(),
       wardrobe: this.wardrobe.toJSON(),
       goods: this.goods.toJSON(),

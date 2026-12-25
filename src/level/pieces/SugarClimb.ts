@@ -3,10 +3,11 @@ import { StreetPiece } from "./StreetPiece";
 
 const STRIPE = 34; // m
 const CHANGE = 13; // m of bare road to get to the next stripe
+const REST = 90; // m without a power-up, before the next one can hang here
 
 /**
  * Uphill. Stripes of icing push the donut to the top, by turns on the left and
- * on the right. A power-up hangs where the donut has to change sides.
+ * on the right. Sometimes a power-up hangs where the donut has to change sides.
  */
 export class SugarClimb extends StreetPiece {
   constructor(readonly length: number) {
@@ -24,7 +25,7 @@ export class SugarClimb extends StreetPiece {
       sketch.light(s + 9, turn * -1.4);
       sketch.light(s + 9.6, turn * -2.4);
       if (to - s > 26) sketch.solid(s + 19, turn * -3.6);
-      if (end - to > CHANGE + 12) sketch.bubble(to + CHANGE / 2, 0);
+      if (end - to > CHANGE + 12 && to - sketch.lastBubble > REST) sketch.bubble(to + CHANGE / 2, 0);
       turn = -turn;
     }
   }

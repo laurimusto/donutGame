@@ -1,5 +1,8 @@
 import { MathUtils } from "three";
+import type { RoadMood } from "../../level/BoardPlan";
+import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
+import type { LuckyGate, LuckyLane } from "../../level/LuckyGate";
 import type { Contact } from "../../physics/Contact";
 import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
@@ -8,6 +11,12 @@ import type { Target } from "../outings/Outing";
 import type { Run, RunListener } from "../Run";
 
 const FULL_STEER = 58; // px
+/** What the colours of the special roads mean. */
+const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
+  risk: "Red is risky: many coins, easy to fall",
+  safe: "Green is safe",
+  luck: "Purple is pure luck. Pick a door!",
+};
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
 /** The donut is on its way. One finger steers, buttons hop and boost. */
@@ -102,6 +111,7 @@ export class RollState extends GameState implements RunListener {
     this.watchTargets();
     this.teachIcing(footing.surface);
     this.teachCrumbs();
+    this.teachRoads();
 
     if (run.reachedCup || run.phase === "over") this.endWait += dt;
     if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(game.outing.next(game, run));
@@ -155,6 +165,20 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.float(`${STUNT_NAMES[stunt.feat]} +${points}`);
   }
 
+  onBridge(bridge: Bridge, points: number): void {
+    this.effects.onBridge(bridge, points);
+    this.game.sound.stunt(1);
+    this.game.haptics.tap("medium");
+    this.game.ui.hud.float(bridge.plan.hasRails ? `Over the bridge! +${points}` : `Didn't fall! +${points}`);
+  }
+
+  onLuck(gate: LuckyGate, lane: LuckyLane): void {
+    this.effects.onLuck(gate, lane);
+    this.game.sound.luck(lane.fortune.kind);
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.say(lane.fortune.title, 1.6);
+  }
+
   onImpact(speed: number, contact: Contact): void {
     if (contact.target) return; // counted as a smash
     this.effects.onImpact(speed, contact);
@@ -192,6 +216,16 @@ export class RollState extends GameState implements RunListener {
     this.targets.shift();
     hud.say(next.cheer, 1.8);
     this.game.sound.buy();
+  }
+
+  /** Explains each kind of special road once, when the first one comes up. */
+  private teachRoads(): void {
+    const { run, game } = this;
+    const s = run.distance;
+    const isComing = (at: number) => at - s > 24 && at - s < 58;
+    const { boards, gates } = run.level.plan;
+    const mood = boards.find(({ at }) => isComing(at))?.mood ?? (gates.some(({ at }) => isComing(at)) ? "luck" : null);
+    if (mood && game.profile.lessons.isNew(mood)) game.ui.hud.say(MOOD_LESSONS[mood], 2.2);
   }
 
   /** Until the first one is found, the game tells where to look. */

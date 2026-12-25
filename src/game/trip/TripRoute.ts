@@ -1,13 +1,15 @@
 import { Deck } from "../../level/Deck";
 import type { LevelPlan } from "../../level/LevelPlan";
-import { ParkingAttendant } from "../../level/ParkingAttendant";
+
 import { FLAT_PIECES } from "../../level/pieces/flat";
 import { BowlingLane, BubbleChain, WaffleStairs } from "../../level/pieces/party";
 import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../../level/pieces/power";
+import { SPECIAL_ROADS } from "../../level/pieces/special";
 import { STEEP_PIECES } from "../../level/pieces/steep";
 import { StreetDesigner } from "../../level/StreetDesigner";
 import { STREET_KITS } from "../../level/StreetKits";
 import { helpOn, STREET_LOOKS, type StreetLook } from "../../level/streetLooks";
+import { TroubleMaker, troubleOf } from "../../level/TroubleMaker";
 import { seededRandom } from "../../seededRandom";
 import { EASY_START, TWISTS } from "./twists";
 import type { StreetOrder, Twist } from "./Twist";
@@ -54,12 +56,15 @@ export class TripRoute {
       medals: [0, 0, 0],
       seed: this.seed * 7 + number,
       kit: order.kit,
+      toughness: Math.min(1, number / 12),
     });
     const steep = new Deck(order.steep, random);
     const flat = new Deck(order.flat, random);
-    for (let i = 0; i < order.hills; i++) designer.hill(order.shape, steep.deal(), flat.deal());
+    const special = order.special.length ? new Deck(order.special, random).deal() : flat.deal();
+    const isSpecialAt = Math.floor(random() * order.hills);
+    for (let i = 0; i < order.hills; i++) designer.hill(order.shape, steep.deal(), i === isSpecialAt ? special : flat.deal());
 
-    const street = new ParkingAttendant(designer.finish(), order.kit.solid, random).fill(order.fullness);
+    const street = new TroubleMaker(designer.finish(), order.kit, order.trouble, random).fill();
     return { number, twist, plan: twist.bend(street, random) };
   }
 
@@ -78,7 +83,8 @@ export class TripRoute {
       },
       steep: STEEP,
       flat: FLAT,
-      fullness: 0.25 + far * 0.1 + Math.max(0, far - 8) * 0.07,
+      special: SPECIAL_ROADS,
+      trouble: troubleOf(far * 0.7 - 2.2),
     };
   }
 

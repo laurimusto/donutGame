@@ -44,7 +44,7 @@ export class CandyForest extends SceneryPart {
     const { level, batch, materials, trees, random } = site;
     for (let s = -24; s < level.plan.length + 26; s += 4 + random() * 5) {
       const far = random() ** 1.4 * 26;
-      const foot = new Vector3(side * (11 + far), this.height(site, s) + 0.1 + far * 0.045, -s);
+      const foot = new Vector3(side * (FRONT + 2 + far), this.height(site, s) + 0.1 + far * 0.045, -s);
       const glossy = batch.at(s, materials.carPaint);
       const kind = random();
       if (kind < 0.42) {

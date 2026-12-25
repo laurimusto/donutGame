@@ -19,6 +19,7 @@ interface Trouble {
 const TROUBLES: readonly Trouble[] = [
   { mod: "crust", text: "A crash ended your run.", happened: (run) => run.endedByCrash },
   { mod: "pin", text: "Your donut is lumpy: it hops and slides.", happened: (run) => run.spec.kneading < 0.4 },
+  { mod: "studs", text: "You fell off a bridge. Sharper steering helps.", happened: (run) => run.tally.falls > 0 },
   { mod: "band", text: "The start was too weak.", happened: (run) => !run.reachedCup && run.distance < 260 },
   { mod: "dough", text: "The things you hit took your speed.", happened: ({ world }) => world.energy.biggest === "crashes" },
   { mod: "studs", text: "You slid sideways a lot.", happened: ({ world }) => world.energy.biggest === "sliding" },

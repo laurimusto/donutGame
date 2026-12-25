@@ -9,7 +9,8 @@ export class GroundSample {
 }
 
 export interface Ground {
-  sample(x: number, z: number, out: GroundSample): GroundSample;
+  /** @param feet height of the lowest point of whatever asks. A floor above it does not count. */
+  sample(x: number, z: number, out: GroundSample, feet?: number): GroundSample;
 }
 
 /** Endless flat slope. Handy for checking physics against formulas. */

@@ -27,6 +27,7 @@ export interface LightMood {
 
 /** One column of the land beside the road. */
 export interface LandPoint {
+  /** Metres from where the pavement ends. */
   x: number;
   /** Height above the road, metres. */
   lift: number;

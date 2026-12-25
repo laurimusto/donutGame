@@ -131,6 +131,17 @@ export class GameScene {
     return { angle: Math.atan2(back, up), radius: Math.hypot(up, back) / shape.outerRadius };
   }
 
+  /** Is this spot of the screen on the donut, or close to it? CSS pixels. */
+  isOnDonut(x: number, y: number): boolean {
+    const { position, shape } = this.run.donut;
+    const { camera } = this.stage;
+    const middle = position.clone().project(camera);
+    const edge = position.clone().addScaledVector(new Vector3(0, 1, 0).applyQuaternion(camera.quaternion), shape.outerRadius).project(camera);
+    const [half, high] = [window.innerWidth / 2, window.innerHeight / 2];
+    const radius = Math.hypot((edge.x - middle.x) * half, (edge.y - middle.y) * high);
+    return Math.hypot(x - half * (1 + middle.x), y - high * (1 - middle.y)) < radius * 1.35;
+  }
+
   /** Sprinkles jump off the donut. */
   celebrate(): void {
     this.effects.celebrate(this.position);
@@ -177,7 +188,7 @@ export class GameScene {
     else this.trail.update(dt, this.position, this.velocity, this.groundAt(this.position), isRolling, viewer);
 
     this.ghosts.update(run.poseSeconds, this.position, viewer);
-    this.camera.update(dt, { position: this.position, velocity: this.velocity, pull: this.pull, size, rush: effects.rush });
+    this.camera.update(dt, { position: this.position, velocity: this.velocity, pull: this.pull, size, rush: effects.rush, bridge: run.bridge });
     street.update(dt, viewer, this.position, stage.pixels, isRolling && run.isOnIcing);
     stage.followWithSun(this.position);
     stage.render(dt);
@@ -186,12 +197,13 @@ export class GameScene {
   private markRoad(dt: number, isRolling: boolean): void {
     const { footing } = this.run.world;
     const { tubeRadius } = this.run.donut.shape;
-    this.street.track.update(dt, this.position, footing.surface, isRolling && footing.airTime < 0.05, footing.slipSpeed, tubeRadius * 0.62);
+    this.street.track.update(dt, this.position, footing.surface, isRolling && footing.airTime < 0.05, footing.slipSpeed, tubeRadius * 0.62, this.run.donut.lowest);
   }
 
-  /** Height of the road, or of the coffee at the end of it. */
-  private groundAt({ z }: Vector3): number {
-    const { hills, plan, cup } = this.street.level;
-    return -z > plan.length + 0.5 ? cup.centre.y : hills.heightAt(-z);
+  /** Height of the road or the bridge under this spot, or of the coffee at the end of the road. */
+  private groundAt({ x, y, z }: Vector3): number {
+    const { level } = this.street;
+    if (-z > level.plan.length + 0.5) return level.cup.centre.y;
+    return level.bridgeUnder(x, -z, y)?.floorAt(-z) ?? level.hills.heightAt(-z);
   }
 }

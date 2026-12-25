@@ -4,7 +4,7 @@ import { VIEW_DISTANCE } from "../Stage";
 import { RockBuilder } from "./RockBuilder";
 import { FRONT, SceneryPart, type Site } from "./SceneryPart";
 
-const [NEAR, FAR] = [10.6, 120]; // m from the middle of the road
+const [NEAR, FAR] = [FRONT + 1.65, 120]; // m from the middle of the road
 const BELOW = 0.8; // m under the road
 const STEP = 5; // m
 

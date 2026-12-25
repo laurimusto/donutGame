@@ -1,6 +1,6 @@
 # Builds, signs and sends the app to TestFlight. You do not need your own Mac.
 #
-#   git tag v0.4.0 && git push origin v0.4.0
+#   git tag v0.5.0 && git push origin v0.5.0
 #
 # Needs a paid Apple Developer account, the app and its products in App Store
 # Connect (see README.md), and four secrets in Settings > Environments > app-store:

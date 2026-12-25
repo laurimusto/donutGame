@@ -40,6 +40,11 @@ class Passing {
     if (this.nearest < 0.4) this.touched = true;
   }
 
+  /** The donut rolls on a bridge over it. That is no stunt. */
+  ignore(): void {
+    this.touched = true;
+  }
+
   judge(speed: number): Stunt | null {
     if (this.touched || speed < FAST_ENOUGH) return null;
     if (this.wasAbove) return { feat: "over", amount: 1 };
@@ -65,10 +70,14 @@ export class StuntJudge {
     for (const passing of this.nearby()) passing.spoil();
   }
 
-  /** Call after every physics step. Returns the stunts that just ended. */
-  watch(): Stunt[] {
+  /**
+   * Call after every physics step. Returns the stunts that just ended.
+   * @param isUpstairs the donut is on a bridge, and everything parked is under it
+   */
+  watch(isUpstairs: boolean): Stunt[] {
     const done: (Stunt | null)[] = [this.landing()];
     for (const passing of this.nearby()) {
+      if (isUpstairs) passing.ignore();
       passing.measure(this.donut);
       const { at, halfDepth } = passing.obstacle;
       if (-this.donut.position.z - at < halfDepth + WATCH_UNTIL) continue;

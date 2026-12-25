@@ -4,8 +4,8 @@ import { Pool } from "../physics/forces/Pool";
 
 /** The goal: a giant cup of coffee. The street runs in through a doorway. */
 export class FinishCup {
-  static readonly RADIUS = 7;
-  static readonly DOOR_HALF_WIDTH = 5.5;
+  static readonly RADIUS = 8.3;
+  static readonly DOOR_HALF_WIDTH = 6.7;
   private static readonly DROP = 1.3; // coffee level below the road
   private static readonly DEPTH = 3;
 

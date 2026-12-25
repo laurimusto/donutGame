@@ -16,6 +16,8 @@ import { ObstacleView } from "./ObstacleView";
 import { PowerUpView } from "./PowerUpView";
 import { PropView } from "./PropView";
 import { RoadTrack } from "./RoadTrack";
+import { LuckyDiscs } from "./roads/LuckyDiscs";
+import { SyrupView } from "./roads/SyrupView";
 import type { TextureLibrary } from "./TextureLibrary";
 import type { Theme } from "./themes/Theme";
 import { Weather } from "./Weather";
@@ -33,6 +35,8 @@ export class StreetSet {
   private readonly cup: CupView;
   private readonly pads: CaramelView;
   private readonly icing: IcingView;
+  private readonly syrup: SyrupView;
+  private readonly discs: LuckyDiscs;
   private readonly obstacles: ObstacleView;
   private readonly powerUps: PowerUpView;
   private readonly crumbs: CrumbView;
@@ -48,17 +52,20 @@ export class StreetSet {
     this.props = new PropView(level.props, materials);
     this.coins = new CoinView(level.coins.items);
     this.icing = new IcingView(level, materials);
+    this.syrup = new SyrupView(level, materials);
+    this.discs = new LuckyDiscs(level);
     this.obstacles = new ObstacleView(level, theme, materials);
     this.powerUps = new PowerUpView(level);
     this.crumbs = new CrumbView(level.crumbs.items);
     this.track = new RoadTrack(level.ground);
     this.cup = new CupView(level, theme, materials);
     const { LENGTH, HALF_WIDTH } = SugarPad;
-    this.pads = new CaramelView(level, level.pads.map(({ plan }) => ({ from: plan.at, length: LENGTH, x: plan.x, halfWidth: HALF_WIDTH })));
+    this.pads = new CaramelView(level, level.plan.pads.map(({ at, x }) => ({ from: at, length: LENGTH, x, halfWidth: HALF_WIDTH })));
     this.best = new BestMarker(level);
     this.shadow = new ContactShadow(level.ground);
     this.weather = theme.weather ? new Weather(theme.weather) : null;
     this.group.add(this.view.group, this.props.group, this.coins.mesh, this.cup.group, this.pads.mesh, this.best.group, this.shadow.mesh);
+    this.group.add(this.syrup.group, this.discs.group);
     this.group.add(this.icing.group, this.obstacles.group, this.powerUps.group, this.crumbs.group, this.track.mesh);
     if (this.weather) this.group.add(this.weather.points);
   }
@@ -67,6 +74,7 @@ export class StreetSet {
   reset(): void {
     this.coins.reset();
     this.obstacles.reset();
+    this.discs.reset();
     this.powerUps.reset();
     this.crumbs.reset();
     this.track.reset();
@@ -92,6 +100,8 @@ export class StreetSet {
     this.cup.update(dt, viewer.z);
     this.pads.update(dt);
     this.icing.update(dt, isOnIcing);
+    this.syrup.update();
+    this.discs.update(dt, viewer);
     this.obstacles.update(dt, viewer);
     this.powerUps.update(dt, viewer);
     this.crumbs.update(dt, viewer, donut);

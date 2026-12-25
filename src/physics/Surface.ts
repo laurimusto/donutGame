@@ -23,6 +23,8 @@ export class Surface {
   static readonly MoonDust = new Surface("moondust", 1.3, 1.8);
   static readonly Icing = new Surface("icing", 0.2, 0.35);
   static readonly Waffle = new Surface("waffle", 1.1, 1);
+  /** Sticky: it holds the donut back, but it does not slide. */
+  static readonly Syrup = new Surface("syrup", 1.15, 14, 0);
   static readonly Wall = new Surface("wall", 0.5, 0);
   /** Sacks of flour: soft, and dusty enough to slide along. */
   static readonly Flour = new Surface("flour", 0.06, 0, 0);

@@ -13,6 +13,8 @@ const CRUST = new Color("#b5742c");
 const CRUMB = new Color("#efc27a");
 const STEP = 1; // m between rows of vertices
 export const STREET_START = -34;
+/** Here the pavement ends under the houses, and the land begins. Metres from the middle of the road. */
+const LAND_FROM = StreetSection.WALL + 1;
 
 interface Column {
   x: number;
@@ -62,10 +64,10 @@ export class StreetView {
     const track = 1 - this.theme.ground.tracks;
     const half: Column[] = [
       { x: 0, lift: 0, shade: 0.95 },
-      { x: 1, lift: 0, shade: 0.99 },
-      { x: 1.35, lift: 0, shade: track },
-      { x: 2.15, lift: 0, shade: track * 1.02 },
-      { x: 2.5, lift: 0, shade: 1.02 },
+      { x: 1.4, lift: 0, shade: 0.99 },
+      { x: 1.8, lift: 0, shade: track },
+      { x: 2.7, lift: 0, shade: track * 1.02 },
+      { x: 3.1, lift: 0, shade: 1.02 },
       { x: ROAD - 0.35, lift: 0, shade: 0.88 },
       { x: ROAD, lift: 0, shade: 0.62 },
     ];
@@ -75,7 +77,7 @@ export class StreetView {
   /** Curb, pavement and the land behind it. */
   private layEdges(side: -1 | 1): void {
     const { plan } = this.level;
-    const { ROAD, CURB_WIDTH, CURB_HEIGHT } = StreetSection;
+    const { ROAD, CURB_WIDTH, CURB_HEIGHT, WALL } = StreetSection;
     const { ground } = this.theme;
     const place = (columns: readonly LandPoint[]): Column[] =>
       side > 0 ? [...columns] : columns.map((c) => ({ ...c, x: -c.x })).reverse();
@@ -89,8 +91,8 @@ export class StreetView {
     const walk = place([
       { x: edge, lift: CURB_HEIGHT, shade: 0.86 },
       { x: edge + 0.3, lift: CURB_HEIGHT, shade: 1 },
-      { x: 8.3, lift: CURB_HEIGHT, shade: 0.96 },
-      { x: 9.4, lift: CURB_HEIGHT, shade: 0.62 },
+      { x: WALL - 0.1, lift: CURB_HEIGHT, shade: 0.96 },
+      { x: LAND_FROM, lift: CURB_HEIGHT, shade: 0.62 },
     ]);
     const land = ground.isLandTinted ? this.materials.tintedSurface(ground.land) : this.materials.surface(ground.land);
     const isGreen = ground.walk === ground.land;
@@ -98,7 +100,7 @@ export class StreetView {
     this.strip(STREET_START, plan.length, curb, this.materials.surface(ground.walk === "snow" ? "snow" : "pavement"), 1.3, new Color(ground.curbTint));
     this.strip(STREET_START, plan.length, walk, walkway, isGreen ? 3 : 2, isGreen ? ground.landTint : new Color(ground.walkTint));
     const shape = side > 0 ? ground.landRight : ground.landLeft;
-    this.strip(STREET_START - 40, plan.length + 60, place(shape), land, 3, ground.landTint, 4);
+    this.strip(STREET_START - 40, plan.length + 60, place(shape.map((point) => ({ ...point, x: LAND_FROM + point.x }))), land, 3, ground.landTint, 4);
   }
 
   /** A long carpet that follows the hills. Columns run from left to right. */
@@ -143,7 +145,7 @@ export class StreetView {
     };
     for (let s = 14; s < plan.length - 8; s += 7.5) paint(0, s, 0.14, 3);
     for (const at of [8, 122, 342, 484]) {
-      for (let x = -4.4; x <= 4.4; x += 0.98) paint(x, at, 0.5, 2.6);
+      for (let x = -5.39; x <= 5.4; x += 0.98) paint(x, at, 0.5, 2.6);
     }
   }
 

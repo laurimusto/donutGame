@@ -1,8 +1,10 @@
 import { Quaternion, Vector3 } from "three";
+import type { Bridge } from "../level/Bridge";
 import type { Coin } from "../level/CoinField";
 import type { Crumb } from "../level/CrumbField";
 import type { IcingLane } from "../level/IcingLane";
 import type { Level } from "../level/Level";
+import type { LuckyGate, LuckyLane } from "../level/LuckyGate";
 import type { Obstacle } from "../level/Obstacle";
 import type { Bubble } from "../level/PowerUpField";
 import type { Prop } from "../level/Prop";
@@ -17,6 +19,7 @@ import { AirDrag } from "../physics/forces/AirDrag";
 import { CrustBounce } from "../physics/forces/CrustBounce";
 import type { ElasticBand } from "../physics/forces/ElasticBand";
 import { FizzJet } from "../physics/forces/FizzJet";
+import { Glide } from "../physics/forces/Glide";
 import { Gravity } from "../physics/forces/Gravity";
 import { JellyHop } from "../physics/forces/JellyHop";
 import { Jet } from "../physics/forces/Jet";
@@ -39,6 +42,8 @@ const CRASH_SPEED = 5; // m/s
 /** A run that stops this soon after a crash was ended by it. Seconds. */
 const CRASH_MEMORY = 4;
 const STUCK_TIME = 1.6; // s without getting further = the run is over
+/** Less than this in all that time does not count: the donut only creeps. Metres. */
+const CREEP = 0.5;
 /** Past the door there is only one way left: down into the coffee. From a high flight that takes a while. */
 const DROP_TIME = 12; // s
 /**
@@ -55,6 +60,8 @@ const STANDARD_RADIUS = 0.55;
 const CRUSHING_SIZE = 1.35;
 /** m/s. Feats do not make a donut faster than this. */
 const FASTEST_KICK = 52;
+/** Smooth things that the donut slides along. Touching them is not a crash. */
+const SMOOTH: readonly Surface[] = [Surface.Porcelain, Surface.Flour];
 
 export type RunPhase = "held" | "rolling" | "over";
 
@@ -69,6 +76,10 @@ export interface RunListener {
   /** A giant donut rolled over something that was parked. */
   onCrush(obstacle: Obstacle, points: number): void;
   onStunt(stunt: Stunt, points: number): void;
+  /** The donut has reached the end of a bridge. */
+  onBridge(bridge: Bridge, points: number): void;
+  /** The donut went through a lucky door, and now it sees what it has got. */
+  onLuck(gate: LuckyGate, lane: LuckyLane): void;
   onImpact(speed: number, contact: Contact): void;
   /** The crust, or a shield, bounced over something solid. */
   onSave(savesLeft: number, byShield: boolean): void;
@@ -86,6 +97,12 @@ export interface RunTally {
   crushed: number;
   hops: number;
   saves: number;
+  /** Bridges that it rolled over to the end. */
+  bridges: number;
+  /** Bridges that it fell off. */
+  falls: number;
+  /** Lucky doors. */
+  doors: number;
   /** Longest flight, seconds on the screen. */
   longestFlight: number;
 }
@@ -103,7 +120,7 @@ export class Run {
   readonly hop: JellyHop;
   readonly crust: CrustBounce;
   readonly band: ElasticBand;
-  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
+  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, doors: 0, longestFlight: 0 };
   readonly sheet: ScoreSheet;
   readonly powers: PowerRack;
   /** Golden crumbs that were found on the way. */
@@ -125,10 +142,13 @@ export class Run {
   private readonly previousPosition = new Vector3();
   private readonly previousOrientation = new Quaternion();
   private phaseNow: RunPhase = "held";
+  private bridgeNow: Bridge | null = null;
   private crashedSpeed = 0;
   private speedBefore = 0;
   private leftover = 0;
   private furthest = 0;
+  /** Where the donut was when it last really got on. */
+  private mark = 0;
   private stuckFor = 0;
   private topSpeedSeen = 0;
   private clock = 0;
@@ -154,11 +174,12 @@ export class Run {
     const { gravity, air = 1 } = level.plan;
     this.crust = new CrustBounce(spec.crustSaves, spec.crustKeeps, gravity);
     this.pool = level.cup.pour(gravity);
-    this.sugar = new SugarRush(level.pads, rules.padPush);
-    this.icing = new SugarRush(level.lanes, rules.icingPush);
+    const isAbove = () => this.bridgeNow !== null;
+    this.sugar = new SugarRush(level.pads, rules.padPush, isAbove);
+    this.icing = new SugarRush(level.lanes, rules.icingPush, isAbove);
     const runway = new SugarRush([this.slingshot], rules.padPush);
     const pushes = [this.band, runway, this.sugar, this.icing, this.turbo, this.fizz];
-    const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...pushes, this.hop, this.yeast, this.crust, this.steering, this.pool];
+    const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...pushes, this.hop, this.yeast, this.crust, this.steering, new Glide(this.steering), this.pool];
     this.world = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
     this.judge = new StuntJudge(level, this.donut, this.world.footing);
     this.world.listener = { onImpact: (speed, contact) => this.reportImpact(speed, contact) };
@@ -221,6 +242,11 @@ export class Run {
   /** Speed as seen on the screen, m/s. */
   get speed(): number {
     return this.donut.speed * PLAY_SPEED;
+  }
+
+  /** The bridge that carries the donut right now. Null on the street. */
+  get bridge(): Bridge | null {
+    return this.bridgeNow;
   }
 
   /** The donut touches a stripe of icing, and the icing pushes. */
@@ -287,6 +313,7 @@ export class Run {
     this.speedBefore = this.donut.speed;
     this.level.drive(dt, -this.donut.position.z);
     this.world.step(dt);
+    this.takeSpecialRoads();
     if (this.crashedSpeed > 0) this.useCrust();
     if (!this.splashed) {
       this.clock += dt;
@@ -329,7 +356,7 @@ export class Run {
       const points = this.award("pad");
       this.listener?.onPad(pad, points);
     }
-    for (const stunt of this.judge.watch()) {
+    for (const stunt of this.judge.watch(this.bridgeNow !== null)) {
       if (stunt.feat === "air") {
         this.tally.longestFlight = Math.max(this.tally.longestFlight, (stunt.amount * 0.5) / PLAY_SPEED);
       } else {
@@ -337,6 +364,27 @@ export class Run {
       }
       const points = this.award(stunt.feat, stunt.amount);
       this.listener?.onStunt(stunt, points);
+    }
+  }
+
+  /** Notices bridges and lucky doors. */
+  private takeSpecialRoads(): void {
+    const { level, donut } = this;
+    const { x, z } = donut.position;
+    const s = -z;
+    const before = this.bridgeNow;
+    this.bridgeNow = level.bridgeUnder(x, s, donut.lowest);
+    if (before && !this.bridgeNow && s < before.to) this.tally.falls++;
+    if (before && !this.bridgeNow && s >= before.to) {
+      this.tally.bridges++;
+      const points = this.award("bridge", before.worth);
+      this.listener?.onBridge(before, points);
+    }
+    for (const gate of level.gates) {
+      if (!gate.isReached(s)) continue;
+      this.tally.doors++;
+      const lane = gate.open(x);
+      this.listener?.onLuck(gate, lane);
     }
   }
 
@@ -359,7 +407,7 @@ export class Run {
   }
 
   private reportImpact(speed: number, contact: Contact): void {
-    if (!contact.isGround && !contact.target && contact.surface !== Surface.Porcelain) {
+    if (!contact.isGround && !contact.target && !SMOOTH.includes(contact.surface)) {
       this.judge.spoil();
       if (speed > CRASH_SPEED && contact.normal.y < 0.7) this.crashedSpeed = this.speedBefore;
     }
@@ -374,7 +422,7 @@ export class Run {
     const s = -this.donut.position.z;
     const { x } = this.donut.position;
     const hit = this.level.obstacles.find(
-      ({ at, plan, halfDepth, halfSpan }) => Math.abs(at - s) < halfDepth + 1 && Math.abs(plan.x - x) < halfSpan + 1,
+      (one) => Math.abs(one.at - s) < one.halfDepth + 1 && Math.abs(one.x - x) < one.halfSpan + 1,
     );
     const { isShielded } = this.crust;
     if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) return;
@@ -389,9 +437,9 @@ export class Run {
     const { position, shape } = this.donut;
     const s = -position.z;
     for (const obstacle of this.level.obstacles) {
-      const { at, plan, halfDepth, halfSpan, collider } = obstacle;
+      const { at, x, halfDepth, halfSpan, collider } = obstacle;
       if (!collider.enabled || Math.abs(at - s) > halfDepth + shape.outerRadius + 0.5) continue;
-      if (Math.abs(plan.x - position.x) > halfSpan + shape.tubeRadius + 0.15) continue;
+      if (Math.abs(x - position.x) > halfSpan + shape.tubeRadius + 0.15) continue;
       if (position.y - shape.outerRadius > collider.centre.y + obstacle.half.y) continue; // flies over it
       collider.enabled = false;
       this.tally.crushed++;
@@ -413,8 +461,9 @@ export class Run {
 
   private checkEnd(dt: number): void {
     const reached = -this.donut.position.z;
-    if (reached > this.furthest + 0.02) {
-      this.furthest = reached;
+    this.furthest = Math.max(this.furthest, reached);
+    if (this.furthest > this.mark + CREEP) {
+      this.mark = this.furthest;
       this.stuckFor = 0;
     } else if (!this.band.isHooked || this.donut.speed < 0.5) {
       this.stuckFor += dt;

@@ -5,6 +5,9 @@ export interface Pickup {
   taken: boolean;
 }
 
+/** Height of the road, or of the floor of a bridge over it. */
+export type HeightAt = (x: number, s: number, isUp?: boolean) => number;
+
 /** Things that hang over the road until the donut takes them. */
 export class PickupField<Item extends Pickup> {
   constructor(readonly items: readonly Item[]) {}

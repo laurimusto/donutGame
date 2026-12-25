@@ -14,15 +14,17 @@ export class WaffleStairs extends StreetPiece {
   }
 }
 
-/** Power-ups on the left and on the right, like street lamps. */
+/** Three power-ups, on the left and on the right, with something in between. */
 export class BubbleChain extends StreetPiece {
   readonly length = 74;
 
   lay(sketch: StreetSketch, from: number, side: number): void {
-    for (let i = 0; i < 5; i++) {
-      const x = side * (i % 2 ? -1.9 : 1.9);
-      sketch.bubble(from + 5 + i * 16, x);
-      if (i < 4) sketch.coins(from + 8 + i * 16, from + 18 + i * 16, x, -x);
+    for (let i = 0; i < 3; i++) {
+      const x = side * (i % 2 ? -2.2 : 2.2);
+      sketch.bubble(from + 5 + i * 31, x);
+      if (i === 2) continue;
+      sketch.coins(from + 9 + i * 31, from + 32 + i * 31, x, -x);
+      sketch.solid(from + 20 + i * 31, x);
     }
   }
 }

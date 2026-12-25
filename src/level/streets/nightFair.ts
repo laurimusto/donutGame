@@ -1,5 +1,6 @@
 import { Surface } from "../../physics/Surface";
-import { CrateWall, IcingRun, ParkedMess, SmashAlley, SugarStrip, Zigzag } from "../pieces/flat";
+import { CrateWall, IcingRun, ParkedMess, SugarStrip } from "../pieces/flat";
+import { CakeBridge, Fork, LuckyRoads, SwingingFloor, UpperFloor } from "../pieces/special";
 import { DoubleJump, RushHour, Slalom, SugarJump, WaffleJump } from "../pieces/steep";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
@@ -14,14 +15,15 @@ export const nightFair = new StreetDesigner({
   road: Surface.Asphalt,
   seed: 58,
   kit: STREET_KITS.night,
+  toughness: 0.7,
 })
-  .hill({ steep: 0.3, flat: -0.005, climb: 8 }, new RushHour(), new SugarStrip())
-  .hill({ steep: 0.29, flat: -0.015, climb: 9 }, new SugarJump(), new SmashAlley(), new Zigzag())
+  .hill({ steep: 0.3, flat: -0.005, climb: 8 }, new RushHour(), new LuckyRoads())
+  .hill({ steep: 0.29, flat: -0.015, climb: 9 }, new SugarJump(), new UpperFloor())
   .hill({ steep: 0.29, flat: -0.02, climb: 10 }, new Slalom(), new CrateWall(), new SugarStrip())
-  .hill({ steep: 0.29, flat: -0.02, climb: 11 }, new DoubleJump(), new ParkedMess(), new SmashAlley())
-  .hill({ steep: 0.29, flat: -0.02, climb: 11 }, new RushHour(), new IcingRun(), new CrateWall())
-  .hill({ steep: 0.29, flat: -0.02, climb: 12 }, new WaffleJump(), new SugarStrip(), new Zigzag())
-  .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new SugarJump(), new ParkedMess(), new SmashAlley())
-  .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new Slalom(), new SugarStrip(), new CrateWall())
-  .hill({ steep: 0.3, flat: -0.025, climb: 7 }, new SugarJump(), new IcingRun(), new SmashAlley())
+  .hill({ steep: 0.29, flat: -0.02, climb: 11 }, new DoubleJump(), new CakeBridge())
+  .hill({ steep: 0.29, flat: -0.02, climb: 11 }, new LuckyRoads(), new IcingRun(), new ParkedMess())
+  .hill({ steep: 0.29, flat: -0.02, climb: 12 }, new WaffleJump(), new SwingingFloor())
+  .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new SugarJump(), new Fork())
+  .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new LuckyRoads(), new SugarStrip(), new CrateWall())
+  .hill({ steep: 0.3, flat: -0.025, climb: 7 }, new SugarJump(), new UpperFloor())
   .finish();

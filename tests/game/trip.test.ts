@@ -16,7 +16,7 @@ import { Bot } from "../../tools/Bot";
 const DAY = "2026-12-24";
 const cup = { score: 5000, reachedCup: true };
 const crash = { score: 900, reachedCup: false };
-const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, longestFlight: 0 };
+const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, doors: 0, longestFlight: 0 };
 const finished = (run: Partial<FinishedRun>): FinishedRun => ({
   distance: 400, distanceCoins: 57, pickedCoins: 10, reachedCup: false, score: 900, topSpeed: 20, tally, sheet: { bestMultiplier: 1 }, crumbs: [], ...run,
 });
@@ -58,12 +58,12 @@ describe("TripRoute", () => {
       for (let number = 1; number <= 13; number++) {
         const { plan, twist } = route.stopAt(number);
         const { obstacles } = new Level(plan);
-        for (const { plan: solid, halfDepth, canDrive } of obstacles) {
-          if (canDrive) continue;
+        for (const { plan: solid, halfDepth, motion } of obstacles) {
+          if (motion) continue;
           const name = `${twist.id}, seed ${seed}, stop ${number}, ${solid.at.toFixed(0)} m`;
           expect(solid.at - halfDepth, name).toBeGreaterThan(15);
           const beside = obstacles.filter((other) => Math.abs(other.plan.at - solid.at) < 3);
-          const free = Array.from({ length: 81 }, (_, i) => -4 + i * 0.1).filter((x) => beside.every((other) => Math.abs(x - other.plan.x) > other.halfSpan + 0.3));
+          const free = Array.from({ length: 105 }, (_, i) => -5.2 + i * 0.1).filter((x) => beside.every((other) => Math.abs(x - other.plan.x) > other.halfSpan + 0.3));
           expect(free.length, name).toBeGreaterThan(8);
         }
       }

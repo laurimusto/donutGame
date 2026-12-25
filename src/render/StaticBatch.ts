@@ -1,4 +1,4 @@
-import { Group, Mesh, type Material, type Vector3 } from "three";
+import { Group, Mesh, type Material, type Matrix4, type Vector3 } from "three";
 import { MeshWriter } from "./MeshWriter";
 
 const BLOCK_LENGTH = 100; // m
@@ -7,6 +7,16 @@ interface Batch {
   writer: MeshWriter;
   material: Material;
   castShadow: boolean;
+}
+
+/** A part of the big meshes that can still be bent later, such as a car that gets flattened. */
+export class Slice {
+  constructor(private readonly parts: readonly { writer: MeshWriter; from: number; to: number }[]) {}
+
+  /** Moves all its corners, measured from where they were built. */
+  shape(matrix: Matrix4): void {
+    for (const { writer, from, to } of this.parts) writer.move(from, to, matrix);
+  }
 }
 
 /**
@@ -25,6 +35,14 @@ export class StaticBatch {
       this.batches.set(key, batch);
     }
     return batch.writer;
+  }
+
+  /** Remembers everything that `draw` puts into the batch as one piece. */
+  slice(draw: () => void): Slice {
+    const before = new Map([...this.batches.values()].map(({ writer }) => [writer, writer.size]));
+    draw();
+    const parts = [...this.batches.values()].map(({ writer }) => ({ writer, from: before.get(writer) ?? 0, to: writer.size }));
+    return new Slice(parts.filter(({ from, to }) => to > from));
   }
 
   build(): StaticStreet {

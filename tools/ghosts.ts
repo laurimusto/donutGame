@@ -33,6 +33,8 @@ interface Driver {
 /** All runs that came close to one medal. */
 class Reel {
   readonly takes: { score: number; tape: RunTape }[] = [];
+  /** In case nobody comes close enough. */
+  private closest: { score: number; tape: RunTape } | null = null;
   /** Whoever came closest so far. */
   best: Driver | null = null;
   private miss = Infinity;
@@ -48,14 +50,15 @@ class Reel {
 
   watch(run: Run, driver: Driver): void {
     const miss = Math.abs(run.score / this.wanted - 1);
-    if (miss < this.miss) [this.miss, this.best] = [miss, driver];
-    if (miss < CLOSE && !this.isFull) this.takes.push({ score: run.score, tape: run.tape });
+    const take = { score: run.score, tape: run.tape };
+    if (miss < this.miss) [this.miss, this.best, this.closest] = [miss, driver, take];
+    if (miss < CLOSE && !this.isFull) this.takes.push(take);
   }
 
   /** The one in the middle, sorted by distance. */
   get pick(): Recording {
     const sorted = [...this.takes].sort((a, b) => a.tape.distance - b.tape.distance);
-    const { score, tape } = sorted[Math.floor(sorted.length / 2)]!;
+    const { score, tape } = sorted[Math.floor(sorted.length / 2)] ?? this.closest!;
     return { medal: this.medal, score, marks: tape.toJSON() };
   }
 }
@@ -69,6 +72,7 @@ class Recorder {
   constructor(plan: LevelPlan) {
     this.level = new Level(plan);
     this.random = seededRandom(Math.round(plan.length));
+    this.level.luck = this.random;
     this.reels = new Rivals(plan).all.map(({ medal, score }) => new Reel(medal, score));
   }
 

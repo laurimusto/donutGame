@@ -1,8 +1,9 @@
-import { Color, CylinderGeometry, Vector3 } from "three";
-import type { Obstacle } from "../../level/Obstacle";
+import { Color, CylinderGeometry, OctahedronGeometry, Vector3 } from "three";
+import { OBSTACLE_SIZES, type Obstacle } from "../../level/Obstacle";
 import { LocalFrame } from "../LocalFrame";
 import type { Materials } from "../Materials";
 import type { StaticBatch } from "../StaticBatch";
+import { TreeBuilder } from "../TreeBuilder";
 import { VehicleBuilder } from "../VehicleBuilder";
 import type { Theme } from "../themes/Theme";
 import { RockBuilder } from "./RockBuilder";
@@ -26,6 +27,7 @@ export class ObstacleBuilder {
   private readonly vehicles: VehicleBuilder;
   private readonly stalls: StallBuilder;
   private readonly bales: StrawBale;
+  private readonly trees: TreeBuilder;
   private readonly cakes = CREAMS.map(([cream, paper]) => cupcake(0.95, cream, paper));
 
   constructor(
@@ -37,6 +39,7 @@ export class ObstacleBuilder {
     this.vehicles = new VehicleBuilder(batch, materials);
     this.stalls = new StallBuilder(batch, materials, theme.lampsLit);
     this.bales = new StrawBale(batch, materials);
+    this.trees = new TreeBuilder(batch, materials, theme.plants, random);
   }
 
   /** @param slope height change per metre down the street */
@@ -53,7 +56,74 @@ export class ObstacleBuilder {
     else if (kind === "cheese") this.cheese(frame, at);
     else if (kind === "cupcake") this.batch.at(at, this.materials.carPaint).add(this.cakes[index % this.cakes.length]!, frame.at(0, 0, 0), PLAIN);
     else if (kind === "boat") this.boat(frame, new Color(HULLS[index % HULLS.length]!), at);
+    else if (kind === "pillar") this.pillar(frame, at);
+    else if (kind === "planter") this.planter(frame, index, at);
+    else if (kind === "roller") this.roller(frame, at);
     else this.stalls.stand(frame, new Color(CAR_COLOURS[index % CAR_COLOURS.length]!), at, this.random);
+  }
+
+  /** A round tub with a bush and a few flowers. */
+  private planter(frame: LocalFrame, index: number, s: number): void {
+    const trim = this.batch.at(s, this.materials.trim);
+    const [clay, rim, soil] = [new Color("#b8694a"), new Color("#d48a66"), new Color("#4a3426")];
+    trim.add(new CylinderGeometry(0.47, 0.37, 0.52, 18), frame.at(0, 0.26, 0), clay);
+    trim.add(new CylinderGeometry(0.52, 0.5, 0.1, 18), frame.at(0, 0.53, 0), rim);
+    trim.add(new CylinderGeometry(0.45, 0.45, 0.02, 14), frame.at(0, 0.585, 0), soil);
+    this.trees.bush(frame.point(0, 0.86, 0), 0.4, s);
+    const petals = new Color(["#ffd447", "#ff7fae", "#ffffff"][index % 3]!);
+    const bud = new OctahedronGeometry(0.055, 1);
+    for (let i = 0; i < 9; i++) {
+      const [angle, up] = [i * 2.4, 0.25 + ((i * 7) % 9) / 12];
+      const out = Math.sqrt(1 - up ** 2) * 0.46;
+      trim.add(bud, frame.at(Math.cos(angle) * out, 0.86 + up * 0.44, Math.sin(angle) * out), petals);
+    }
+  }
+
+  /** A stick of striped sugar with a foot and a head. */
+  private pillar(frame: LocalFrame, s: number): void {
+    const { x: radius, y: half } = OBSTACLE_SIZES.pillar;
+    const glossy = this.batch.at(s, this.materials.carPaint);
+    const [red, white] = [new Color("#e02a4c"), new Color("#fffaf2")];
+    const [turns, around, rows] = [3.2, 14, 26];
+    const p = (i: number, k: number) => {
+      const angle = (k / around) * Math.PI * 2;
+      return frame.point(Math.cos(angle) * radius * 0.86, (i / rows) * half * 2, -Math.sin(angle) * radius * 0.86);
+    };
+    for (let i = 0; i < rows; i++) {
+      for (let k = 0; k < around; k++) {
+        const isRed = (((i / rows) * turns + k / around) % 0.5) < 0.25;
+        glossy.quad([p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k)], isRed ? red : white);
+      }
+    }
+    const plate = new CylinderGeometry(radius * 1.35, radius * 1.6, 0.12, 18);
+    glossy.add(plate, frame.at(0, 0.06, 0), white);
+    glossy.add(plate, frame.at(0, half * 2 - 0.05, 0, Math.PI), white);
+  }
+
+  /** A rolling pin. Light and dark stripes show that it turns. */
+  private roller(frame: LocalFrame, s: number): void {
+    const { y: radius, z: half } = OBSTACLE_SIZES.roller;
+    const wood = this.batch.at(s, this.materials.carPaint);
+    const [light, dark, grip] = [new Color("#e6b273"), new Color("#a8652f"), new Color("#c8324f")];
+    const [around, body] = [20, half * 0.72];
+    const p = (k: number, z: number, r = radius) => {
+      const angle = (k / around) * Math.PI * 2;
+      return frame.point(Math.cos(angle) * r, radius + Math.sin(angle) * r, z);
+    };
+    for (let k = 0; k < around; k++) {
+      const tint = k % 5 === 0 ? dark : light;
+      wood.quad([p(k + 1, body), p(k, body), p(k, -body), p(k + 1, -body)], tint);
+      for (const end of [body, -body]) {
+        const [a, b] = end > 0 ? [k, k + 1] : [k + 1, k];
+        wood.quad([p(a, end), p(b, end), p(b, end, 0.12), p(a, end, 0.12)], tint);
+      }
+    }
+    const handle = new CylinderGeometry(0.13, 0.16, half - body, 14).rotateX(Math.PI / 2);
+    const knob = new CylinderGeometry(0.17, 0.17, 0.07, 14).rotateX(Math.PI / 2);
+    for (const side of [-1, 1]) {
+      wood.add(handle, frame.at(0, radius, (side * (half + body)) / 2), grip);
+      wood.add(knob, frame.at(0, radius, side * (half - 0.03)), light);
+    }
   }
 
   /** Made of whatever the ground is made of here. */

@@ -1,7 +1,8 @@
 import { Surface } from "../../physics/Surface";
-import { SmashAlley, SugarStrip, Zigzag } from "../pieces/flat";
-import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../pieces/power";
-import { DoubleJump, RushHour, SugarJump, WaffleJump } from "../pieces/steep";
+import { SmashAlley } from "../pieces/flat";
+import { CarPark, IcingRiver, IcingSlide, MarshmallowLeap } from "../pieces/power";
+import { CakeBridge, Fork, LuckyRoads, SwingingFloor, UpperFloor } from "../pieces/special";
+import { RushHour, SugarJump, WaffleJump } from "../pieces/steep";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
 
@@ -15,11 +16,12 @@ export const candyForest = new StreetDesigner({
   road: Surface.Chocolate,
   seed: 23,
   kit: STREET_KITS.candy,
+  toughness: 0.2,
 })
-  .hill({ steep: 0.3, flat: 0.01, climb: 6 }, new IcingSlide(), new SmashAlley())
-  .hill({ steep: 0.29, flat: 0, climb: 8 }, new WaffleJump(), new IcingRiver(), new CoinStorm())
-  .hill({ steep: 0.3, flat: -0.005, climb: 8 }, new DoubleJump(), new CarPark())
-  .hill({ steep: 0.29, flat: 0, climb: 9 }, new SugarJump(), new Zigzag(), new MarshmallowLeap())
-  .hill({ steep: 0.3, flat: -0.005, climb: 9 }, new RushHour(), new IcingRiver(), new SugarStrip())
-  .hill({ steep: 0.31, flat: 0, climb: 6 }, new IcingSlide(), new CoinStorm())
+  .hill({ steep: 0.3, flat: 0.01, climb: 6 }, new IcingSlide(), new SmashAlley(), new Fork())
+  .hill({ steep: 0.29, flat: 0, climb: 8 }, new WaffleJump(), new UpperFloor())
+  .hill({ steep: 0.3, flat: -0.005, climb: 8 }, new LuckyRoads(), new CarPark())
+  .hill({ steep: 0.29, flat: 0, climb: 9 }, new SugarJump(), new CakeBridge(), new MarshmallowLeap())
+  .hill({ steep: 0.3, flat: -0.005, climb: 9 }, new RushHour(), new IcingRiver())
+  .hill({ steep: 0.31, flat: 0, climb: 6 }, new LuckyRoads(), new SwingingFloor())
   .finish();

@@ -18,9 +18,17 @@ export abstract class Collider {
     readonly reach: number,
   ) {}
 
-  /** Quick check, so the solver can skip things that are far away. */
-  isNear(point: Vector3, margin: number): boolean {
+  /**
+   * Quick check, so the solver can skip things that are far away.
+   * @param _feet height of the lowest point of the donut, for things that only stop it upstairs or downstairs
+   */
+  isNear(point: Vector3, margin: number, _feet: number): boolean {
     return point.distanceTo(this.centre) <= this.reach + margin;
+  }
+
+  /** In which direction a ring around `point` touches first. The search for the exact spot starts there. */
+  guess(_point: Vector3): Vector3 {
+    return this.centre;
   }
 
   /**

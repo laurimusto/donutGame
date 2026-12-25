@@ -25,6 +25,7 @@
 .title-panel .foot { position: absolute; inset: auto var(--side) var(--bottom); display: grid; justify-items: center; gap: 16px; }
 .title-panel nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(100%, 420px); padding-bottom: 7px; }
 .title-panel .hint { font-size: 21px; line-height: 1.2; text-align: center; text-wrap: balance; max-width: 15em; }
+.title-panel .hint small { display: block; margin-top: 4px; font-size: 15px; line-height: 1.25; -webkit-text-stroke-width: 4px; }
 .finger { display: block; width: 50px; height: 50px; margin: 0 auto 4px; -webkit-text-stroke: 0; animation: pull 2s ease-in-out infinite; }
 .finger svg { width: 100%; height: 100%; }
 @keyframes pull { 0%, 12% { transform: translateY(-26px) scale(1.08); } 20% { transform: translateY(-26px) scale(.94); } 70% { transform: translateY(14px) scale(.94); } 82%, 100% { transform: translateY(14px) scale(1.1); opacity: 0; } }
@@ -36,6 +37,7 @@
 .aiming header { transform: translateY(calc(-100% - 100px)) !important; }
 .title-panel .foot, .title-panel .street, .title-panel .sound, .goals { transition: opacity .2s; }
 .aiming .foot, .aiming .street, .aiming .sound, .aiming .goals { opacity: 0; }
+.looking .foot, .looking .street, .looking .sound, .looking .goals { opacity: 0; }
 .aiming .power { opacity: 1; }
 
 @media (max-height: 700px) {

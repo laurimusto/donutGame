@@ -2,9 +2,10 @@ import { Vector3 } from "three";
 import { BoxCollider } from "../physics/Collider";
 import { Surface } from "../physics/Surface";
 import { FinishCup } from "./FinishCup";
+import { StreetSection } from "./StreetSection";
 
 const LENGTH = 10; // m of street
-const WIDEST = 8.8; // m from the middle of the road
+const WIDEST = StreetSection.WALL + 0.4; // m from the middle of the road
 const NARROWEST = FinishCup.DOOR_HALF_WIDTH - 0.05;
 const NARROWING = WIDEST - NARROWEST;
 const FACE = Math.hypot(LENGTH, NARROWING);

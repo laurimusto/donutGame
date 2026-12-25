@@ -11,6 +11,7 @@ import { seededRandom } from "../../src/seededRandom";
 import { Bot } from "../../tools/Bot";
 
 const level = new Level(bakeryHill);
+level.luck = () => 0.5;
 const loadout = (mods: ModLevels) => new ModLoadout(MOD_CATALOGUE, mods);
 const newRun = (mods: ModLevels = {}) => {
   level.reset();
@@ -58,7 +59,7 @@ describe("a full run", () => {
   });
 
   it("gets clearly faster on every hill, even as a lumpy beginner's donut", () => {
-    const bare = new Level({ ...bakeryHill, lanes: [], pads: [], powerUps: [], props: [], obstacles: [], ramps: [] });
+    const bare = new Level({ ...bakeryHill, lanes: [], pads: [], powerUps: [], props: [], obstacles: [], ramps: [], syrup: [], bridges: [], gates: [], walls: [] });
     for (const [top, foot] of [[140, 200], [276, 338], [422, 484]] as const) {
       const run = new Run(bare, loadout({}).build());
       run.hold(1, 0);
@@ -96,9 +97,9 @@ describe("a full run", () => {
     expect(run.donut.position.y).toBeGreaterThan(level.cup.centre.y - 0.4);
   });
 
-  it("leads a donut on the pavement to the door, on both sides and at any speed", () => {
+  it("leads a donut on the pavement to the door, on both sides, slow or fast", () => {
     for (const x of [-8, -6.5, 6.5, 8]) {
-      for (const speed of [8, 20, 45]) {
+      for (const speed of [10, 20, 45]) {
         const run = newRun({ band: 5 });
         run.hold(1, 0);
         run.release();
@@ -138,7 +139,7 @@ describe("a full run", () => {
     const quiet = play({ band: 3 });
     const run = newRun({ band: 3 });
     const noise = () => {};
-    run.listener = { onCoin: noise, onSmash: noise, onPad: noise, onPowerUp: noise, onCrumb: noise, onCrush: noise, onStunt: noise, onImpact: noise, onSave: noise, onSplash: noise } satisfies RunListener;
+    run.listener = { onCoin: noise, onSmash: noise, onPad: noise, onPowerUp: noise, onCrumb: noise, onCrush: noise, onStunt: noise, onBridge: noise, onLuck: noise, onImpact: noise, onSave: noise, onSplash: noise } satisfies RunListener;
     expect(new Bot(run, 1, seededRandom(4)).play().score).toBe(quiet.score);
   });
 

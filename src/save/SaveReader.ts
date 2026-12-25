@@ -30,6 +30,7 @@ export class SaveReader {
       trip: null,
       records: best ? { [FIRST_STREET]: { furthest: best, top: [{ score: best, distance: best, day: "" }] } } : {},
       tapes: {},
+      lessons: [],
       crumbs: {},
       missions: { done: [], progress: {} },
       wardrobe: { bought: [], worn: {} },
@@ -49,6 +50,7 @@ export class SaveReader {
       trip: SaveReader.trip(data.trip),
       records: SaveReader.records(data.records),
       tapes: SaveReader.tapes(data.tapes),
+      lessons: SaveReader.texts(data.lessons),
       crumbs: SaveReader.crumbs(data.crumbs),
       missions: { done: SaveReader.texts(missions.done), progress: SaveReader.numbers(missions.progress) },
       wardrobe: { bought: SaveReader.texts(wardrobe.bought), worn: SaveReader.textMap(wardrobe.worn) },
@@ -86,8 +88,8 @@ export class SaveReader {
   /** Saves from before the ghosts have none. */
   private static tapes(value: unknown): Record<string, TapeSave> {
     const tapes = Object.entries(SaveReader.object(value)).map(([street, raw]) => {
-      const { day, marks } = SaveReader.object(raw);
-      return [street, { day: SaveReader.text(day), marks: Array.isArray(marks) ? marks.filter(Number.isFinite) : [] }];
+      const { day, edition, marks } = SaveReader.object(raw);
+      return [street, { day: SaveReader.text(day), edition: SaveReader.count(edition), marks: Array.isArray(marks) ? marks.filter(Number.isFinite) : [] }];
     });
     return Object.fromEntries(tapes) as Record<string, TapeSave>;
   }

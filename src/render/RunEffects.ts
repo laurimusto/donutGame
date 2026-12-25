@@ -2,6 +2,7 @@ import { Color, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera
 import type { Run, RunListener } from "../game/Run";
 import type { Coin } from "../level/CoinField";
 import type { Crumb } from "../level/CrumbField";
+import type { LuckyGate, LuckyLane } from "../level/LuckyGate";
 import type { Obstacle } from "../level/Obstacle";
 import type { Bubble } from "../level/PowerUpField";
 import type { Prop } from "../level/Prop";
@@ -33,6 +34,7 @@ const LOOSE = new Map<Surface, Burst>([
   [Surface.Sand, BURSTS.sand],
   [Surface.MoonDust, BURSTS.ash],
   [Surface.Wet, BURSTS.spray],
+  [Surface.Syrup, BURSTS.syrup],
 ]);
 
 /** Splashes, sparks, shakes and glow: everything that reacts to a run. */
@@ -116,6 +118,19 @@ export class RunEffects implements RunListener {
   }
 
   onStunt(): void {}
+
+  onBridge(): void {
+    this.camera.kick(10);
+    this.crumbs.burst(BURSTS.sprinkles, this.run.donut.position, this.behind(0.8), 1.2);
+  }
+
+  onLuck(gate: LuckyGate, lane: LuckyLane): void {
+    const { at } = gate.plan;
+    this.spot.copy(this.run.level.placeAt(lane.x, at + 1)).y += 3;
+    const isGood = lane.fortune.kind !== "syrup" && lane.fortune.kind !== "nothing";
+    this.crumbs.burst(isGood ? BURSTS.sprinkles : BURSTS.crumbs, this.spot, this.behind(0.7), isGood ? 2.4 : 1.2);
+    if (isGood) this.camera.kick(9);
+  }
 
   onImpact(speed: number, contact: Contact): void {
     const force = MathUtils.clamp((speed - 1.8) / 9, 0, 1);

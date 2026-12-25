@@ -1,3 +1,4 @@
+import type { FortuneKind } from "../level/fortunes";
 import type { PowerUpKind } from "../level/PowerUpField";
 import { Surface } from "../physics/Surface";
 
@@ -16,6 +17,7 @@ const ROLL_SOUND = new Map<Surface, [number, number]>([
   [Surface.Sand, [400, 0.75]],
   [Surface.Basalt, [700, 0.75]],
   [Surface.MoonDust, [240, 0.45]],
+  [Surface.Syrup, [210, 0.8]],
 ]);
 
 /** Each power-up has its own little melody: steps of a scale, and the shape of the tone. */
@@ -26,6 +28,15 @@ const MELODIES: Readonly<Record<PowerUpKind, readonly [steps: readonly number[],
   giant: [[-12, -5, 0, 7], "square"],
   bounce: [[0, 12, 5, 17], "triangle"],
   double: [[7, 11, 14, 19], "triangle"],
+};
+
+/** What a lucky door sounds like: up for good luck, down for bad. Steps of a scale. */
+const LUCK: Readonly<Record<FortuneKind, readonly number[]>> = {
+  jackpot: [0, 4, 7, 12, 16, 19, 24],
+  boost: [0, 7, 12, 19],
+  gift: [4, 7, 12, 16],
+  syrup: [0, -1, -2, -3, -6],
+  nothing: [0, -3],
 };
 
 /** Where the sound goes: the speaker, or a file for a promo clip. */
@@ -192,6 +203,14 @@ export class SoundKit {
     [0, 4, 7, 12, 16].forEach((step, i) => {
       this.tone(523 * 2 ** (step / 12), 0.34, 0.15, "triangle", undefined, i * 0.09);
       this.tone(1046 * 2 ** (step / 12), 0.26, 0.05, "sine", undefined, i * 0.09);
+    });
+  }
+
+  luck(kind: FortuneKind): void {
+    const isGood = LUCK[kind][1]! > 0;
+    LUCK[kind].forEach((step, i) => {
+      const pitch = (isGood ? 587 : 247) * 2 ** (step / 12);
+      this.tone(pitch, isGood ? 0.26 : 0.3, isGood ? 0.15 : 0.2, isGood ? "triangle" : "sawtooth", isGood ? undefined : pitch * 0.94, i * (isGood ? 0.065 : 0.15));
     });
   }
 

@@ -33,7 +33,7 @@ export class ContactShadow {
 
   /** `upright` 1 = rolling on the edge, 0 = lying flat. `size` 1 = a normal donut. */
   update(donut: Vector3, lowest: number, upright: number, size = 1): void {
-    this.ground.sample(donut.x, donut.z, this.sample);
+    this.ground.sample(donut.x, donut.z, this.sample, donut.y - lowest);
     const gap = Math.max(0, donut.y - lowest - this.sample.height);
     this.mesh.visible = gap < 1.2;
     this.mesh.material.opacity = Math.max(0, 1 - gap / 1.2) * 0.85;
