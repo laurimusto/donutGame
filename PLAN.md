@@ -171,7 +171,8 @@ into `main` when the "done when" line is true. Every push to `main` builds the a
 
 ## Not checked yet
 
-- The iOS build and the TestFlight upload: they need GitHub's Mac, and the upload
-  needs your Apple Developer account. Both have never run.
+- The TestFlight upload: it needs your Apple Developer account and has never run.
+  The unsigned iPhone build works on GitHub since 25 December 2026, but nobody has
+  opened it on an iPhone yet.
 - Real purchases and Game Center: tested against stand-ins, never against Apple.
 - Speed, sound and vibration on a real iPhone.
