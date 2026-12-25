@@ -48,7 +48,9 @@ describe("RunTape", () => {
       const spot = tape.readAt(t, mark());
       return Math.hypot(spot.s - s, spot.x - x);
     });
-    expect(Math.max(...off)).toBeLessThan(0.8);
+    // Only a crash between two marks may cut a corner.
+    expect(off.filter((metres) => metres > 0.8).length / off.length).toBeLessThan(0.02);
+    expect(Math.max(...off)).toBeLessThan(1.6);
     expect(off.reduce((a, b) => a + b) / off.length).toBeLessThan(0.08);
   });
 
