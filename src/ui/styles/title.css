@@ -52,7 +52,13 @@
 .title-panel .aside { position: absolute; top: 41%; inset-inline: 24px; text-align: center; font-size: 22px; line-height: 1.2; text-wrap: balance; opacity: 0; transition: opacity .25s; }
 .title-panel .aside.on { opacity: 1; }
 .power small { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: max-content; max-width: 86vw; text-align: center; color: #fff; font: 400 17px/1.15 var(--display); -webkit-text-stroke: 4px var(--cocoa); paint-order: stroke fill; }
+.title-panel .lesson { min-width: 210px; margin-bottom: 2px; }
+.at-school .goals { display: none; }
 .at-school nav { grid-template-columns: 1fr; width: 210px; }
 @media (max-height: 700px) {
   .title-panel .tilt { top: calc(var(--top) + 170px); }
+}
+/* No room for both on a small phone */
+@media (max-height: 700px) {
+  .offers-lesson .hint .finger, .offers-lesson .hint small { display: none; }
 }

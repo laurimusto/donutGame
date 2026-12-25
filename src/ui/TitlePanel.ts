@@ -29,6 +29,7 @@ export class TitlePanel extends Panel {
        <div class="power" aria-hidden="true"><i></i><b></b><small></small></div>
        <div class="foot">
          <p class="hint"><span class="finger">${ICONS.finger}</span>Pull the donut back, then let go<small>Swipe to the side to look around</small></p>
+         <button class="btn small lesson" data-lesson hidden>Tutorial, 1 minute</button>
          <nav>
            <button class="btn plain small" data-map>Streets<i class="badge" hidden></i></button>
            <button class="btn plain small" data-kitchen>Upgrades<i class="badge" hidden></i></button>
@@ -44,6 +45,7 @@ export class TitlePanel extends Panel {
     this.onTap("[data-looks]", actions.openLooks);
     this.onTap("[data-sound]", () => this.showSound(actions.toggleSound()));
     this.onTap("[data-skip]", actions.leaveSchool);
+    this.onTap("[data-lesson]", () => actions.travel(SchoolOuting.ID));
     this.onTap("[data-knock]", actions.knock);
     this.find("[data-tilt]").hidden = !Tilt.isPossible;
     this.onTap("[data-tilt]", () => {
@@ -77,6 +79,10 @@ export class TitlePanel extends Panel {
     this.root.classList.toggle("at-school", isSchool);
     for (const id of ["map", "kitchen", "looks"]) this.find(`[data-${id}]`).hidden = isSchool;
     this.find("[data-skip]").hidden = !isSchool;
+    // Players from before the school was built have never seen it. The button stays until they have.
+    const offersLesson = !isSchool && outing.donuts === null && !profile.lessons.knows(SchoolOuting.ID);
+    this.find("[data-lesson]").hidden = !offersLesson;
+    this.root.classList.toggle("offers-lesson", offersLesson);
     if (isSchool) this.find(".medal-slot").innerHTML = "";
     // Two things to know about the start, one after the other.
     this.write(".hint small", isSchool || profile.runs % 2 === 1 ? "Far for speed, a little for easy steering" : "Swipe to the side to look around");

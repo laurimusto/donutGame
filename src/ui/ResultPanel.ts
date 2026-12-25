@@ -78,7 +78,7 @@ export class ResultPanel extends Sheet {
     this.find(".chase").hidden = isSchool;
     this.find("[data-kitchen]").hidden = trip !== null || isSchool;
     this.find("[data-map]").hidden = trip === null;
-    this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : isSchool && run.reachedCup ? "To Bakery Hill" : "Roll again");
+    this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : isSchool && run.reachedCup ? "Leave school" : "Roll again");
     const facts = [`${Math.floor(run.distance)} m`, `${run.sheet.bestMultiplier}x combo`, `${Math.round(run.topSpeed * 3.6)} km/h`];
     if (run.reachedCup) facts.push(`${run.seconds.toFixed(1)} s to the coffee`);
     this.write(".facts", isTripOver ? `The box is empty. ${trip.cups} ${trip.cups === 1 ? "cup" : "cups"} on this trip` : facts.join(", "));

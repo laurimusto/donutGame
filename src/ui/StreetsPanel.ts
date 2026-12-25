@@ -14,9 +14,9 @@ import { ICONS, TRAIT_ICONS } from "./icons";
 import { RoadTrip } from "../game/trip/RoadTrip";
 import { crumbRow, donutRow, medalRow, Sheet } from "./Panel";
 
-const ALL = [DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id), SchoolOuting.ID];
+const ALL = [SchoolOuting.ID, DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
 
-/** The list of streets: what is good and bad about each one, and what there is to win. Today's street and the road trip stand on top, the school at the end. */
+/** The list of streets: what is good and bad about each one, and what there is to win. The school, today's street and the road trip stand on top. */
 export class StreetsPanel extends Sheet {
   constructor(parent: HTMLElement, actions: GameActions) {
     super(

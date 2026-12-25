@@ -74,6 +74,7 @@ export class Game implements GameView {
   private readonly curtain: Curtain;
   private readonly breaks: AdBreaks;
   /** An ad stands before the next run. */
+  private beforeSchool: LevelPlan | null = null;
   private isBreakDue = false;
   private knocks = 0;
   private level: Level;
@@ -220,6 +221,7 @@ export class Game implements GameView {
     const plan = street === DailyStreet.ID ? this.today.plan : this.profile.atlas.find(street);
     if (plan && this.profile.atlas.isOpen(street)) {
       await this.pauseForAd();
+      if (street === SchoolOuting.ID && this.plan !== plan) this.beforeSchool = this.plan;
       await this.moveTo(plan);
     }
   }
@@ -246,10 +248,10 @@ export class Game implements GameView {
     else this.go(this.outing.begin(this));
   }
 
-  /** From the school to the first real street. */
+  /** From the school to the street where the player came from. New players go to the first one. */
   async leaveSchool(): Promise<void> {
     this.profile.lessons.isNew(SchoolOuting.ID);
-    await this.moveTo(this.profile.atlas.streets[0]!, "Now with real traffic");
+    await this.moveTo(this.beforeSchool ?? this.profile.atlas.streets[0]!, "Now with real traffic");
   }
 
   /** Shows an ad when one is due. The street stands still and is quiet meanwhile. */
