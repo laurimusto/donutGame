@@ -31,16 +31,22 @@ export class PhysicsWorld {
 
   private readonly finder: ContactFinder;
   private readonly moved = new Vector3();
+  private rollingShare = 1;
 
   constructor(
     readonly donut: DonutBody,
-    readonly feel: DonutFeel,
+    private readonly feel: DonutFeel,
     ground: Ground,
     private readonly forces: readonly Force[],
     private readonly colliders: ColliderSource = { near: () => [] },
     wallDistance = Infinity,
   ) {
     this.finder = new ContactFinder(ground, wallDistance);
+  }
+
+  /** From now on the donut loses only this share of the usual speed as it rolls. */
+  easeRolling(share: number): void {
+    this.rollingShare = share;
   }
 
   step(dt = PhysicsWorld.STEP): void {
@@ -68,7 +74,7 @@ export class PhysicsWorld {
     const after = this.donut.kineticEnergy;
     this.energy.add(contacts.every((contact) => contact.isGround) ? "sliding" : "crashes", before - after);
 
-    for (const contact of contacts) contact.resistRolling(this.donut);
+    for (const contact of contacts) contact.resistRolling(this.donut, this.rollingShare);
     this.energy.add("rolling", after - this.donut.kineticEnergy);
   }
 

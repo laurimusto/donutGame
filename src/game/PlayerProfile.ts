@@ -365,17 +365,22 @@ export class PlayerProfile {
 
   /** @param cups reached on this road trip */
   private factsOf(run: FinishedRun, street: string, cups = 0): RunFacts {
-    return {
-      ...run.tally,
-      street,
-      cups,
-      crumbs: this.crumbs.total,
-      distance: run.distance,
-      score: run.score,
-      topSpeed: run.topSpeed * 3.6,
-      combo: run.sheet.bestMultiplier,
-      reachedCup: run.reachedCup,
-      seconds: run.seconds,
-    };
+    return factsOf(run, { street, cups, crumbs: this.crumbs.total });
   }
+}
+
+/** What missions, challenges and secrets get to see of a run. */
+export function factsOf(run: Omit<FinishedRun, "crumbs">, { street, cups = 0, crumbs = 0 }: { street: string; cups?: number; crumbs?: number }): RunFacts {
+  return {
+    ...run.tally,
+    street,
+    cups,
+    crumbs,
+    distance: run.distance,
+    score: run.score,
+    topSpeed: run.topSpeed * 3.6,
+    combo: run.sheet.bestMultiplier,
+    reachedCup: run.reachedCup,
+    seconds: run.seconds,
+  };
 }

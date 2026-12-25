@@ -8,6 +8,8 @@ import { Outing, type Target } from "./Outing";
 /** The donut of the school is already round. The player's own one is not. */
 const SCHOOL_DONUT = { pin: 7, band: 2, studs: 4, jelly: 2 };
 
+const SLOWEST = 10; // m/s
+
 /** The first street. It teaches, and it does not count. */
 export class SchoolOuting extends Outing {
   static readonly ID = "school";
@@ -38,10 +40,11 @@ export class SchoolOuting extends Outing {
     return 0;
   }
 
-  /** Whatever the pull was like, everybody steers well here. */
+  /** Whatever the pull was like, everybody steers well here, and nobody gets stuck. */
   override bake(): Bowl {
     const bowl = super.bake();
     bowl.spec.steering *= 1.15;
+    bowl.rules.helpBelow = SLOWEST;
     return bowl;
   }
 

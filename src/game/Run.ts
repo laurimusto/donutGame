@@ -26,6 +26,7 @@ import { Jet } from "../physics/forces/Jet";
 import type { Pool } from "../physics/forces/Pool";
 import { SteeringAssist } from "../physics/forces/SteeringAssist";
 import { SugarRush } from "../physics/forces/SugarRush";
+import { HelpingHand } from "../physics/forces/HelpingHand";
 import { Wind } from "../physics/forces/Wind";
 import { Yeast } from "../physics/forces/Yeast";
 import type { SugarPad } from "../level/SugarPad";
@@ -139,7 +140,7 @@ export class Run {
   readonly wind: Wind | null;
   readonly oven = new Oven();
   /** How the band was pulled. */
-  style = new StartStyle(1);
+  private style = new StartStyle(0);
   /** Seconds to a quarter, half and three quarters of the street, as far as the donut got. */
   readonly splits: number[] = [];
   /** Golden crumbs that were found on the way. */
@@ -202,7 +203,7 @@ export class Run {
     this.icing = new SugarRush(level.lanes, rules.icingPush, isAbove);
     const runway = new SugarRush([this.slingshot], rules.padPush);
     const pushes = [this.band, runway, this.sugar, this.icing, this.turbo, this.fizz];
-    const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...(this.wind ? [this.wind] : []), ...pushes, this.hop, this.yeast, this.crust, this.steering, new Glide(this.steering), this.pool];
+    const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...(this.wind ? [this.wind] : []), new HelpingHand(rules.helpBelow), ...pushes, this.hop, this.yeast, this.crust, this.steering, new Glide(this.steering), this.pool];
     this.world = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
     this.judge = new StuntJudge(level, this.donut, this.world.footing);
     this.world.listener = { onImpact: (speed, contact) => this.reportImpact(speed, contact) };
@@ -285,6 +286,7 @@ export class Run {
   /** Holds the donut in the band. `pull` 0..1, `aim` -1..1. */
   hold(pull: number, aim: number): void {
     if (this.phaseNow !== "held") return;
+    this.style = new StartStyle(pull);
     this.donut.reset(this.slingshot.holdPosition(pull, aim, this.previousPosition));
     this.previousOrientation.copy(this.donut.orientation);
   }
@@ -293,8 +295,9 @@ export class Run {
     if (this.phaseNow !== "held") return;
     this.phaseNow = "rolling";
     this.steering.sharpen(this.style.steering);
+    this.world.easeRolling(this.style.softness);
     this.hop.shortenRest(this.style.rest);
-    this.sheet.addPatience(this.style.patience);
+    this.sheet.worth = this.style.pointWorth;
     for (const kind of this.rules.headStart) this.powers.take(POWER_UPS[kind]);
   }
 
@@ -391,7 +394,7 @@ export class Run {
     }
     for (const coin of this.level.coins.collect(position, Math.max(this.spec.coinReach * size, this.magnetReach))) {
       this.tally.coins++;
-      const points = this.award("coin", this.rules.coinWorth * this.coinWorth);
+      const points = this.award("coin", this.rules.coinWorth * (this.level.plan.coinWorth ?? 1));
       this.listener?.onCoin(coin, points);
     }
     for (const crumb of this.level.crumbs.collect(position, Math.max(BUBBLE_REACH * size, this.magnetReach))) {

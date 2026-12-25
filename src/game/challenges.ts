@@ -16,27 +16,26 @@ const bridges = (count: number): Challenge => ({ id: "bridges", text: `Cross ${c
 const close = (count: number): Challenge => ({ id: "close", text: `Pass ${count} things closely`, isMet: (run) => run.close >= count });
 const over = (count: number): Challenge => ({ id: "over", text: `Jump over ${count} parked things`, isMet: (run) => run.over >= count });
 const air = (seconds: number): Challenge => ({ id: "air", text: `Fly for ${seconds} s`, isMet: (run) => run.longestFlight >= seconds });
-const combo = (times: number): Challenge => ({ id: "combo", text: `Reach a ${times}x combo`, isMet: (run) => run.combo >= times });
 const cool: Challenge = { id: "cool", text: "Coffee without touching lava", isMet: (run) => run.reachedCup && run.heat === 0 };
 const crush = (count: number): Challenge => ({ id: "crush", text: `Flatten ${count} things`, isMet: (run) => run.crushed >= count });
 const doors = (count: number): Challenge => ({ id: "doors", text: `Go through ${count} lucky doors`, isMet: (run) => run.doors >= count });
 
 /** Three for each street. The first two fit to what is special there, the last one is a race. */
 const CHALLENGES: Readonly<Record<string, readonly Challenge[]>> = {
-  "bakery-hill": [coins(50), clean, inTime(34)],
-  "winter-market": [smash(14), doors(2), inTime(62)],
-  "candy-forest": [coins(110), combo(5), inTime(58)],
-  "donut-beach": [bridges(2), smash(16), inTime(60)],
-  "harbour-run": [over(2), air(1.6), inTime(72)],
+  "bakery-hill": [coins(60), clean, inTime(34)],
+  "winter-market": [smash(6), doors(2), inTime(62)],
+  "candy-forest": [coins(110), over(2), inTime(58)],
+  "donut-beach": [bridges(2), smash(6), inTime(60)],
+  "harbour-run": [over(3), air(1.6), inTime(76)],
   "cinnamon-canyon": [close(8), bridges(2), inTime(74)],
-  "farm-road": [smash(25), clean, inTime(82)],
+  "farm-road": [smash(12), clean, inTime(82)],
   "foggy-moor": [close(8), coins(120), inTime(78)],
   "rainy-avenue": [close(9), bridges(3), inTime(82)],
-  "night-fair": [coins(160), crush(3), inTime(86)],
-  "frozen-lake": [clean, combo(5), inTime(80)],
+  "night-fair": [coins(160), crush(2), inTime(90)],
+  "frozen-lake": [close(8), bridges(2), inTime(80)],
   "lava-cake-peak": [cool, over(3), inTime(98)],
-  "moon-cake": [air(3), crush(3), inTime(92)],
-  "midnight-fridge": [combo(5), coins(150), inTime(84)],
+  "moon-cake": [air(3), crush(2), inTime(92)],
+  "midnight-fridge": [over(3), coins(170), inTime(84)],
 };
 
 export const CHALLENGE_REWARD = 120; // coins

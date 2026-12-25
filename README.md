@@ -2,9 +2,10 @@
 
 Pull a giant donut back in a slingshot, let go, and roll it down the street into
 a cup of coffee. The donut starts out lumpy. You roll it round, or shape it with
-your finger. Ten streets that get harder the further you roll, with upper floors
-and lucky doors, ghosts to race and gold to find, a new Daily Street every day, a Road Trip without end, highscores, eleven upgrades with ten levels
-each, and far too many kinds of icing.
+your finger. A short school teaches it. Then come thirteen streets with their own
+good and bad sides, one street that nobody talks about, ghosts to race, challenges,
+time records, a new Daily Street every day, a Road Trip without end, eleven
+upgrades with ten levels each, and pastries that should not roll but do.
 
 TypeScript + Three.js, packaged as an iPhone app with Capacitor.
 How the game works inside is in [PLAN.md](PLAN.md).
@@ -21,19 +22,27 @@ npm run dev
 Open the address it prints. To play on your iPhone, use the "Network" address
 while the phone is on the same Wi-Fi.
 
-On a phone: slide to steer, swipe up or tap the arrow button to jump.
+On a phone: slide to steer, swipe up or tap the arrow button to jump. With the
+tilt button on the first screen you steer by tilting the phone, and tap to jump.
 Keys: space = launch / fire soda, arrows = steer, arrow up = jump, enter = again.
 Before the launch, drag to the side or use the arrows to look around.
 
 To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local`.
+`VITE_ADS=test` in the same file shows pretend ads.
+
+## Two branches
+
+`main` is what players see: every push to it puts a new version online. Work on
+`dev`. GitHub tests every push there (workflow `dev.yml`) and changes nothing for
+players. When a version is ready, open a pull request from `dev` to `main`.
 
 ## Other commands
 
 | Command | What it does |
 | --- | --- |
 | `npm test` | Checks physics, streets, upgrades, points, saving and the shop |
-| `npm run balance` | Bots play whole careers and road trips, and print how long everything takes. Add `-- streets`, `-- careers` or `-- trips` for one part |
-| `npm run ghosts` | Records Bagel, Pretzel and Croissant again. Do it after changing a street or a medal. Takes about 20 minutes; add a street, such as `-- moon-cake`, to do only that one |
+| `npm run balance` | Bots play whole careers and road trips, and print how long everything takes. Add `-- streets`, `-- careers`, `-- trips`, `-- starts` or `-- challenges` for one part |
+| `npm run ghosts` | Records Bagel, Pretzel and Croissant again. Do it after changing a street or a medal. Takes about 30 minutes; add a street, such as `-- moon-cake`, to do only that one |
 | `npm run clip` | Films a vertical clip of today's Daily Street, with sound. Needs Chrome and ffmpeg |
 | `npm run pictures` | Takes the small pictures for the menus again |
 | `npm run textures` | Bakes all textures again from code |
@@ -83,6 +92,8 @@ and tax details in App Store Connect.
 | Truck of coins | Consumable | €4.99 | `donutdownhill.coins_large` |
 | Double coins | Non-Consumable | €1.99 | `donutdownhill.double_coins` |
 | Upgrade box | Consumable | €0.99 | `donutdownhill.upgrade_box` |
+| No ads | Non-Consumable | €2.99 | `donutdownhill.remove_ads` |
+| Baker's box | Non-Consumable | €4.99 | `donutdownhill.bakers_box` |
 
 | Game Center leaderboard | Kind | Id |
 | --- | --- | --- |
@@ -91,21 +102,32 @@ and tax details in App Store Connect.
 | Bakery Hill | Classic | `donutdownhill.score.bakery_hill` |
 | Winter Market | Classic | `donutdownhill.score.winter_market` |
 | Candy Forest | Classic | `donutdownhill.score.candy_forest` |
+| Donut Beach | Classic | `donutdownhill.score.donut_beach` |
 | Harbour Run | Classic | `donutdownhill.score.harbour_run` |
 | Cinnamon Canyon | Classic | `donutdownhill.score.cinnamon_canyon` |
 | Farm Road | Classic | `donutdownhill.score.farm_road` |
+| Foggy Moor | Classic | `donutdownhill.score.foggy_moor` |
 | Rainy Avenue | Classic | `donutdownhill.score.rainy_avenue` |
 | Night Fair | Classic | `donutdownhill.score.night_fair` |
+| Frozen Lake | Classic | `donutdownhill.score.frozen_lake` |
 | Lava Peak | Classic | `donutdownhill.score.lava_cake_peak` |
 | Moon Cake | Classic | `donutdownhill.score.moon_cake` |
+| ? ? ? (Midnight Fridge) | Classic | `donutdownhill.score.midnight_fridge` |
 
 All lists: whole number, high to low.
 
-**2. Send a version.** Put the four secrets named in
+**2. Ads.** Open an AdMob account, add the app, and make one rewarded and one
+interstitial ad unit. Give the build their ids as `VITE_ADMOB_REWARD` and
+`VITE_ADMOB_BREAK`, and put the app id into `GADApplicationIdentifier` in
+`ios/App/App/Info.plist`, where Google's test id stands now. Publish a consent
+message for Europe in AdMob under Privacy & messaging. Without the ids the app has
+no ads at all, which is a good way to start.
+
+**3. Send a version.** Put the four secrets named in
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.5.1 && git push origin v0.5.1
+git tag v0.6.0 && git push origin v0.6.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.
@@ -115,4 +137,5 @@ The workflow tests, builds, signs and sends it to TestFlight.
 Own work: all code, textures, models and sounds. The textures are drawn by the
 code in `tools/textures`, the sounds by `src/audio/SoundKit.ts`.
 Others: Three.js (MIT), Capacitor and its plugins (MIT), Native Purchases
-(MPL-2.0, unchanged), Game Center plugin (MIT), the font Bagel Fat One (SIL OFL 1.1).
+(MPL-2.0, unchanged), Game Center plugin (MIT), AdMob plugin (MIT),
+the font Bagel Fat One (SIL OFL 1.1).

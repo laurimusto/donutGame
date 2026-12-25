@@ -63,11 +63,11 @@ export class Contact {
   }
 
   /** Dough bends as it rolls. That costs energy: rolling resistance. */
-  resistRolling(body: DonutBody): void {
+  resistRolling(body: DonutBody, share = 1): void {
     if (this.normalImpulse <= 0) return;
     const spinAboutNormal = body.angularVelocity.dot(this.normal);
     roll.copy(body.angularVelocity).addScaledVector(this.normal, -spinAboutNormal);
-    this.brakeSpin(body, roll, this.feel.rollingLever * this.normalImpulse);
+    this.brakeSpin(body, roll, this.feel.rollingLever * share * this.normalImpulse);
 
     roll.copy(this.normal).multiplyScalar(spinAboutNormal);
     this.brakeSpin(body, roll, this.feel.grip * PATCH_RADIUS * this.normalImpulse);

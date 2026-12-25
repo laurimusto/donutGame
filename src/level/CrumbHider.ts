@@ -75,8 +75,7 @@ class BehindSomething extends HidingPlace {
       .map((solid) => ({ solid, spot: BehindSomething.behind(solid) }))
       .filter(({ spot }) => spot.at > from && spot.at < to && this.isCalm(spot) && !this.isAfterWaffle(spot) && this.isFree(spot))
       .map(({ solid, spot }) => ({ spot, crowd: this.crowdAt(spot, solid) }));
-    const fewest = Math.min(...spots.map(({ crowd }) => crowd));
-    return this.pick(spots.filter(({ crowd }) => crowd === fewest).map(({ spot }) => spot), random);
+    return this.pick(spots.filter(({ crowd }) => crowd === 0).map(({ spot }) => spot), random);
   }
 
   private isFree({ at, x }: CrumbPlan): boolean {
