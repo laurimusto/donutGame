@@ -7,6 +7,7 @@ import { Game } from "./game/Game";
 import { RivalTapes } from "./game/ghosts/RivalTapes";
 import { PlayerProfile } from "./game/PlayerProfile";
 import { TripRoute } from "./game/trip/TripRoute";
+import { ControlKit } from "./input/controls/ControlKit";
 import { DragInput } from "./input/DragInput";
 import { Keyboard } from "./input/Keyboard";
 import { Tilt } from "./input/Tilt";
@@ -50,6 +51,8 @@ async function boot(): Promise<void> {
       rivalTapes.load(level.plan.id),
     ]);
     const till = new Till(await createShop(PRODUCTS), PRODUCTS, SMALL_BAG, profile, () => store.save(profile.toSave()));
+    const keyboard = new Keyboard(window);
+    const tilt = new Tilt(window);
     const game = new Game({
       level,
       daily,
@@ -61,8 +64,8 @@ async function boot(): Promise<void> {
       curtain,
       sound: new SoundKit(profile.muted),
       input: new DragInput(canvas),
-      keyboard: new Keyboard(window),
-      tilt: new Tilt(window),
+      keyboard,
+      controls: new ControlKit(tilt, keyboard),
       ads: await createAds(document.body),
       breaks: new AdBreaks(profile),
       haptics: createHaptics(),
@@ -75,7 +78,7 @@ async function boot(): Promise<void> {
     window.addEventListener("pointerup", () => {
       game.sound.unlock();
       // An iPhone only lets a page feel the tilt after a tap, every time it is opened.
-      if (profile.tilts) void game.tilt.turnOn();
+      if (profile.control === "tilt") void tilt.turnOn();
     });
     // iOS may take the graphics memory back while the app is in the background.
     canvas.addEventListener("webglcontextlost", () => location.reload());

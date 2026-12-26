@@ -3,7 +3,8 @@ import type { Ads } from "../ads/Ads";
 import type { SoundKit } from "../audio/SoundKit";
 import type { DragInput } from "../input/DragInput";
 import type { Keyboard } from "../input/Keyboard";
-import type { Tilt } from "../input/Tilt";
+import type { ControlId } from "../input/controls/Control";
+import type { ControlKit } from "../input/controls/ControlKit";
 import { Level } from "../level/Level";
 import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
@@ -27,7 +28,7 @@ import type { PlayerProfile, RunReport } from "./PlayerProfile";
 import { QUIPS } from "./quips";
 import { Run } from "./Run";
 import { BenchState } from "./states/BenchState";
-import { BoardState, KitchenState, LooksState, ShopState, StreetsState, TripState } from "./states/sheets";
+import { BoardState, ControlsState, KitchenState, LooksState, ShopState, StreetsState, TripState } from "./states/sheets";
 import { TripRoute } from "./trip/TripRoute";
 
 const LONGEST_FRAME = 0.1; // s
@@ -42,7 +43,7 @@ export interface GameParts {
   rivalTapes: RivalTapes;
   input: DragInput;
   keyboard: Keyboard;
-  tilt: Tilt;
+  controls: ControlKit;
   ads: Ads;
   breaks: AdBreaks;
   haptics: Haptics;
@@ -60,7 +61,7 @@ export class Game implements GameView {
   readonly profile: PlayerProfile;
   readonly input: DragInput;
   readonly keyboard: Keyboard;
-  readonly tilt: Tilt;
+  readonly controls: ControlKit;
   readonly ads: Ads;
   readonly haptics: Haptics;
   readonly leaderboard: Leaderboard;
@@ -93,7 +94,9 @@ export class Game implements GameView {
     this.rivalTapes = parts.rivalTapes;
     this.input = parts.input;
     this.keyboard = parts.keyboard;
-    this.tilt = parts.tilt;
+    this.controls = parts.controls;
+    this.controls.set(this.profile.control);
+    this.controls.feel = this.profile.feel;
     this.ads = parts.ads;
     this.breaks = parts.breaks;
     this.haptics = parts.haptics;
@@ -119,7 +122,10 @@ export class Game implements GameView {
       driveOn: () => void this.driveOn(),
       takeRecipe: (recipe) => this.state.onRecipe(recipe),
       toggleSound: () => this.toggleSound(),
-      toggleTilt: () => this.toggleTilt(),
+      openControls: () => this.go(new ControlsState(this)),
+      steerBy: (id) => this.state.onSteerBy(id),
+      setFeel: (level) => this.state.onFeel(level),
+      holdWheel: (side, isHeld) => this.controls.buttons.hold(side, isHeld),
       watchAd: () => this.state.onWatchAd(),
       knock: () => this.knock(),
       leaveSchool: () => void this.leaveSchool(),
@@ -349,13 +355,18 @@ export class Game implements GameView {
     this.nextFrame = requestAnimationFrame(this.tick);
   };
 
-  /** Switches between finger and tilting. Returns what is on now, or null when the phone does not allow it. */
-  private async toggleTilt(): Promise<boolean | null> {
-    if (this.profile.tilts) this.tilt.turnOff();
-    else if (!(await this.tilt.turnOn())) return null;
-    this.profile.tilts = !this.profile.tilts;
+  /** @returns false when the phone does not allow this way to steer */
+  async steerBy(id: ControlId): Promise<boolean> {
+    if (!(await this.controls.choose(id))) return false;
+    this.profile.control = id;
     this.save();
-    return this.profile.tilts;
+    return true;
+  }
+
+  /** @param level 0 = calm, 1 = normal, 2 = quick */
+  setFeel(level: number): void {
+    this.controls.feel = this.profile.feel = level;
+    this.save();
   }
 
   /** Somebody taps the name of the game. Whoever does that seven times deserves something. */

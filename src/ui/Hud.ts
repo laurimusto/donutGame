@@ -43,6 +43,7 @@ export class Hud extends Panel {
        <p class="split"></p>
        <p class="wind" hidden><i></i></p>
        <div class="heat" hidden><i></i></div>
+       <div class="wheel" hidden>${(["left", "right"] as const).map((side) => `<button data-hold="${side}" aria-label="Steer ${side}"><i>${ICONS[side]}</i></button>`).join("")}</div>
        <div class="actions">
          <button class="round big" data-hop aria-label="Jump">${ICONS.hop}</button>
          <button class="round big" data-fizz aria-label="Fire the soda">${ICONS.burst}<b></b></button>
@@ -50,12 +51,37 @@ export class Hud extends Panel {
        <div class="floats" aria-hidden="true"></div>`,
     );
     this.lens = new Lens(this.root);
+    this.wireWheel(actions);
     for (const [selector, action] of [["[data-hop]", actions.hop], ["[data-fizz]", actions.fizz]] as const) {
       // React when the finger lands. A click would come too late to dodge a car.
       this.find(selector).addEventListener("pointerdown", (event) => {
         event.preventDefault();
         action();
       });
+    }
+  }
+
+  /** Two buttons to steer with, for whoever wants them. */
+  set hasWheel(hasWheel: boolean) {
+    this.find(".wheel").hidden = !hasWheel;
+    this.root.classList.toggle("has-wheel", hasWheel);
+    for (const button of this.root.querySelectorAll(".wheel button")) button.classList.remove("held");
+  }
+
+  private wireWheel(actions: GameActions): void {
+    for (const side of ["left", "right"] as const) {
+      const button = this.find(`[data-hold="${side}"]`);
+      const hold = (isHeld: boolean) => {
+        button.classList.toggle("held", isHeld);
+        actions.holdWheel(side, isHeld);
+      };
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        hold(true);
+      });
+      for (const end of ["pointerup", "pointercancel", "lostpointercapture"] as const) button.addEventListener(end, () => hold(false));
+      // A long press must not open the menu of the browser.
+      button.addEventListener("contextmenu", (event) => event.preventDefault());
     }
   }
 

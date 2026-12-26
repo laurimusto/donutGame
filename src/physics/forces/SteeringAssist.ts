@@ -36,6 +36,11 @@ export class SteeringAssist implements Force {
     this.authority *= times;
   }
 
+  /** Sideways acceleration at full steering, m/s². */
+  get power(): number {
+    return this.authority;
+  }
+
   /** -1 = full left, 1 = full right. */
   set steer(value: number) {
     this.wish = MathUtils.clamp(value, -1, 1);

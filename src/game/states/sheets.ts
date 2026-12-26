@@ -1,3 +1,4 @@
+import type { ControlId } from "../../input/controls/Control";
 import type { AnyCosmetic } from "../../looks/Cosmetic";
 import type { DonutMod, ModPart } from "../../mods/DonutMod";
 import type { CameraMode } from "../../render/CameraRig";
@@ -147,5 +148,26 @@ export class ShopState extends SheetState {
     this.game.scene.celebrate();
     this.refresh();
     this.panel.say(`${product.title}: added`);
+  }
+}
+
+/** Choose how to steer. */
+export class ControlsState extends SheetState {
+  protected readonly panel = this.game.ui.controls;
+
+  protected refresh(isRefused = false): void {
+    this.game.profile.lessons.isNew("steering");
+    this.panel.refresh(this.game, isRefused);
+  }
+
+  override onSteerBy(id: ControlId): void {
+    this.game.sound.tick();
+    void this.game.steerBy(id).then((isAllowed) => this.refresh(!isAllowed));
+  }
+
+  override onFeel(level: number): void {
+    this.game.sound.tick();
+    this.game.setFeel(level);
+    this.refresh();
   }
 }

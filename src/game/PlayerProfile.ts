@@ -1,3 +1,4 @@
+import type { ControlId } from "../input/controls/Control";
 import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import { TripRoute } from "./trip/TripRoute";
@@ -106,8 +107,10 @@ export class PlayerProfile {
   readonly times: TimeBook;
   readonly challenges: ChallengeBook;
   readonly secrets: SecretDrawer;
-  /** Steers by tilting the phone. */
-  tilts: boolean;
+  /** How the player steers. */
+  control: ControlId;
+  /** 0 = calm, 1 = normal, 2 = quick. */
+  feel: number;
   readonly atlas: StreetAtlas;
   readonly missions: MissionBoard;
   readonly goods: Goods;
@@ -131,7 +134,8 @@ export class PlayerProfile {
     this.times = new TimeBook(saved?.times);
     this.challenges = new ChallengeBook(saved?.challenges);
     this.secrets = new SecretDrawer(saved?.secrets);
-    this.tilts = saved?.tilts ?? false;
+    this.control = saved?.control ?? "swipe";
+    this.feel = saved?.feel ?? 1;
     this.atlas = new StreetAtlas(STREETS, this.scores, () => this.crumbs.total);
     this.missions = new MissionBoard(MISSIONS, saved?.missions, new EndlessMissions());
     this.goods = new Goods(saved?.goods);
@@ -337,7 +341,8 @@ export class PlayerProfile {
       times: this.times.toJSON(),
       challenges: this.challenges.toJSON(),
       secrets: this.secrets.toJSON(),
-      tilts: this.tilts,
+      control: this.control,
+      feel: this.feel,
       missions: this.missions.toJSON(),
       wardrobe: this.wardrobe.toJSON(),
       goods: this.goods.toJSON(),

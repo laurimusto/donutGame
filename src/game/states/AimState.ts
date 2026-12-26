@@ -131,7 +131,6 @@ export class AimState extends GameState {
     haptics.tap("heavy");
     scene.effects.launch(this.pull);
     this.run.release();
-    this.game.tilt.calibrate();
     this.game.go(new RollState(this.game, this.run));
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "donut-downhill",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "description": "Slingshot a giant donut down a hilly street. TypeScript + Three.js, packaged for iOS with Capacitor.",

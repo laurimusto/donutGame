@@ -15,7 +15,7 @@ A run takes 15 to 100 seconds.
 | Challenges | Three on every street, shown in the street list. One of them is always a race against the clock |
 | Time records | The best time on every street, with the gap to it at 25, 50 and 75 % of the way |
 | Soft or hard start | A hard pull gives top speed and all the points. A soft one gives up to 80 % more for coins, easier steering and quicker jumps, but up to 18 % fewer points |
-| Tilt | Steer by tilting the phone, tap to jump. Switched on with a button on the first screen |
+| Steering | Swipe, two buttons, or tilting, each in Calm, Normal or Quick. All three choose where the donut goes, not how hard it is pushed, and it straightens itself. So it does not swing |
 | Harder on the way down | The further you roll, the more stands in the way: parked cars, oncoming ones, rolling pins that sweep across, sticky syrup. Every street is harder than the one before. A way past everything always stays open |
 | Special roads | Red ones are risky: an upper floor without rails, with holes and many coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
@@ -129,6 +129,7 @@ Rules that keep it clean:
 - **New pastry** = one entry in `looks/bodies.ts` with something good and something bad, and one builder in `render/bodies.ts`.
 - **New secret** = one entry in `game/Secrets.ts`. **New joke** = one line in `game/quips.ts`.
 - **When an ad may come** = only `ads/AdBreaks.ts` decides.
+- **New way to steer** = one subclass of `Control` in `input/controls/`. It asks the `Helmsman` for a place or a speed to the side. Never steer with the force itself: that made the donut swing by 5 to 7 metres.
 - **New product** = new subclass of `Product` + one line in `PRODUCTS`.
 - **New mission** = one line in `missions/catalogue.ts`, or in `EndlessMissions.ts` for one that comes back.
 - **New force** = new class with `apply()`. The solver stays untouched.

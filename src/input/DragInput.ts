@@ -24,11 +24,6 @@ export class DragInput {
     surface.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
   }
 
-  /** Makes the current finger position the new zero point. */
-  recentre(dx: number): void {
-    this.startX += dx;
-  }
-
   private down(event: PointerEvent, surface: HTMLElement): void {
     if (this.finger !== null) return;
     this.finger = event.pointerId;
