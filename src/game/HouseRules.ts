@@ -18,6 +18,8 @@ export class HouseRules {
   coinWorth = 1;
   /** A slower donut gets a push, m/s. 0 = nobody helps. */
   helpBelow = 0;
+  /** The donut never lies down, and jumps over holes by itself when the player does not. */
+  staysUp = false;
   /** Power-ups that already work at the launch. */
   readonly headStart: PowerUpKind[] = [];
   private readonly kicks = new Map<Feat, number>();

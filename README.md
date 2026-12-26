@@ -4,8 +4,8 @@ Pull a giant donut back in a slingshot, let go, and roll it down the street into
 a cup of coffee. The donut starts out lumpy. You roll it round, or shape it with
 your finger. A short school teaches it. Then come thirteen streets with their own
 good and bad sides, one street that nobody talks about, ghosts to race, challenges,
-time records, a new Daily Street every day, a Road Trip without end, eleven
-upgrades with ten levels each, and pastries that should not roll but do.
+time records, a new Daily Street every day, a Road Trip without end, twelve
+upgrades with fifteen levels each, and pastries that should not roll but do.
 
 TypeScript + Three.js, packaged as an iPhone app with Capacitor.
 How the game works inside is in [PLAN.md](PLAN.md).
@@ -133,7 +133,7 @@ no ads at all, which is a good way to start.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.6.1 && git push origin v0.6.1
+git tag v0.7.0 && git push origin v0.7.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

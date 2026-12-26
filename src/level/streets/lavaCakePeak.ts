@@ -28,4 +28,5 @@ export const lavaCakePeak = new StreetDesigner({
   .hill({ steep: 0.37, flat: -0.02, climb: 16 }, new SugarJump(), new Fork())
   .hill({ steep: 0.37, flat: -0.015, climb: 16 }, new RushHour(), new IcingRiver())
   .hill({ steep: 0.38, flat: -0.01, climb: 8 }, new SugarJump(), new UpperFloor())
+  .encore()
   .finish();

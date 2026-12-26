@@ -25,4 +25,5 @@ export const candyForest = new StreetDesigner({
   .hill({ steep: 0.29, flat: 0, climb: 9 }, new SugarJump(), new CakeBridge(), new MarshmallowLeap())
   .hill({ steep: 0.3, flat: -0.005, climb: 9 }, new RushHour(), new IcingRiver())
   .hill({ steep: 0.31, flat: 0, climb: 6 }, new LuckyRoads(), new SwingingFloor())
+  .encore()
   .finish();

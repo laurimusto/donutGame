@@ -30,4 +30,5 @@ export const harbourRun = designer
   .hill({ steep: 0.29, flat: -0.015, climb: 10 }, new LuckyRoads(), new SmashAlley(), new ParkedMess())
   .hill({ steep: 0.3, flat: -0.015, climb: 6 }, new DoubleJump(), new UpperFloor())
   .pave(jetty, Surface.Planks)
+  .encore()
   .finish();

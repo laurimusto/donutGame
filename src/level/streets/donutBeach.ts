@@ -25,4 +25,5 @@ export const donutBeach = new StreetDesigner({
   .hill({ steep: 0.35, flat: 0.01, climb: 10 }, new Slalom(), new CakeBridge())
   .hill({ steep: 0.35, flat: 0.01, climb: 10 }, new DoubleJump(), new MarshmallowLeap(), new SugarStrip())
   .hill({ steep: 0.36, flat: 0.01, climb: 6 }, new LuckyRoads(), new SwingingFloor())
+  .encore()
   .finish();

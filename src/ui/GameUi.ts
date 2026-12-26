@@ -101,6 +101,7 @@ export class GameUi {
   readonly controls: ControlsPanel;
 
   constructor(root: HTMLElement, actions: GameActions) {
+    root.insertAdjacentHTML("beforeend", `<small class="version">${import.meta.env.VITE_VERSION ?? ""}</small>`);
     this.title = new TitlePanel(root, actions);
     this.hud = new Hud(root, actions);
     this.result = new ResultPanel(root, actions);

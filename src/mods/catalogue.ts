@@ -6,6 +6,9 @@ const STANDARD = new DonutSpec();
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 export class RollingPin extends DonutMod {
+  /** A round donut cannot get rounder. */
+  override readonly maxLevel = 10;
+
   constructor() {
     super("pin", "Rolling pin", "Bumpy ride?", "Rolls the lumps out. Shape the dough by hand.", 20);
   }
@@ -111,6 +114,20 @@ export class HoneyCoat extends DonutMod {
   }
 }
 
+export class GoldenSprinkles extends DonutMod {
+  constructor() {
+    super("gold", "Golden sprinkles", "Too few coins?", "Every coin counts more, as money and as points.", 30);
+  }
+
+  applyTo(spec: DonutSpec, level: number): void {
+    spec.coinWorth = 1 + 0.1 * level;
+  }
+
+  read(spec: DonutSpec): string {
+    return `Coins ${spec.coinWorth.toFixed(2).replace(/0$/, "")}x`;
+  }
+}
+
 export class JellyCore extends DonutMod {
   constructor() {
     super("jelly", "Jelly core", "Car in the way?", "Jumps higher, until it clears the roof.", 30);
@@ -123,7 +140,7 @@ export class JellyCore extends DonutMod {
   }
 
   read(spec: DonutSpec): string {
-    return `Jump height ${(spec.hopSpeed ** 2 / (2 * GRAVITY)).toFixed(1)} m`;
+    return `Jump height ${(spec.hopSpeed ** 2 / (2 * GRAVITY)).toFixed(2)} m`;
   }
 }
 
@@ -185,5 +202,6 @@ export const MOD_CATALOGUE: readonly DonutMod[] = [
   new JellyCore(),
   new DenseDough(),
   new HoneyCoat(),
+  new GoldenSprinkles(),
   new FizzBottle(),
 ];

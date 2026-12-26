@@ -188,8 +188,8 @@ describe("a crash into a car", () => {
 
 describe("Coach", () => {
   it("never recommends an upgrade that has the top level", () => {
-    const full = Object.fromEntries(MOD_CATALOGUE.map(({ id }) => [id, 10]));
+    const full = Object.fromEntries(MOD_CATALOGUE.map(({ id }) => [id, 15]));
     expect(new Coach(loadout(full)).advise(play({}))).toBeNull();
-    expect(new Coach(loadout({ ...full, honey: 9 })).advise(play({}))!.mod.id).toBe("honey");
+    expect(new Coach(loadout({ ...full, honey: 14 })).advise(play({}))!.mod.id).toBe("honey");
   });
 });

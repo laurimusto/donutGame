@@ -24,4 +24,5 @@ export const winterMarket = new StreetDesigner({
   .hill({ steep: 0.29, flat: 0.01, climb: 7 }, new SugarJump(), new ParkedMess(), new Fork())
   .hill({ steep: 0.295, flat: 0.005, climb: 8 }, new Slalom(), new UpperFloor())
   .hill({ steep: 0.3, flat: 0.005, climb: 5 }, new LuckyRoads(), new Zigzag())
+  .encore()
   .finish();

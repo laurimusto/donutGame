@@ -30,7 +30,7 @@ const LIST: readonly (readonly [street: LevelPlan, grade: number, seed: number])
   [winterMarket, 1, 641],
   [candyForest, 2, 642],
   [donutBeach, 2.5, 751],
-  [harbourRun, 3, 643],
+  [harbourRun, 3, 743],
   [cinnamonCanyon, 4, 644],
   [farmRoad, 5, 645],
   [foggyMoor, 5.5, 752],

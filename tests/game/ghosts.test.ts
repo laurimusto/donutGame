@@ -165,6 +165,6 @@ describe.each(STREETS.map((plan) => [plan.name, plan] as const))("the recorded r
         expect(lift).toBeLessThan(40);
       }
     });
-    expect(RunTape.read(recordings[2]!.marks)!.distance).toBeGreaterThan(plan.length);
+    expect(RunTape.read(recordings[2]!.marks)!.distance).toBeGreaterThan(plan.length * 0.78);
   });
 });

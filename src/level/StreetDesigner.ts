@@ -45,6 +45,7 @@ export class StreetDesigner {
   private end = 4;
   private height = 0;
   private side: number;
+  private last: [HillShape, StreetPiece, ...StreetPiece[]] | null = null;
 
   constructor(private readonly title: StreetTitle) {
     const random = seededRandom(title.seed);
@@ -59,7 +60,9 @@ export class StreetDesigner {
   }
 
   /** Down a steep hill, along a flat part, and up again. The pieces decide how long it gets. */
-  hill({ steep, flat, climb, climbGrade = 0.13 }: HillShape, steepPiece: StreetPiece, ...flatPieces: StreetPiece[]): this {
+  hill(shape: HillShape, steepPiece: StreetPiece, ...flatPieces: StreetPiece[]): this {
+    this.last = [shape, steepPiece, ...flatPieces];
+    const { steep, flat, climb, climbGrade = 0.13 } = shape;
     const top = this.end;
     const steepLength = Math.max(24, steepPiece.length - LEAD_IN - LEAD_OUT);
     this.fall(LEAD_IN, steep * 0.5);
@@ -79,6 +82,11 @@ export class StreetDesigner {
     this.lay(up, foot);
     this.junction();
     return this;
+  }
+
+  /** The last hill once more, with everything in other places. Something to reach for. */
+  encore(): this {
+    return this.last ? this.hill(...this.last) : this;
   }
 
   /** Paves the part that was built last, from `from` to here. */

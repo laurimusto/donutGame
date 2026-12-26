@@ -174,6 +174,20 @@ Medals run out after a few hours. The Road Trip does not. The middle one of 24 t
 
 Nothing is locked behind money. A bag of coins saves time, it does not open anything.
 
+## Keeping players
+
+The median mobile game sees 22 % of its players again the next day, the best tenth
+40 % (GameAnalytics 2026). So the first minutes decide. What the game does about it:
+
+- **Time to think.** The world runs at 82 % of its clock, the school at 70 %, and slower for a moment when a text comes or something crashes (`TEMPO` in `RollState`). All times and records use the clock of the game, so the tempo can change without breaking them.
+- **No loss in the lesson.** `staysUp` in `HouseRules` keeps the donut on its edge and jumps for the player.
+- **Every run ends with progress.** Coins, share of the way, points to the next street, and the upgrade that would have helped.
+- **Always one more level.** Upgrades have 15 levels. From 11 on each one gives half as much.
+
+Still to do, in this order: count where players stop (loaded, school done, first real
+run, third run), hide Looks and Shop until run 3, first start under 5 seconds.
+Sources are in the marketing plan.
+
 ## Earning money
 
 | What | How | Rule |

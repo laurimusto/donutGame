@@ -26,4 +26,5 @@ export const frozenLake = new StreetDesigner({
   .hill({ steep: 0.29, flat: -0.014, climb: 13 }, new LuckyRoads(), new MarshmallowLeap(), new ParkedMess())
   .hill({ steep: 0.3, flat: -0.014, climb: 13 }, new SugarJump(), new SwingingFloor())
   .hill({ steep: 0.3, flat: -0.014, climb: 8 }, new WaffleJump(), new UpperFloor())
+  .encore()
   .finish();

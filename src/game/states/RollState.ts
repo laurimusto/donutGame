@@ -17,6 +17,11 @@ const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
   safe: "Green is safe",
   luck: "Purple is pure luck. Pick a door!",
 };
+/** Everything is this much slower than the clock of the game, so there is time to think. */
+const TEMPO = 0.82;
+const LESSON_TEMPO = 0.7;
+/** Extra slow, for a moment that matters. */
+const SLOW_MOTION = 0.42;
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
 /** The donut is on its way. The player steers in the way that was chosen. Buttons jump and boost. */
@@ -28,6 +33,8 @@ export class RollState extends GameState implements RunListener {
   private toldAboutIcing = false;
   private toldAboutCrumbs = false;
   private tipsRead = 0;
+  /** Seconds of slow motion that are left. */
+  private slowFor = 0;
   private splitsCalled = 0;
   /** The best time here so far. */
   private readonly record: TimeRecord | null;
@@ -100,9 +107,16 @@ export class RollState extends GameState implements RunListener {
     if (this.run.fizz.fire()) this.game.haptics.tap("heavy");
   }
 
-  override update(dt: number): void {
+  /** Seconds in the game for one second of the player. */
+  private get tempo(): number {
+    return (this.run.level.plan.tips ? LESSON_TEMPO : TEMPO) * (this.slowFor > 0 ? SLOW_MOTION : 1);
+  }
+
+  override update(real: number): void {
+    const dt = real * this.tempo;
+    this.slowFor = Math.max(0, this.slowFor - real);
     const { run, game } = this;
-    this.time += dt;
+    this.time += real;
     const { position, velocity } = run.donut;
     run.steering.steer = this.wheelWish ?? game.controls.steer({ x: position.x, drift: velocity.x, power: run.steering.power }, dt);
     run.advance(dt);
@@ -120,8 +134,8 @@ export class RollState extends GameState implements RunListener {
     this.readTips();
     this.callSplits();
 
-    if (run.reachedCup || run.phase === "over") this.endWait += dt;
-    if (this.endWait > (run.reachedCup ? 3 : 0.3)) game.go(game.outing.next(game, run));
+    if (run.reachedCup || run.phase === "over") this.endWait += real;
+    if (this.endWait > (run.reachedCup ? 3 : 1)) game.go(game.outing.next(game, run));
   }
 
   onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
@@ -193,12 +207,14 @@ export class RollState extends GameState implements RunListener {
     if (force < 0.18) return;
     this.game.sound.thud(force);
     this.game.haptics.tap(force > 0.55 ? "heavy" : "medium");
+    if (force > 0.7) this.slowFor = 0.5;
   }
 
   onSave(savesLeft: number, byShield: boolean): void {
     this.effects.onSave(savesLeft, byShield);
     if (byShield) this.game.sound.shatter();
     this.game.sound.boing();
+    this.slowFor = 0.6;
     this.game.haptics.tap("heavy");
     const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
     this.game.ui.hud.say(savesLeft > 0 && savesLeft < 20 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
@@ -243,7 +259,8 @@ export class RollState extends GameState implements RunListener {
     if (!tip || this.run.distance < tip.at) return;
     this.tipsRead++;
     const { words } = this.game.controls;
-    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), 3.4);
+    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), 4);
+    this.slowFor = 2;
   }
 
   /** At a quarter, half and three quarters of the street: faster or slower than your best time? */

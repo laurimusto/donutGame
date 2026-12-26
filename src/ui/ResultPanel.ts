@@ -34,12 +34,13 @@ export class ResultPanel extends Sheet {
        <div class="body scroll">
          <p class="quip"></p>
          <p class="facts"></p>
-         <div class="chase"><p><i></i><span></span></p><div class="bar"><i></i></div></div>
+         <p class="pay"><span>${COIN}<b></b></span><small></small></p>
+         <div class="chase way"><p><span></span></p><div class="bar"><i></i></div></div>
+         <div class="chase rival"><p><i></i><span></span></p><div class="bar"><i></i></div></div>
+         <button class="fix" data-fix><span class="icon"></span><span><b></b><small></small></span><span class="price">${COIN}<b></b></span></button>
          <div class="losses" role="img"><i class="rolling"></i><i class="wind"></i><i class="sliding"></i><i class="crashes"></i></div>
          <p class="legend">${LOSSES.map(({ kind, label }) => `<span class="${kind}"><i></i>${label} <b></b></span>`).join("")}</p>
-         <button class="fix" data-fix><span class="icon"></span><span><b></b><small></small></span><span class="price">${COIN}<b></b></span></button>
          <ul class="done"></ul>
-         <p class="pay"><span>${COIN}<b></b></span><small></small></p>
          <button class="double" data-double>${ICONS.film}<span>Watch an ad, get these coins again</span></button>
        </div>
        <footer>
@@ -75,7 +76,7 @@ export class ResultPanel extends Sheet {
     // On a road trip everybody rolls the same donut, so there is nothing to upgrade.
     const isSchool = outing.id === SchoolOuting.ID;
     this.root.classList.toggle("on-trip", trip !== null || isSchool);
-    this.find(".chase").hidden = isSchool;
+    this.find(".rival").hidden = isSchool;
     this.find("[data-kitchen]").hidden = trip !== null || isSchool;
     this.find("[data-map]").hidden = trip === null;
     this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : isSchool && run.reachedCup ? "Leave school" : "Roll again");
@@ -83,7 +84,8 @@ export class ResultPanel extends Sheet {
     if (run.reachedCup) facts.push(`${run.seconds.toFixed(1)} s to the coffee`);
     this.write(".facts", isTripOver ? `The box is empty. ${trip.cups} ${trip.cups === 1 ? "cup" : "cups"} on this trip` : facts.join(", "));
     if (trip) this.showTrip(trip, run);
-    else this.showChase(report);
+    else this.showChase(report, profile.atlas.after(outing.id)?.name ?? null, run.level.plan.medals[0]);
+    this.showWay(run);
     this.showLosses(run);
     this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
 
@@ -148,16 +150,24 @@ export class ResultPanel extends Sheet {
     const missing = Math.ceil(run.level.plan.length - run.distance);
     const isOver = outcome === "over";
     const toBest = total > best ? "Your best trip so far" : `${thousands(best - total)} points short of your best trip`;
-    this.write(".chase span", isOver ? toBest : `Stop ${stop}: ${missing} m short of the cup`);
-    this.find(".chase p i").className = "gold";
-    this.find(".chase").style.setProperty("--share", (isOver ? Math.min(1, total / Math.max(1, best)) : run.progress).toFixed(3));
+    this.write(".rival span", isOver ? toBest : `Stop ${stop}: ${missing} m short of the cup`);
+    this.find(".rival p i").className = "gold";
+    this.find(".rival").style.setProperty("--share", (isOver ? Math.min(1, total / Math.max(1, best)) : run.progress).toFixed(3));
   }
 
   /** How close the player came to the next pastry on the list. */
-  private showChase({ score, next }: RunReport): void {
-    this.write(".chase span", next ? `${next.name} leads by ${thousands(next.score - score)} points` : "You are first on this street");
-    this.find(".chase p i").className = next?.medal ?? "gold";
-    this.find(".chase").style.setProperty("--share", (next ? Math.min(1, score / next.score) : 1).toFixed(3));
+  private showChase({ score, next, medals }: RunReport, opens: string | null, bronze: number): void {
+    const isClosed = medals === 0 && opens !== null && score < bronze;
+    this.write(".rival span", isClosed ? `${thousands(bronze - score)} more points open ${opens}` : next ? `${next.name} leads by ${thousands(next.score - score)} points` : "You are first on this street");
+    this.find(".rival p i").className = next?.medal ?? "gold";
+    this.find(".rival").style.setProperty("--share", (isClosed ? score / bronze : next ? Math.min(1, score / next.score) : 1).toFixed(3));
+  }
+
+  /** How much of the street is done. */
+  private showWay({ progress, distance, reachedCup, level: { plan } }: Run): void {
+    const missing = Math.max(1, Math.ceil(plan.length - distance));
+    this.write(".way span", reachedCup ? "All the way to the coffee" : progress > 0.8 ? `So close! Only ${missing} m to the coffee` : `${Math.round(progress * 100)}% of the way, ${missing} m to the coffee`);
+    this.find(".way").style.setProperty("--share", (reachedCup ? 1 : progress).toFixed(3));
   }
 
   private showLosses({ world: { energy } }: Run): void {

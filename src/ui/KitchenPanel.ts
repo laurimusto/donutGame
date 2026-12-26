@@ -11,7 +11,7 @@ const TABS: readonly { part: ModPart; label: string }[] = [
 ];
 const SHAPER = "pin";
 
-/** All upgrades. Each card names the annoying thing it fixes and has ten levels. */
+/** All upgrades. Each card names the annoying thing it fixes and has fifteen levels. */
 export class KitchenPanel extends Sheet {
   constructor(parent: HTMLElement, actions: GameActions) {
     super(

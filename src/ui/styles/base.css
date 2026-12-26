@@ -67,3 +67,5 @@ button:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 3px; }
 .crumbs { display: inline-flex; gap: 4px; margin-left: 12px; vertical-align: middle; }
 .crumb { display: inline-block; width: 17px; height: 17px; background: rgb(58 26 34 / .3); clip-path: polygon(42% 0, 84% 10%, 100% 48%, 82% 92%, 36% 100%, 2% 72%, 8% 24%); }
 .crumb.on { background: linear-gradient(135deg, #fff3bf 0 18%, #ffcf3a 19% 52%, #e79a10 53%); }
+
+.version { position: absolute; right: 8px; bottom: 3px; z-index: 5; font-size: 11px; color: #fff; text-shadow: 0 0 3px var(--cocoa), 0 0 2px var(--cocoa); pointer-events: none; }
