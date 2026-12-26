@@ -1,6 +1,9 @@
+import type { AdBreaks } from "../ads/AdBreaks";
+import type { Ads } from "../ads/Ads";
 import type { SoundKit } from "../audio/SoundKit";
 import type { DragInput } from "../input/DragInput";
 import type { Keyboard } from "../input/Keyboard";
+import type { Tilt } from "../input/Tilt";
 import { Level } from "../level/Level";
 import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
@@ -18,8 +21,10 @@ import type { GameState } from "./GameState";
 import type { RivalTapes } from "./ghosts/RivalTapes";
 import type { Outing } from "./outings/Outing";
 import { DailyOuting, StreetOuting } from "./outings/StreetOuting";
+import { SchoolOuting } from "./outings/SchoolOuting";
 import { TripOuting } from "./outings/TripOuting";
 import type { PlayerProfile, RunReport } from "./PlayerProfile";
+import { QUIPS } from "./quips";
 import { Run } from "./Run";
 import { BenchState } from "./states/BenchState";
 import { BoardState, KitchenState, LooksState, ShopState, StreetsState, TripState } from "./states/sheets";
@@ -37,6 +42,9 @@ export interface GameParts {
   rivalTapes: RivalTapes;
   input: DragInput;
   keyboard: Keyboard;
+  tilt: Tilt;
+  ads: Ads;
+  breaks: AdBreaks;
   haptics: Haptics;
   leaderboard: Leaderboard;
   sharer: Sharer;
@@ -52,6 +60,8 @@ export class Game implements GameView {
   readonly profile: PlayerProfile;
   readonly input: DragInput;
   readonly keyboard: Keyboard;
+  readonly tilt: Tilt;
+  readonly ads: Ads;
   readonly haptics: Haptics;
   readonly leaderboard: Leaderboard;
   readonly sharer: Sharer;
@@ -62,6 +72,11 @@ export class Game implements GameView {
   private readonly store: SaveStore;
   private readonly rivalTapes: RivalTapes;
   private readonly curtain: Curtain;
+  private readonly breaks: AdBreaks;
+  /** An ad stands before the next run. */
+  private beforeSchool: LevelPlan | null = null;
+  private isBreakDue = false;
+  private knocks = 0;
   private level: Level;
   private today: DailyStreet;
   private outingNow: Outing;
@@ -78,6 +93,9 @@ export class Game implements GameView {
     this.rivalTapes = parts.rivalTapes;
     this.input = parts.input;
     this.keyboard = parts.keyboard;
+    this.tilt = parts.tilt;
+    this.ads = parts.ads;
+    this.breaks = parts.breaks;
     this.haptics = parts.haptics;
     this.leaderboard = parts.leaderboard;
     this.sharer = parts.sharer;
@@ -88,7 +106,7 @@ export class Game implements GameView {
 
     this.ui = new GameUi(parts.uiRoot, {
       roll: () => this.go(this.outing.begin(this)),
-      again: () => this.again(),
+      again: () => void this.again(),
       openOverview: () => this.go(this.outing.overview(this)),
       openKitchen: () => this.go(new KitchenState(this)),
       openStreets: () => this.go(new StreetsState(this)),
@@ -101,6 +119,10 @@ export class Game implements GameView {
       driveOn: () => void this.driveOn(),
       takeRecipe: (recipe) => this.state.onRecipe(recipe),
       toggleSound: () => this.toggleSound(),
+      toggleTilt: () => this.toggleTilt(),
+      watchAd: () => this.state.onWatchAd(),
+      knock: () => this.knock(),
+      leaveSchool: () => void this.leaveSchool(),
       hop: () => this.state.onHop(),
       fizz: () => this.state.onFizz(),
       upgrade: (mod) => this.state.onUpgrade(mod),
@@ -137,6 +159,7 @@ export class Game implements GameView {
     // Both ask Apple something, so the game does not wait for them.
     void this.till.open();
     void this.leaderboard.signIn();
+    void this.ads.open();
   }
 
   go(next: GameState): void {
@@ -176,6 +199,7 @@ export class Game implements GameView {
     const { outing } = this;
     const report = outing.finish(run);
     this.save();
+    this.isBreakDue ||= this.breaks.isDue(report, performance.now() / 1000);
     if (outing.isForTheWorld(report)) void this.leaderboard.submit(outing.id, report.trip?.total ?? report.score);
     return report;
   }
@@ -195,7 +219,11 @@ export class Game implements GameView {
     this.refreshDay();
     if (street === TripRoute.ID) return this.go(new TripState(this));
     const plan = street === DailyStreet.ID ? this.today.plan : this.profile.atlas.find(street);
-    if (plan && this.profile.atlas.isOpen(street)) await this.moveTo(plan, "Paving the street");
+    if (plan && this.profile.atlas.isOpen(street)) {
+      await this.pauseForAd();
+      if (street === SchoolOuting.ID && this.plan !== plan) this.beforeSchool = this.plan;
+      await this.moveTo(plan);
+    }
   }
 
   /** Leaves for a new road trip. */
@@ -209,17 +237,47 @@ export class Game implements GameView {
   async driveOn(): Promise<void> {
     const { trip } = this.profile;
     if (!trip) return this.startTrip();
-    await this.moveTo(trip.stop.plan, trip.stop.number === 1 ? "Packing the donuts" : "Driving on");
+    await this.moveTo(trip.stop.plan, trip.stop.number === 1 ? "Packing the donuts" : undefined);
   }
 
   /** Once more. After the end of a road trip that means a new one. */
-  again(): void {
+  async again(): Promise<void> {
+    if (this.outing instanceof SchoolOuting && this.outing.isDone) return this.leaveSchool();
+    await this.pauseForAd();
     if (this.outing instanceof TripOuting && this.outing.trip.isOver) void this.startTrip();
     else this.go(this.outing.begin(this));
   }
 
+  /** From the school to the street where the player came from. New players go to the first one. */
+  async leaveSchool(): Promise<void> {
+    this.profile.lessons.isNew(SchoolOuting.ID);
+    await this.moveTo(this.beforeSchool ?? this.profile.atlas.streets[0]!, "Now with real traffic");
+  }
+
+  /** Shows an ad when one is due. The street stands still and is quiet meanwhile. */
+  private async pauseForAd(): Promise<void> {
+    if (!this.isBreakDue) return;
+    this.isBreakDue = false;
+    this.sound.pause();
+    await this.ads.showBreak();
+    this.sound.wake();
+  }
+
+  /** An ad is ready, and this player is not new any more. */
+  get canOfferAd(): boolean {
+    return this.ads.canReward && this.breaks.mayOffer;
+  }
+
+  /** Shows an ad that the player asked for. True when it was watched to the end. */
+  async watchAd(): Promise<boolean> {
+    this.sound.pause();
+    const isEarned = await this.ads.showReward();
+    this.sound.wake();
+    return isEarned;
+  }
+
   /** Building a street takes a moment, so a curtain falls. */
-  private async moveTo(plan: LevelPlan, text: string): Promise<void> {
+  private async moveTo(plan: LevelPlan, text = QUIPS.loading.pick()): Promise<void> {
     if (plan !== this.plan) {
       await this.curtain.fall(text);
       try {
@@ -243,6 +301,7 @@ export class Game implements GameView {
     const { profile, plan, today } = this;
     if (profile.trip && plan === profile.trip.stop.plan) return new TripOuting(profile, profile.trip);
     if (plan.id === DailyStreet.ID) return new DailyOuting(profile, today);
+    if (plan.id === SchoolOuting.ID) return new SchoolOuting(profile, plan);
     return new StreetOuting(profile, plan, this.rivalTapes.of(plan.id));
   }
 
@@ -289,6 +348,29 @@ export class Game implements GameView {
     this.frame(dt);
     this.nextFrame = requestAnimationFrame(this.tick);
   };
+
+  /** Switches between finger and tilting. Returns what is on now, or null when the phone does not allow it. */
+  private async toggleTilt(): Promise<boolean | null> {
+    if (this.profile.tilts) this.tilt.turnOff();
+    else if (!(await this.tilt.turnOn())) return null;
+    this.profile.tilts = !this.profile.tilts;
+    this.save();
+    return this.profile.tilts;
+  }
+
+  /** Somebody taps the name of the game. Whoever does that seven times deserves something. */
+  private knock(): void {
+    this.knocks++;
+    this.sound.unlock();
+    this.sound.tick();
+    if (this.knocks < 7) return;
+    this.knocks = 0;
+    const secret = this.profile.secrets.open("tyre");
+    if (!secret) return;
+    this.save();
+    this.sound.fanfare();
+    this.ui.title.tell(secret.cheer);
+  }
 
   private toggleSound(): boolean {
     this.sound.unlock();

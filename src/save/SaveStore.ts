@@ -1,5 +1,6 @@
 import type { TapeSave } from "../game/ghosts/TapeShelf";
 import type { MissionSave } from "../game/missions/MissionBoard";
+import type { TimeRecords } from "../game/TimeBook";
 import type { TripSave } from "../game/trip/RoadTrip";
 import type { StreetRecords } from "../game/ScoreBook";
 import type { WardrobeSave } from "../looks/Wardrobe";
@@ -23,6 +24,13 @@ export interface SaveData {
   tapes: Record<string, TapeSave>;
   /** What the game has explained already. */
   lessons: string[];
+  /** Best times to the coffee. */
+  times: TimeRecords;
+  /** Challenges that are met, by street. */
+  challenges: Record<string, string[]>;
+  secrets: string[];
+  /** Steers by tilting the phone. */
+  tilts: boolean;
   /** Golden crumbs that were found, by street. */
   crumbs: Record<string, number[]>;
   missions: MissionSave;

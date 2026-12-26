@@ -10,7 +10,7 @@ import { STREET_KITS } from "../StreetKits";
 export const cinnamonCanyon = new StreetDesigner({
   id: "cinnamon-canyon",
   name: "Cinnamon Canyon",
-  about: "Deep sand and the steepest hills",
+  about: "Sand holds you. Sometimes too much",
   theme: "desert",
   medals: [8500, 24000, 50000],
   road: Surface.Sand,

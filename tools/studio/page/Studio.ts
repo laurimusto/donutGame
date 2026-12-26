@@ -1,3 +1,6 @@
+import { AdBreaks } from "../../../src/ads/AdBreaks";
+import { NoAds } from "../../../src/ads/Ads";
+import { Tilt } from "../../../src/input/Tilt";
 import "@fontsource/bagel-fat-one/latin.css";
 import { SoundKit } from "../../../src/audio/SoundKit";
 import { Game } from "../../../src/game/Game";
@@ -101,6 +104,9 @@ export class Studio {
       sound: new SoundKit(false, { open: () => studio!.tape.open(), now: () => studio!.tape.now() }),
       input: new DragInput(canvas),
       keyboard: new Keyboard(window),
+      tilt: new Tilt(window),
+      ads: new NoAds(),
+      breaks: new AdBreaks(profile),
       haptics: createHaptics(),
       leaderboard: new NoLeaderboard(),
       sharer: createSharer(""),

@@ -28,6 +28,9 @@ export class ScoreSheet {
   /** Double sugar: points for feats count this many times. */
   boost = 1;
 
+  /** What the start was worth: points for feats count this many times, for the whole run. */
+  worth = 1;
+
   private feats = 0;
   private chain = 0;
   private timeLeft = 0;
@@ -60,7 +63,7 @@ export class ScoreSheet {
     this.chain++;
     this.timeLeft = this.comboTime;
     this.highest = Math.max(this.highest, this.multiplier);
-    const points = Math.round((FEAT_POINTS[feat] * amount * this.multiplier * this.boost) / 5) * 5;
+    const points = Math.round((FEAT_POINTS[feat] * amount * this.multiplier * this.boost * this.worth) / 5) * 5;
     this.feats += points;
     return points;
   }

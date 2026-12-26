@@ -14,16 +14,30 @@ export interface PowerUpPlan {
 }
 
 export interface Bubble extends Pickup {
-  readonly kind: PowerUpKind;
+  kind: PowerUpKind;
 }
 
 /** The power-ups of a street. */
 export class PowerUpField extends PickupField<Bubble> {
+  private readonly own: readonly Bubble[];
+  private readonly mix: readonly PowerUpKind[];
   static readonly HEIGHT = 0.95; // m, from the road to the middle of the bubble
 
   /** @param more bubbles that belong to something else, such as a lucky gate */
   constructor(plans: readonly PowerUpPlan[], heightAt: HeightAt, more: readonly Bubble[] = []) {
-    const bubbles = plans.map(({ kind, at, x, isUp }) => ({ kind, position: new Vector3(x, heightAt(x, at, isUp) + PowerUpField.HEIGHT, -at), taken: false }));
+    const bubbles: Bubble[] = plans.map(({ kind, at, x, isUp }) => ({ kind, position: new Vector3(x, heightAt(x, at, isUp) + PowerUpField.HEIGHT, -at), taken: false }));
     super([...bubbles, ...more]);
+    this.own = bubbles;
+    this.mix = bubbles.map(({ kind }) => kind);
+  }
+
+  /** Something else hangs in every bubble, but the street keeps the same mix. */
+  shuffle(random: () => number): void {
+    const { own } = this;
+    own.forEach((bubble, i) => (bubble.kind = this.mix[i]!));
+    for (let i = own.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [own[i]!.kind, own[j]!.kind] = [own[j]!.kind, own[i]!.kind];
+    }
   }
 }

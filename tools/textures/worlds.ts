@@ -1,6 +1,7 @@
 import { clamp01, mix, smooth, Texel, Texture } from "./Texture";
 import { TileNoise, type WorleyResult } from "./TileNoise";
 
+const TAU = Math.PI * 2;
 const cellInfo = (): WorleyResult => ({ near: 0, second: 0, id: 0 });
 
 /** A road made of chocolate bars, with a little cocoa powder on top. */
@@ -32,6 +33,34 @@ export class Chocolate extends Texture {
     out.blend(176, 126, 88, clamp01(powder) * 0.5 * top);
     out.height = top * 0.022 - dent * 0.0035 + smear * 0.0016 + (tone - 0.5) * 0.003;
     out.roughness = mix(0.8, mix(0.34, 0.86, clamp01(powder)) + smear * 0.12, top);
+  }
+}
+
+/** The ice of a lake: blue, with white cracks and scratches from skates. */
+export class Ice extends Texture {
+  override readonly cavity = 0.2;
+  private readonly noise = new TileNoise(163);
+  private readonly plate = cellInfo();
+
+  constructor() {
+    super("ice", 5, 5);
+  }
+
+  shade(u: number, v: number, out: Texel): void {
+    const { noise, plate } = this;
+    const deep = noise.fbm(u, v, 3, 5);
+    const bend = noise.fbm(u, v, 7, 3) * 0.03;
+    noise.worley(u + bend, v + bend, 5, 5, plate);
+    const crack = 1 - smooth(0.006, 0.04, plate.second - plate.near);
+    noise.worley(u - bend, v + bend * 2, 13, 13, plate);
+    const fine = (1 - smooth(0.004, 0.03, plate.second - plate.near)) * smooth(0.45, 0.75, noise.fbm(u, v, 4, 2) + 0.5);
+    const scratch = smooth(0.965, 1, Math.sin((u * 3 + v) * TAU * 9 + noise.fbm(u, v, 5, 2) * 3)) * 0.5;
+    const snow = smooth(0.22, 0.6, noise.fbm(u + 0.3, v + 0.7, 5, 5));
+    out.colour(120 + deep * 40, 176 + deep * 34, 208 + deep * 22);
+    out.blend(232, 246, 252, clamp01(crack * 0.85 + fine * 0.45 + scratch * 0.4));
+    out.blend(244, 249, 253, clamp01(snow) * 0.8);
+    out.height = -crack * 0.006 - fine * 0.002 + clamp01(snow) * 0.006 + deep * 0.002;
+    out.roughness = mix(0.14, 0.75, clamp01(snow + crack * 0.4 + scratch * 0.3));
   }
 }
 

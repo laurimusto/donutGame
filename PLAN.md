@@ -10,7 +10,12 @@ A run takes 15 to 100 seconds.
 
 | Part | What it does for the player |
 | --- | --- |
-| Ten streets | Each one feels different: dry road, snow, chocolate, harbour planks, sand, gravel, rain, night fair, lava, moon. Bronze opens the next one |
+| Donut School | The first street of every new player, about one minute. It shows one thing at a time: steer, icing, power-up, jump, lucky door, syrup, coffee. Nobody can get stuck there, and it can be skipped |
+| Fourteen streets | Each one has its own good and bad sides, and the street list shows them: snow is slippery but forgives a crash, sand grips but rolls slowly, lava burns, fog and rain hide what is coming, the lake is pure ice. Bronze opens the next one. The last street is secret |
+| Challenges | Three on every street, shown in the street list. One of them is always a race against the clock |
+| Time records | The best time on every street, with the gap to it at 25, 50 and 75 % of the way |
+| Soft or hard start | A hard pull gives top speed and all the points. A soft one gives up to 80 % more for coins, easier steering and quicker jumps, but up to 18 % fewer points |
+| Tilt | Steer by tilting the phone, tap to jump. Switched on with a button on the first screen |
 | Harder on the way down | The further you roll, the more stands in the way: parked cars, oncoming ones, rolling pins that sweep across, sticky syrup. Every street is harder than the one before. A way past everything always stays open |
 | Special roads | Red ones are risky: an upper floor without rails, with holes and many coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
@@ -21,10 +26,12 @@ A run takes 15 to 100 seconds.
 | Rivals | Bagel, Pretzel and Croissant hold bronze, silver and gold. They are characters, not fake players |
 | Missions | 43 small goals, three open at a time. After the last one come new ones without end |
 | Pink icing | Pushes the donut while it rolls on it. The arrows show where to |
-| Power-ups | Six kinds in bubbles: espresso (speed), honey magnet (coins), sugar glass shield (one free crash), giant (flattens cars), marshmallow (big jump), double sugar (points) |
+| Power-ups | Six kinds in bubbles: espresso (speed), honey magnet (coins), sugar glass shield (one free crash), giant (flattens cars), marshmallow (big jump), double sugar (points). Which one hangs where changes with every run |
 | Shape | Roll the lumps out with the rolling pin, or draw your own outline with a finger. Round rolls best, a star hops |
 | Upgrades | 11 upgrades with 10 levels: 8 for the donut, 3 for the slingshot. Each one fixes one annoying thing |
 | Looks | 20 icings, 13 toppings, 11 trails. For coins, medals, golden crumbs, or cups on a Road Trip. They never change how the donut rolls |
+| Pastries | Bagel, cookie, cinnamon roll and three secret ones. Each is better than the donut at one thing and worse at another |
+| Secrets | Three strange things to do, one street behind 12 golden crumbs, and jokes on the loading, result and waiting screens |
 
 Why come back? Each of these gives another reason:
 
@@ -32,7 +39,7 @@ Why come back? Each of these gives another reason:
   ghost is right there in front of you.
 - **For another evening:** no two Road Trips are the same. 21 recipes and 11 twists
   come in another order every time.
-- **For weeks:** 30 medals, 30 golden crumbs, a new Daily Street and new missions.
+- **For weeks:** 42 medals, 42 golden crumbs, 42 challenges, a new Daily Street and new missions.
 
 After each run the sheet shows who is next on the list, what slowed the donut
 down, and the one upgrade that would have helped most.
@@ -92,16 +99,18 @@ src/
   looks/     Cosmetic, catalogue, Wardrobe
   game/      Game, Run, PlayerProfile, Coach, missions/*    rules
              powerups/*                                     one class per power-up
+             challenges, Secrets, TimeBook, StartStyle      small books and rules
              outings/*                                      a street, the Daily Street or a trip:
                                                             which donut, whose ghosts, what counts
              trip/*                                         one class per recipe and per twist
              ghosts/*                                       runs written down and played again
              states/*                                       one state per screen
+  ads/       Ads, AdBreaks                                  when an ad may come, and who shows it
   shop/      Product and its subclasses, Shop, Till         knows nothing about coins on screen
   render/    GameScene, StreetSet, themes/*, scenery/*      reads the physics, never changes it
   ui/  audio/  input/  save/  platform/
 tools/       textures, balance bot, clip studio
-tests/       more than 500 tests
+tests/       more than 700 tests
 ```
 
 Rules that keep it clean:
@@ -115,6 +124,11 @@ Rules that keep it clean:
 - **How hard a street is** = one number, its grade, in `troubleOf()` in `TroubleMaker.ts`. `WayFinder` keeps a way open.
 - **New twist** = new subclass of `Twist` + one line in `TWISTS`.
 - **Changed street or medal** = record its ghosts again with `npm run ghosts`. A test tells when they do not fit any more.
+- **New good or bad side of a street** = one line in `TRAITS` in `level/traits.ts`. It reads the numbers of the street, so the list cannot lie.
+- **New challenge** = one line in `CHALLENGES` in `game/challenges.ts`. Check it with `npm run balance -- challenges`.
+- **New pastry** = one entry in `looks/bodies.ts` with something good and something bad, and one builder in `render/bodies.ts`.
+- **New secret** = one entry in `game/Secrets.ts`. **New joke** = one line in `game/quips.ts`.
+- **When an ad may come** = only `ads/AdBreaks.ts` decides.
 - **New product** = new subclass of `Product` + one line in `PRODUCTS`.
 - **New mission** = one line in `missions/catalogue.ts`, or in `EndlessMissions.ts` for one that comes back.
 - **New force** = new class with `apply()`. The solver stays untouched.
@@ -124,16 +138,30 @@ Rules that keep it clean:
 
 `npm run balance` lets a bot play a whole career. Last result:
 
-| Player | All ten streets open | All 30 medals |
+| Player | Moon Cake reached | All 42 medals |
 | --- | --- | --- |
-| Good | after 15 minutes | after 2.4 hours |
-| Average | after 31 minutes | after 5.4 hours |
-| Average, with double coins | after 28 minutes | after 6.1 hours |
-| Beginner | after 1.6 hours | 20 of 30 after 6.1 hours |
+| Good | after 21 minutes | after 1.9 hours |
+| Average | after 42 minutes | after 4 hours |
+| Average, with double coins | after 27 minutes | after 2.5 hours |
+| Beginner | after 1.3 hours | 30 of 42 after 6.9 hours |
 
 This is time on the road, without the menus. The bot never gets tired and never
 looks away, so expect real people to need longer. One lucky run can move these
-numbers by a third, which is why double coins show no clear win here.
+numbers by a third.
+
+A soft start against full power, on all streets together:
+
+| Player | Pull | Cups | Points | Coins | Crashes |
+| --- | --- | --- | --- | --- | --- |
+| Good | full | 64 of 84 | 53,300 | 547 | 2.6 |
+| Good | half | 64 of 84 | 49,500 | 741 | 2.4 |
+| Average | full | 14 of 84 | 23,900 | 316 | 2.3 |
+| Average | half | 12 of 84 | 19,100 | 373 | 1.9 |
+| Beginner | full | 0 of 84 | 3,800 | 80 | 1.1 |
+| Beginner | half | 0 of 84 | 1,900 | 67 | 0.5 |
+
+So full power wins medals, and a soft start fills the pockets. A beginner with a weak
+slingshot still gets further with full power.
 
 Medals run out after a few hours. The Road Trip does not. The middle one of 24 trips:
 
@@ -145,21 +173,55 @@ Medals run out after a few hours. The Road Trip does not. The middle one of 24 t
 
 Nothing is locked behind money. A bag of coins saves time, it does not open anything.
 
+## Earning money
+
+| What | How | Rule |
+| --- | --- | --- |
+| Rewarded ad | "Watch an ad, get these coins again" after a run | The player always chooses. From the fourth run on |
+| Ad between runs | Every fourth run, never twice within 3 minutes | From the eighth run on. Never after a medal, a record or a secret, and never on a Road Trip |
+| No ads, €2.99 | Ends the ads between runs. The one the player chooses stays | |
+| Baker's box, €4.99 | No ads, double coins, and the pastries that cost coins or medals | |
+| Coins, upgrade box, double coins | €0.99 to €4.99 | Any purchase also ends the ads |
+
+Ads are not personalised and rated for everybody, because children play too. So
+Apple's tracking question is not needed. In Europe Google's consent form comes first.
+
+**Start without ads.** The first version for the App Store should have none: ads pay
+about €2 a day for every 100 daily players, and they can cost ratings that a new game
+needs. Switch them on when 100 people play every day. That takes two ids, not new code.
+
+## To the App Store
+
+| Step | Time | Cost |
+| --- | --- | --- |
+| Apple Developer account | Apple names no time. People report two days to several weeks | €99 a year |
+| D-U-N-S number, only for a company account | Often a few days | Free |
+| Agreements, bank and tax forms, 7 products, 16 leaderboards | One evening | Free |
+| First upload to TestFlight, then a week with 5 to 10 friends | 8 days | Free |
+| App Review | Apple aims at 90 % within 48 hours. Plan for one rejection | Free |
+
+Together **3 to 5 weeks**, and **€99 in the first year**. GitHub builds the app, so no
+Mac is needed. AdMob, Game Center and hosting are free. Apple keeps 15 % of the sales
+in its programme for small businesses. The account is the slow part, so open it first.
+
+With ads or purchases you count as a trader in the EU, and Apple shows your contact
+details in the store. A private account shows your address too, a company account only
+phone and email.
+
 ## Next phases
 
-One branch per phase. Commit when a small part works and the tests pass. Merge
-into `main` when the "done when" line is true. Every push to `main` builds the app.
+`main` is the game that players see. Work happens on `dev` and GitHub tests every
+push there. When the "done when" line is true, open a pull request from `dev` to `main`.
 
-| Phase | Branch | Done when |
-| --- | --- | --- |
-| 1. Streets, points, shop | `feature/streets-and-shop` | Done |
-| 2. Speed, shape, power-ups, slingshot | `feature/speed-and-shape` | Done |
-| 3. Reasons to play again | `feature/replay` | Done |
-| 4. Harder streets, special roads | `feature/harder-roads` | Done: this version |
-| 5. Feel on a real iPhone | `feature/feel` | 60 frames per second on the oldest phone you can borrow, and 5 friends reach 100 m without help |
-| 6. Web portals | `feature/portals` | The game is live on itch.io and CrazyGames, and at least 20 of 100 players come back the next day |
-| 7. App Store | `release/1.0` | TestFlight build accepted, and one test purchase works in the sandbox |
-| 8. Clips on autopilot | `feature/auto-posts` | A clip is posted every day for two weeks without you |
+| Phase | Done when |
+| --- | --- |
+| 1 to 4. Streets, shop, shape, replay, special roads | Done |
+| 5. School, traits, challenges, records, tilt, pastries, ads | Done on `dev`: version 0.6.0. Goes to `main` after you have tried it on a phone |
+| 6. Feel on a real iPhone | 60 frames per second on the oldest phone you can borrow, and 5 new people pass the school without a word from you |
+| 7. App Store, without ads | TestFlight build accepted, and one test purchase works in the sandbox |
+| 8. Web portals | The game is live on CrazyGames, and at least 20 of 100 players come back the next day |
+| 9. Ads on | 100 players a day |
+| 10. Clips on autopilot | A clip is posted every day for two weeks without you |
 
 ## Known limits
 
@@ -175,4 +237,5 @@ into `main` when the "done when" line is true. Every push to `main` builds the a
   The unsigned iPhone build works on GitHub since 25 December 2026, but nobody has
   opened it on an iPhone yet.
 - Real purchases and Game Center: tested against stand-ins, never against Apple.
-- Speed, sound and vibration on a real iPhone.
+- Speed, sound, vibration and tilting on a real iPhone.
+- Real ads: there is no AdMob account yet, so only the pretend ones have been seen.

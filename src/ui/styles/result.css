@@ -50,3 +50,11 @@
 @media (max-height: 620px) {
   .on-trip .losses, .on-trip .legend { display: none; }
 }
+
+.result .quip { font: 400 19px/1.2 var(--display); color: var(--icing-deep); text-wrap: balance; margin-bottom: 4px; }
+.done .time i { background: radial-gradient(circle, transparent 0 21%, #46d3b4 23% 55%, #2c8f79 58%); }
+.done .met i { background: radial-gradient(circle, transparent 0 21%, var(--gold) 23% 55%, #d98a00 58%); }
+.done .secret { color: var(--icing-deep); }
+.double { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; margin-top: 12px; border-radius: 23px; background: #ffe3ee; color: var(--icing-deep); font-size: 15px; font-weight: 700; }
+.double svg { width: 26px; height: 26px; }
+.pretend-ad { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 40px; background: var(--icing); color: #fff; text-align: center; font: 400 26px/1.25 var(--display); text-wrap: balance; }

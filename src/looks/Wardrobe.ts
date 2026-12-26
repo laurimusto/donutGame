@@ -1,3 +1,4 @@
+import { BODIES } from "./bodies";
 import { ICINGS, TOPPINGS, TRAILS } from "./catalogue";
 import type { AnyCosmetic, Outfit, Slot, Trophy } from "./Cosmetic";
 
@@ -7,7 +8,7 @@ export interface WardrobeSave {
 }
 
 /** Looks that nobody can buy. */
-const PRIZES: readonly AnyCosmetic[] = [...ICINGS, ...TOPPINGS, ...TRAILS].filter(({ unlock }) => unlock.by !== "coins" && unlock.by !== "start");
+const PRIZES: readonly AnyCosmetic[] = [...BODIES, ...ICINGS, ...TOPPINGS, ...TRAILS].filter(({ unlock }) => unlock.by !== "coins" && unlock.by !== "start");
 
 /** Which looks the player owns, and what the donut wears now. */
 export class Wardrobe {
@@ -17,6 +18,8 @@ export class Wardrobe {
   constructor(
     private readonly countOf: (trophy: Trophy) => number,
     saved: WardrobeSave = { bought: [], worn: {} },
+    /** Has this secret been found? */
+    private readonly knows: (secret: string) => boolean = () => false,
   ) {
     this.bought = new Set(saved.bought);
     const last = <T extends AnyCosmetic>(list: readonly T[], id: string | undefined): T => {
@@ -24,6 +27,7 @@ export class Wardrobe {
       return found && this.owns(found) ? found : list[0]!;
     };
     this.worn = {
+      body: last(BODIES, saved.worn.body),
       icing: last(ICINGS, saved.worn.icing),
       topping: last(TOPPINGS, saved.worn.topping),
       trail: last(TRAILS, saved.worn.trail),
@@ -40,8 +44,9 @@ export class Wardrobe {
   }
 
   owns({ id, unlock }: AnyCosmetic): boolean {
-    if (unlock.by === "coins") return this.bought.has(id);
-    return unlock.by === "start" || this.countOf(unlock.by) >= unlock.count;
+    if (unlock.by === "start" || this.bought.has(id)) return true;
+    if (unlock.by === "coins") return false;
+    return unlock.by === "secret" ? this.knows(id) : this.countOf(unlock.by) >= unlock.count;
   }
 
   /** The looks that the player has won. */
@@ -71,7 +76,7 @@ export class Wardrobe {
   }
 
   toJSON(): WardrobeSave {
-    const { icing, topping, trail } = this.worn;
-    return { bought: [...this.bought], worn: { icing: icing.id, topping: topping.id, trail: trail.id } };
+    const { body, icing, topping, trail } = this.worn;
+    return { bought: [...this.bought], worn: { body: body.id, icing: icing.id, topping: topping.id, trail: trail.id } };
   }
 }

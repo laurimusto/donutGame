@@ -48,13 +48,14 @@ class Wishes {
   }
 
   private onStreet(x: number, s: number): number {
-    const { plan, obstacles, walls, bridges, syrup } = this.level;
+    const { plan, obstacles, walls, bridges, syrup, lava } = this.level;
     const near = (at: number, length: number) => s > at - ROW && s < at + length + ROW;
     let wish = -0.02 * x * x + this.treats(x, s, false);
     for (const lane of plan.lanes) if (s > lane.from && s < lane.to && Math.abs(x - lane.x) < 0.55) wish += 0.5;
     for (const ramp of plan.ramps) if (near(ramp.at, ramp.length) && Math.abs(x - ramp.x) < 0.8) wish += 1.2;
     for (const pad of plan.pads) if (near(pad.at, SugarPad.LENGTH) && Math.abs(x - pad.x) < 0.8) wish += 2;
     for (const { plan: puddle } of syrup) if (plan.syrup.includes(puddle) && near(puddle.from, puddle.to - puddle.from) && Math.abs(x - puddle.x) < puddle.halfWidth + 0.2) wish -= 1.2;
+    for (const { plan: puddle } of lava) if (near(puddle.from, puddle.to - puddle.from) && Math.abs(x - puddle.x) < puddle.halfWidth + 0.4) wish -= 6;
     for (const wall of walls) if (s > wall.from - ROW && s < wall.to + 1 && Math.abs(x - wall.plan.x) < EclairWall.HALF_WIDTH + 0.45) wish += NEVER;
     for (const bridge of bridges) {
       const isWayUp = s > bridge.from - ROW && s < bridge.top + 1;

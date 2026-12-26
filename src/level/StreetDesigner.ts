@@ -6,7 +6,7 @@ import { StreetSketch, type StreetKit } from "./StreetSketch";
 import { seededRandom } from "../seededRandom";
 
 /** What a street is called, looks like and is made of. */
-export type StreetTitle = Pick<LevelPlan, "id" | "name" | "about" | "theme" | "medals" | "road" | "gravity" | "air"> & {
+export type StreetTitle = Pick<LevelPlan, "id" | "name" | "about" | "theme" | "medals" | "road" | "gravity" | "air" | "sight" | "wind" | "lift" | "coinWorth" | "spareCrashes"> & {
   seed: number;
   kit: StreetKit;
   /** Of the first special roads. 0 = easy, 1 = hard. They get harder on the way down. */

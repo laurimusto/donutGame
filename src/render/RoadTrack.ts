@@ -21,6 +21,7 @@ const SOFT = new Map<Surface, Ink>([
   [Surface.Gravel, ink("#6b4f30", 0.5)],
   [Surface.Sand, ink("#8a4f2c", 0.5)],
   [Surface.MoonDust, ink("#5f5f6a", 0.6)],
+  [Surface.Ice, ink("#f2fbff", 0.55)],
   [Surface.Wet, ink("#c3d2e2", 0.3)],
 ]);
 

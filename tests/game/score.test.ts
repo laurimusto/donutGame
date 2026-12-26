@@ -74,12 +74,12 @@ describe("Rivals", () => {
 
 describe("missions", () => {
   const facts: RunFacts = {
-    street: "bakery-hill", cups: 0, crumbs: 0, distance: 0, score: 0, topSpeed: 0, combo: 1, reachedCup: false,
-    coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0,
+    street: "bakery-hill", cups: 0, crumbs: 0, distance: 0, score: 0, topSpeed: 0, combo: 1, reachedCup: false, seconds: 30,
+    coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0, crashes: 0, heat: 0,
   };
   const everything: RunFacts = {
     ...facts, cups: 20, crumbs: 30, distance: 1e4, score: 1e6, topSpeed: 1e3, combo: 5, reachedCup: true,
-    coins: 1e4, smashes: 1e4, pads: 1e3, powerUps: 1e3, close: 1e3, over: 1e3, crushed: 1e3, hops: 1e3, saves: 1e3, bridges: 1e3, falls: 0, holes: 0, doors: 1e3, longestFlight: 60,
+    coins: 1e4, smashes: 1e4, pads: 1e3, powerUps: 1e3, close: 1e3, over: 1e3, crushed: 1e3, hops: 1e3, saves: 1e3, bridges: 1e3, falls: 0, holes: 0, doors: 1e3, longestFlight: 60, crashes: 0, heat: 0,
   };
 
   it("opens three at a time, never the same one twice, and every one can be done", () => {

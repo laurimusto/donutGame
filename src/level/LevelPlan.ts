@@ -1,3 +1,4 @@
+import type { WindPlan } from "../physics/forces/Wind";
 import type { Surface } from "../physics/Surface";
 import type { BoardPlan } from "./BoardPlan";
 import type { BridgePlan } from "./Bridge";
@@ -16,7 +17,7 @@ import type { PadPlan } from "./SugarPad";
 import type { SyrupPlan } from "./SyrupPuddle";
 
 /** How a street looks. The drawing code has one theme for each name. */
-export type ThemeId = "spring" | "winter" | "candy" | "harbour" | "desert" | "autumn" | "rain" | "night" | "lava" | "moon";
+export type ThemeId = "spring" | "winter" | "candy" | "harbour" | "desert" | "autumn" | "rain" | "night" | "lava" | "moon" | "beach" | "ice" | "fog" | "dream";
 
 /** Scores to beat for bronze, silver and gold. */
 export type MedalScores = readonly [bronze: number, silver: number, gold: number];
@@ -27,6 +28,14 @@ export interface PropPlan {
   x: number;
   /** On the upper floor of a bridge. */
   isUp?: boolean;
+}
+
+export interface Tip {
+  /** Metres from the slingshot. */
+  at: number;
+  touch: string;
+  /** For somebody who plays with keys, when that is different. */
+  keys?: string;
 }
 
 /** A level is only data. A new street needs a new plan, not new code. */
@@ -46,6 +55,18 @@ export interface LevelPlan {
   air?: number;
   /** How far you can see in the fog, m. Leave it out for a clear day. */
   sight?: number;
+  /** Gusts that push the donut. */
+  wind?: WindPlan;
+  /** Jumps are this many times stronger. */
+  lift?: number;
+  /** Coins count this many times, in the purse and in points. */
+  coinWorth?: number;
+  /** Crashes that every run survives here. */
+  spareCrashes?: number;
+  /** Puddles of lava. Whoever stays in one burns. */
+  lava?: readonly SyrupPlan[];
+  /** Power-ups hang in the same order in every run. */
+  hasFixedPowerUps?: boolean;
   /** What the road is made of, unless `paving` says something else. */
   road: Surface;
   hills: readonly HillPoint[];
@@ -68,6 +89,8 @@ export interface LevelPlan {
   walls: readonly WallPlan[];
   /** Boards that tell what a special road is about. */
   boards: readonly BoardPlan[];
+  /** Words that appear on the way, for a street that teaches. */
+  tips?: readonly Tip[];
   /** Golden crumbs to find. Only the streets of the list have them. */
   crumbs?: readonly CrumbPlan[];
 }

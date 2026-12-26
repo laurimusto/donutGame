@@ -1,4 +1,6 @@
-import { PlayerProfile } from "../src/game/PlayerProfile";
+import { ChallengeBook, type Challenge } from "../src/game/challenges";
+import type { RunFacts } from "../src/game/missions/Mission";
+import { factsOf, PlayerProfile } from "../src/game/PlayerProfile";
 import { Run } from "../src/game/Run";
 import { RoadTrip } from "../src/game/trip/RoadTrip";
 import { Level } from "../src/level/Level";
@@ -16,12 +18,12 @@ class Playground {
   private readonly levels = new Map<LevelPlan, Level>();
   private readonly random = seededRandom(7);
 
-  roll(plan: LevelPlan, loadout: ModLoadout, skill: number): Run {
+  roll(plan: LevelPlan, loadout: ModLoadout, skill: number, pull = 1): Run {
     const level = this.levels.get(plan) ?? new Level(plan);
     this.levels.set(plan, level);
     level.luck = this.random;
     level.reset();
-    return new Bot(new Run(level, loadout.build()), skill, this.random).play();
+    return new Bot(new Run(level, loadout.build()), skill, this.random).play(pull);
   }
 
   average(plan: LevelPlan, mods: ModLevels, skill: number, tries = 5): { metres: number; score: number; cups: number } {
@@ -139,6 +141,35 @@ if (wants("streets")) {
     return Math.max(...[1, 2, 3].map(() => ground.roll(plan, new ModLoadout(MOD_CATALOGUE, recipe), 0.92).score));
   });
   console.log(`  ${results.join(" ")}`);
+}
+
+if (wants("starts")) {
+  console.log("\nA soft start against full power. All streets together, the same number of tries for each.");
+  for (const [label, skill, level] of [["Beginner", 0.3, 2], ["Average player", 0.6, 5], ["Good player", 0.9, 8]] as const) {
+    for (const pull of [1, 0.75, 0.5]) {
+      const runs = STREETS.flatMap((plan) => Array.from({ length: 6 }, () => ground.roll(plan, new ModLoadout(MOD_CATALOGUE, all(level)), skill, pull)));
+      const mean = (read: (run: Run) => number, digits = 0) => (runs.reduce((sum, run) => sum + read(run), 0) / runs.length).toFixed(digits);
+      const home = runs.filter((run) => run.reachedCup);
+      const seconds = home.reduce((sum, run) => sum + run.seconds, 0) / Math.max(1, home.length);
+      console.log(`  ${label.padEnd(15)} pull ${String(pull).padEnd(4)}  ${mean((run) => run.progress * 100)} % of the street  ${home.length}/${runs.length} cups in ${seconds.toFixed(0)} s  ${mean((run) => run.score)} points  ${mean((run) => run.pickedCoins + run.distanceCoins)} coins  ${mean((run) => run.tally.crashes, 1)} crashes`);
+    }
+  }
+}
+
+if (wants("challenges")) {
+  console.log("\nHow many of 16 runs meet a challenge: average player with level 5, good player with level 8.");
+  for (const plan of STREETS) {
+    const [average, good] = ([[0.6, 5], [0.92, 8]] as const).map(([skill, level]) =>
+      Array.from({ length: 16 }, () => ground.roll(plan, new ModLoadout(MOD_CATALOGUE, all(level)), skill)).map((run) => factsOf(run, { street: plan.id })),
+    ) as [RunFacts[], RunFacts[]];
+    const count = (runs: RunFacts[], one: Challenge) => String(runs.filter((run) => one.isMet(run)).length).padStart(2);
+    const best = Math.min(...good.filter((run) => run.reachedCup).map(({ seconds }) => seconds));
+    const most = (["coins", "smashes", "close", "over", "bridges", "doors", "crushed"] as const).map((id) => {
+      const sorted = good.map((run) => run[id]).sort((a, b) => a - b);
+      return `${id} ${sorted[8]}-${sorted[15]}`;
+    });
+    console.log(`  ${plan.name.padEnd(16)} ${most.join(", ")}\n    ${ChallengeBook.of(plan.id).map((one) => `${count(average, one)}/${count(good, one)} ${one.text}`).join(" | ")} | best ${best.toFixed(1)} s`);
+  }
 }
 
 if (wants("trips")) {

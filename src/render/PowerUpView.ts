@@ -28,6 +28,7 @@ class Hanging {
   readonly group = new Group();
   private readonly aura: Aura;
   private popping = 0;
+  private dressedAs: PowerUpKind | null = null;
 
   constructor(
     readonly bubble: Bubble,
@@ -35,6 +36,7 @@ class Hanging {
     private readonly ring: Mesh,
     private readonly beam: Mesh,
     slope: number,
+    private readonly modelOf: (kind: PowerUpKind) => BufferGeometry,
   ) {
     this.aura = new Aura(RADIUS, POWER_UP_TINTS[bubble.kind]);
     ring.position.y = 0.05 - PowerUpField.HEIGHT;
@@ -44,7 +46,18 @@ class Hanging {
     this.group.position.copy(bubble.position);
   }
 
+  /** Something else may hang here in every run. */
+  private dress(): void {
+    const { kind } = this.bubble;
+    if (kind === this.dressedAs) return;
+    this.dressedAs = kind;
+    this.model.geometry = this.modelOf(kind);
+    this.aura.tint = POWER_UP_TINTS[kind];
+    for (const { material } of [this.ring, this.beam]) (material as MeshBasicMaterial).color.set(POWER_UP_TINTS[kind]);
+  }
+
   reset(): void {
+    this.dress();
     this.popping = this.bubble.taken ? POP_TIME : 0; // a gift behind a door is not there yet
   }
 
@@ -78,16 +91,19 @@ export class PowerUpView {
     const models = new Map<PowerUpKind, BufferGeometry>();
     const glaze = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.1, emissive: "#ffffff", emissiveIntensity: 0.06 });
     const [ring, beam] = [new RingGeometry(0.62, 0.86, 44), PowerUpView.beam()];
-    this.hanging = level.powerUps.items.map((bubble) => {
-      const { kind, position } = bubble;
+    const modelOf = (kind: PowerUpKind) => {
       const geometry = models.get(kind) ?? powerUpModel(kind);
       models.set(kind, geometry);
-      const model = new Mesh(geometry, glaze);
+      return geometry;
+    };
+    this.hanging = level.powerUps.items.map((bubble) => {
+      const { kind, position } = bubble;
+      const model = new Mesh(modelOf(kind), glaze);
       model.castShadow = true;
       const tint = new Color(POWER_UP_TINTS[kind]);
       const light = new MeshBasicMaterial({ color: tint, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
       const spot = new MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      return new Hanging(bubble, model, new Mesh(ring, spot), new Mesh(beam, light), level.hills.slopeAt(-position.z));
+      return new Hanging(bubble, model, new Mesh(ring, spot), new Mesh(beam, light), level.hills.slopeAt(-position.z), modelOf);
     });
     for (const { group } of this.hanging) this.group.add(group);
   }

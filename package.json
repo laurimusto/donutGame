@@ -1,6 +1,6 @@
 {
   "name": "donut-downhill",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Slingshot a giant donut down a hilly street. TypeScript + Three.js, packaged for iOS with Capacitor.",
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@bavrk/capacitor-game-center": "0.1.0",
+    "@capacitor-community/admob": "8.3.0",
     "@capacitor/core": "8.7.2",
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.7.2",

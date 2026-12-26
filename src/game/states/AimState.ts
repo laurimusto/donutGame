@@ -1,7 +1,9 @@
 import { MathUtils } from "three";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
+import { QUIPS } from "../quips";
 import type { Run } from "../Run";
+import { StartStyle } from "../StartStyle";
 import { RollState } from "./RollState";
 
 /** The finger has to move this far before the game knows what it wants, px. */
@@ -11,6 +13,9 @@ const TURN = 0.0078;
 const TILT = 0.0055;
 /** Radians per second, with the arrow keys. */
 const KEY_TURN = 2;
+
+/** After this many seconds without a touch the donut gets bored. */
+const BORING = 24;
 
 /** What the finger does right now. */
 type Grip = "nothing" | "pull" | "look";
@@ -26,6 +31,7 @@ export class AimState extends GameState {
   private seenX = 0;
   private seenY = 0;
   private lastTick = 0;
+  private waited = 0;
   private readonly run: Run;
 
   constructor(game: Game) {
@@ -78,6 +84,11 @@ export class AimState extends GameState {
   }
 
   override update(dt: number): void {
+    this.waited += dt;
+    if (this.waited > BORING && this.game.profile.runs > 0) {
+      this.waited = 0;
+      this.game.ui.title.tell(QUIPS.idle.pick());
+    }
     if (this.grip !== "pull") {
       this.pull = Math.max(0, this.pull - dt * 5);
       this.game.ui.title.power = this.pull;
@@ -90,6 +101,7 @@ export class AimState extends GameState {
   }
 
   private take(grip: Grip): void {
+    this.waited = 0;
     this.grip = grip;
     if (grip === "pull") this.game.scene.camera.swingBack();
   }
@@ -98,6 +110,7 @@ export class AimState extends GameState {
     this.pull = MathUtils.clamp(dy / AimState.reach, 0, 1);
     this.aim = MathUtils.clamp(-dx / 110, -1, 1);
     this.game.ui.title.power = this.pull;
+    this.game.ui.title.style = new StartStyle(this.pull).text;
     if (Math.abs(this.pull - this.lastTick) > 0.09) {
       this.lastTick = this.pull;
       this.game.sound.stretch(this.pull);
@@ -118,6 +131,7 @@ export class AimState extends GameState {
     haptics.tap("heavy");
     scene.effects.launch(this.pull);
     this.run.release();
+    this.game.tilt.calibrate();
     this.game.go(new RollState(this.game, this.run));
   }
 }

@@ -1,3 +1,4 @@
+import { BODIES } from "../looks/bodies";
 import { ICINGS, TOPPINGS, TRAILS } from "../looks/catalogue";
 import type { AnyCosmetic, Slot, Trophy } from "../looks/Cosmetic";
 import { thousands } from "../numbers";
@@ -6,6 +7,7 @@ import { COIN, Sheet } from "./Panel";
 import { Swatch } from "./Swatch";
 
 const TABS: readonly { slot: Slot; label: string; items: readonly AnyCosmetic[] }[] = [
+  { slot: "body", label: "Pastry", items: BODIES },
   { slot: "icing", label: "Icing", items: ICINGS },
   { slot: "topping", label: "Toppings", items: TOPPINGS },
   { slot: "trail", label: "Trails", items: TRAILS },
@@ -18,9 +20,9 @@ const TROPHIES: Record<Trophy, { tile: (count: number) => string; button: (count
   cups: { tile: (count) => `${count} trip cups`, button: (count) => `${count} cups on one trip` },
 };
 
-/** Icing, toppings and trails. Tap one to try it on, then buy it with coins. */
+/** Pastries, icing, toppings and trails. Tap one to try it on, then buy it with coins. */
 export class LooksPanel extends Sheet {
-  private slot: Slot = "icing";
+  private slot: Slot = "body";
   private chosen: AnyCosmetic | null = null;
   private view: GameView | null = null;
 
@@ -32,6 +34,7 @@ export class LooksPanel extends Sheet {
       `<header><h2>Looks</h2><button class="purse" data-shop aria-label="Get coins">${COIN}<b></b><i class="plus"></i></button></header>
        <div class="tabs" role="tablist">${TABS.map(({ slot, label }) => `<button role="tab" data-tab="${slot}">${label}</button>`).join("")}</div>
        ${TABS.map(({ slot, items }) => `<div class="grid scroll" data-grid="${slot}">${items.map((item) => LooksPanel.tile(item)).join("")}</div>`).join("")}
+       <p class="trade"></p>
        <footer><button class="btn" data-leave>Roll</button><button class="btn plain" data-take></button></footer>`,
     );
     this.onTap("[data-shop]", actions.openShop);
@@ -59,9 +62,16 @@ export class LooksPanel extends Sheet {
         tile.classList.toggle("worn", wardrobe.isWorn(item));
         tile.classList.toggle("trying", item === trying);
         tile.classList.toggle("locked", !isOwned);
+        const isSecret = !isOwned && item.unlock.by === "secret";
+        tile.classList.toggle("secret", isSecret);
+        this.write(`#look-${item.id}-${slot} b`, isSecret ? "? ? ?" : item.name);
         this.write(`#look-${item.id}-${slot} small`, isOwned ? (wardrobe.isWorn(item) ? "Worn" : "Yours") : LooksPanel.lockText(item));
       }
     }
+    const body = trying?.slot === "body" ? trying : wardrobe.outfit.body;
+    this.find(".trade").hidden = this.slot !== "body";
+    const isHidden = body.unlock.by === "secret" && !wardrobe.owns(body);
+    this.write(".trade", isHidden ? "Nobody talks about this one. A hint is below." : `${body.name}. ${body.good}. ${body.bad}.`);
     this.showButton(trying, profile.coins, till.valueOf.bind(till));
   }
 
@@ -76,7 +86,7 @@ export class LooksPanel extends Sheet {
       button.innerHTML = `${COIN}${thousands(unlock.price)}${worth ? `<small>${worth}</small>` : ""}`;
     } else {
       button.disabled = true;
-      button.textContent = unlock.by === "start" ? "" : TROPHIES[unlock.by].button(unlock.count);
+      button.textContent = unlock.by === "start" ? "" : unlock.by === "secret" ? unlock.hint : TROPHIES[unlock.by].button(unlock.count);
     }
   }
 
@@ -87,6 +97,7 @@ export class LooksPanel extends Sheet {
 
   private static lockText({ unlock }: AnyCosmetic): string {
     if (unlock.by === "coins") return thousands(unlock.price);
+    if (unlock.by === "secret") return "Secret";
     return unlock.by === "start" ? "" : TROPHIES[unlock.by].tile(unlock.count);
   }
 

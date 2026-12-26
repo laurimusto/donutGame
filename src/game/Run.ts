@@ -26,6 +26,8 @@ import { Jet } from "../physics/forces/Jet";
 import type { Pool } from "../physics/forces/Pool";
 import { SteeringAssist } from "../physics/forces/SteeringAssist";
 import { SugarRush } from "../physics/forces/SugarRush";
+import { HelpingHand } from "../physics/forces/HelpingHand";
+import { Wind } from "../physics/forces/Wind";
 import { Yeast } from "../physics/forces/Yeast";
 import type { SugarPad } from "../level/SugarPad";
 import { POWER_UPS } from "./powerups/catalogue";
@@ -34,6 +36,9 @@ import { PowerRack } from "./powerups/PowerRack";
 import type { RunTape } from "./ghosts/RunTape";
 import { TapeRecorder } from "./ghosts/TapeRecorder";
 import { HouseRules } from "./HouseRules";
+import { Oven } from "./Oven";
+import { StartStyle } from "./StartStyle";
+import { TimeBook } from "./TimeBook";
 import { ScoreSheet, type Feat } from "./ScoreSheet";
 import { StuntJudge, type Stunt } from "./StuntJudge";
 
@@ -109,6 +114,10 @@ export interface RunTally {
   doors: number;
   /** Longest flight, seconds on the screen. */
   longestFlight: number;
+  /** Hits against something solid. */
+  crashes: number;
+  /** The hottest it got in lava, 0..1. */
+  heat: number;
 }
 
 /** One launch: from the pulled-back band until the donut stops. */
@@ -124,9 +133,16 @@ export class Run {
   readonly hop: JellyHop;
   readonly crust: CrustBounce;
   readonly band: ElasticBand;
-  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0 };
+  readonly tally: RunTally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0, crashes: 0, heat: 0 };
   readonly sheet: ScoreSheet;
   readonly powers: PowerRack;
+  /** Null where the air is calm. */
+  readonly wind: Wind | null;
+  readonly oven = new Oven();
+  /** How the band was pulled. */
+  private style = new StartStyle(0);
+  /** Seconds to a quarter, half and three quarters of the street, as far as the donut got. */
+  readonly splits: number[] = [];
   /** Golden crumbs that were found on the way. */
   readonly crumbs: Crumb[] = [];
   /** How big it was baked. 1 = standard. */
@@ -135,6 +151,8 @@ export class Run {
   magnetReach = 0;
   listener: RunListener | null = null;
 
+  /** Upward speed of a jump on this street, m/s. */
+  private readonly jumpSpeed: number;
   private readonly pool: Pool;
   private readonly sugar: SugarRush<SugarPad>;
   private readonly icing: SugarRush<IcingLane>;
@@ -174,16 +192,18 @@ export class Run {
     this.band = this.slingshot.hookBand((spec.bandStiffness * spec.mass) / STANDARD_MASS);
     this.steering = new SteeringAssist(spec.steering);
     this.fizz = new FizzJet(spec.fizzCharges, spec.fizzThrust);
-    this.hop = new JellyHop(spec.hopSpeed);
-    const { gravity, air = 1 } = level.plan;
-    this.crust = new CrustBounce(spec.crustSaves, spec.crustKeeps, gravity);
+    const { gravity, air = 1, lift = 1, spareCrashes = 0, wind } = level.plan;
+    this.jumpSpeed = spec.hopSpeed * lift;
+    this.hop = new JellyHop(this.jumpSpeed);
+    this.wind = wind ? new Wind(wind) : null;
+    this.crust = new CrustBounce(spec.crustSaves + spareCrashes, spec.crustKeeps, gravity);
     this.pool = level.cup.pour(gravity);
     const isAbove = () => this.bridgeNow !== null;
     this.sugar = new SugarRush(level.pads, rules.padPush, isAbove);
     this.icing = new SugarRush(level.lanes, rules.icingPush, isAbove);
     const runway = new SugarRush([this.slingshot], rules.padPush);
     const pushes = [this.band, runway, this.sugar, this.icing, this.turbo, this.fizz];
-    const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...pushes, this.hop, this.yeast, this.crust, this.steering, new Glide(this.steering), this.pool];
+    const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...(this.wind ? [this.wind] : []), new HelpingHand(rules.helpBelow), ...pushes, this.hop, this.yeast, this.crust, this.steering, new Glide(this.steering), this.pool];
     this.world = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
     this.judge = new StuntJudge(level, this.donut, this.world.footing);
     this.world.listener = { onImpact: (speed, contact) => this.reportImpact(speed, contact) };
@@ -231,7 +251,7 @@ export class Run {
   }
 
   get pickedCoins(): number {
-    return this.tally.coins + this.tally.smashes * COINS_PER_SMASH;
+    return Math.round((this.tally.coins + this.tally.smashes * COINS_PER_SMASH) * this.coinWorth);
   }
 
   get distanceCoins(): number {
@@ -266,6 +286,7 @@ export class Run {
   /** Holds the donut in the band. `pull` 0..1, `aim` -1..1. */
   hold(pull: number, aim: number): void {
     if (this.phaseNow !== "held") return;
+    this.style = new StartStyle(pull);
     this.donut.reset(this.slingshot.holdPosition(pull, aim, this.previousPosition));
     this.previousOrientation.copy(this.donut.orientation);
   }
@@ -273,7 +294,16 @@ export class Run {
   release(): void {
     if (this.phaseNow !== "held") return;
     this.phaseNow = "rolling";
+    this.steering.sharpen(this.style.steering);
+    this.world.easeRolling(this.style.softness);
+    this.hop.shortenRest(this.style.rest);
+    this.sheet.worth = this.style.pointWorth;
     for (const kind of this.rules.headStart) this.powers.take(POWER_UPS[kind]);
+  }
+
+  /** How much a coin is worth here, with this start. */
+  private get coinWorth(): number {
+    return (this.level.plan.coinWorth ?? 1) * this.style.coinWorth;
   }
 
   /** The player wants to jump. False when the donut is not ready yet. */
@@ -296,7 +326,7 @@ export class Run {
     if (holeAhead === Infinity) return false;
     const width = this.bridgeNow!.plan.gaps[0]!.length;
     const { speed } = this.donut;
-    const reach = (speed * 2 * this.spec.hopSpeed * 0.9) / (this.level.plan.gravity ?? GRAVITY);
+    const reach = (speed * 2 * this.jumpSpeed * 0.9) / (this.level.plan.gravity ?? GRAVITY);
     return holeAhead < Math.max(1.2, Math.min(speed * JUMP_NOTICE, reach - width));
   }
 
@@ -334,6 +364,8 @@ export class Run {
     this.level.drive(dt, -this.donut.position.z);
     this.world.step(dt);
     this.takeSpecialRoads();
+    this.oven.pass(dt, this.world.footing.surface === Surface.Lava && this.world.footing.grounded && !this.crust.isShielded);
+    this.tally.heat = Math.max(this.tally.heat, this.oven.heat);
     if (this.crashedSpeed > 0) this.useCrust();
     if (!this.splashed) {
       this.clock += dt;
@@ -362,7 +394,7 @@ export class Run {
     }
     for (const coin of this.level.coins.collect(position, Math.max(this.spec.coinReach * size, this.magnetReach))) {
       this.tally.coins++;
-      const points = this.award("coin", this.rules.coinWorth);
+      const points = this.award("coin", this.rules.coinWorth * (this.level.plan.coinWorth ?? 1));
       this.listener?.onCoin(coin, points);
     }
     for (const crumb of this.level.crumbs.collect(position, Math.max(BUBBLE_REACH * size, this.magnetReach))) {
@@ -442,6 +474,7 @@ export class Run {
     const speed = this.crashedSpeed;
     this.crashedSpeed = 0;
     this.lastCrash = this.clock;
+    this.tally.crashes++;
     const s = -this.donut.position.z;
     const { x } = this.donut.position;
     const hit = this.level.obstacles.find(
@@ -485,6 +518,7 @@ export class Run {
   private checkEnd(dt: number): void {
     const reached = -this.donut.position.z;
     this.furthest = Math.max(this.furthest, reached);
+    if (this.progress >= (TimeBook.GATES[this.splits.length] ?? Infinity)) this.splits.push(this.seconds);
     if (this.furthest > this.mark + CREEP) {
       this.mark = this.furthest;
       this.stuckFor = 0;
@@ -492,8 +526,8 @@ export class Run {
       this.stuckFor += dt;
     }
     const patience = reached > this.level.plan.length && !this.splashed ? DROP_TIME : STUCK_TIME;
-    if (this.stuckFor <= patience || this.phaseNow === "over") return;
+    if ((this.stuckFor <= patience && !this.oven.isBurnt) || this.phaseNow === "over") return;
     this.phaseNow = "over";
-    this.crashed = this.clock - this.lastCrash < CRASH_MEMORY;
+    this.crashed = !this.oven.isBurnt && this.clock - this.lastCrash < CRASH_MEMORY;
   }
 }

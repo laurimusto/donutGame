@@ -10,9 +10,9 @@ import { DoubleCoins } from "../../src/shop/catalogue";
 
 const DAY = "2026-12-24";
 const [bakery, winter] = [STREETS[0]!, STREETS[1]!];
-const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0 };
+const tally = { coins: 0, smashes: 0, pads: 0, powerUps: 0, close: 0, over: 0, crushed: 0, hops: 0, saves: 0, bridges: 0, falls: 0, holes: 0, doors: 0, longestFlight: 0, crashes: 0, heat: 0 };
 const result: FinishedRun = {
-  distance: 140.7, distanceCoins: 20, pickedCoins: 5, reachedCup: false, score: 320, topSpeed: 20, tally, sheet: { bestMultiplier: 1 }, crumbs: [],
+  distance: 140.7, distanceCoins: 20, pickedCoins: 5, reachedCup: false, score: 320, topSpeed: 20, tally, seconds: 20, splits: [], sheet: { bestMultiplier: 1 }, crumbs: [],
 };
 const newProfile = () => new PlayerProfile(MOD_CATALOGUE);
 

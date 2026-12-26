@@ -18,9 +18,17 @@ abstract class HidingPlace {
   /** A spot between `from` and `to` metres, or null when there is none of this kind. */
   abstract find(from: number, to: number, random: () => number): CrumbPlan | null;
 
-  /** No marshmallow in front of it, which would throw the donut right over the crumb. */
+  /** No bubble in front of it. A marshmallow can hang in any of them, and it would throw the donut right over the crumb. */
   protected isCalm({ at, x }: { at: number; x: number }): boolean {
-    return !this.street.powerUps.some((bubble) => bubble.kind === "bounce" && bubble.at < at && bubble.at > at - 50 && Math.abs(bubble.x - x) < 2.4);
+    return !this.street.powerUps.some((bubble) => bubble.at < at && bubble.at > at - 50 && Math.abs(bubble.x - x) < 2.4);
+  }
+
+  /** Nothing solid in the last metres of the straight way to it. */
+  protected isOpen({ at, x }: { at: number; x: number }): boolean {
+    return !this.street.obstacles.some((solid) => {
+      const { from, to, left, right } = Obstacle.territory(solid);
+      return to > at - 48 && from < at + 12 && left < x + 0.9 && right > x - 0.9;
+    });
   }
 
   protected pick<T>(list: readonly T[], random: () => number): T | null {
@@ -45,7 +53,7 @@ class OverAWaffle extends HidingPlace {
   find(from: number, to: number, random: () => number): CrumbPlan | null {
     const { AFTER, SPEED } = OverAWaffle;
     const { ramps, hills: points, gravity = GRAVITY } = this.street;
-    const ramp = this.pick(ramps.filter((one) => one.at > from && one.at < to && this.isCalm(one)), random);
+    const ramp = this.pick(ramps.filter((one) => one.at > from && one.at < to && this.isCalm(one) && this.isOpen(one)), random);
     if (!ramp) return null;
     const hills = new HeightProfile(points);
     const edge = ramp.at + ramp.length;
@@ -65,10 +73,21 @@ class BehindSomething extends HidingPlace {
     const spots = obstacles
       .filter(({ kind, drive, sweep, x }) => !drive && !sweep && kind !== "pillar" && Math.abs(x) < StreetSection.ROAD)
       .map((solid) => ({ solid, spot: BehindSomething.behind(solid) }))
-      .filter(({ spot }) => spot.at > from && spot.at < to && this.isCalm(spot))
+      .filter(({ spot }) => spot.at > from && spot.at < to && this.isCalm(spot) && !this.isAfterWaffle(spot) && this.isFree(spot))
       .map(({ solid, spot }) => ({ spot, crowd: this.crowdAt(spot, solid) }));
-    const fewest = Math.min(...spots.map(({ crowd }) => crowd));
-    return this.pick(spots.filter(({ crowd }) => crowd === fewest).map(({ spot }) => spot), random);
+    return this.pick(spots.filter(({ crowd }) => crowd === 0).map(({ spot }) => spot), random);
+  }
+
+  private isFree({ at, x }: CrumbPlan): boolean {
+    return this.street.obstacles.every((other) => {
+      const { from, to, left, right } = Obstacle.territory(other);
+      return to < at - 1 || from > at + 1.5 || left > x + 1 || right < x - 1;
+    });
+  }
+
+  /** Whoever flies off a waffle cannot aim at it. */
+  private isAfterWaffle({ at, x }: CrumbPlan): boolean {
+    return this.street.ramps.some((ramp) => ramp.at < at && ramp.at > at - 55 && Math.abs(ramp.x - x) < 2.6);
   }
 
   /** On the side with more room. */

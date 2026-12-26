@@ -21,6 +21,8 @@ export abstract class GameState implements DragListener {
   onDragEnd(): void {}
   onKey(_key: string): void {}
   onHop(): void {}
+  /** The player wants to watch an ad for more coins. */
+  onWatchAd(): void {}
   onFizz(): void {}
   onUpgrade(_mod: DonutMod): void {}
   onTurnTo(_part: ModPart): void {}

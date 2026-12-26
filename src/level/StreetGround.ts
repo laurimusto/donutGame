@@ -21,6 +21,7 @@ export class StreetGround implements Ground {
     private readonly paving: readonly PavingPlan[],
     private readonly lanes: readonly IcingLane[],
     private readonly syrup: readonly SyrupPuddle[],
+    private readonly lava: readonly SyrupPuddle[],
     private readonly ramps: readonly Ramp[],
     private readonly bridges: readonly Bridge[],
     private readonly length: number,
@@ -68,6 +69,7 @@ export class StreetGround implements Ground {
   private surfaceAt(x: number, s: number): Surface {
     if (!StreetSection.isRoad(x)) return Surface.Pavement;
     if (this.syrup.some((puddle) => puddle.contains(x, s))) return Surface.Syrup;
+    if (this.lava.some((puddle) => puddle.contains(x, s))) return Surface.Lava;
     for (const lane of this.lanes) {
       if (lane.contains(x, s)) return Surface.Icing;
     }

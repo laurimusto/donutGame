@@ -1,5 +1,7 @@
 import type { LevelPlan } from "../level/LevelPlan";
+import { SECRET_STREET } from "../level/streets";
 import { DailyStreet } from "../level/streets/DailyStreet";
+import { donutSchool } from "../level/streets/donutSchool";
 import { Rivals } from "./Rivals";
 import type { ScoreBook } from "./ScoreBook";
 import { TripRoute } from "./trip/TripRoute";
@@ -15,14 +17,20 @@ export class StreetAtlas {
   constructor(
     readonly streets: readonly LevelPlan[],
     private readonly scores: ScoreBook,
+    /** Golden crumbs found so far. */
+    private readonly crumbs: () => number = () => 0,
   ) {}
+
+  /** So many golden crumbs open the secret street. */
+  static readonly KEY = 12;
 
   /**
    * The first street is always open. A bronze medal opens the next one.
    * A street that was played once stays open, also when new ones come in between.
    */
   isOpen(street: string): boolean {
-    if (street === DailyStreet.ID) return true;
+    if (street === DailyStreet.ID || street === donutSchool.id) return true;
+    if (street === SECRET_STREET) return this.crumbs() >= StreetAtlas.KEY;
     if (street === TripRoute.ID) return this.medals > 0;
     const index = this.streets.findIndex(({ id }) => id === street);
     if (index <= 0) return index === 0;
@@ -36,13 +44,14 @@ export class StreetAtlas {
   }
 
   find(street: string): LevelPlan | null {
-    return this.streets.find(({ id }) => id === street) ?? null;
+    return street === donutSchool.id ? donutSchool : (this.streets.find(({ id }) => id === street) ?? null);
   }
 
   /** The street that a bronze medal on this one opens. */
   after(street: string): LevelPlan | null {
     const index = this.streets.findIndex(({ id }) => id === street);
-    return index < 0 ? null : (this.streets[index + 1] ?? null);
+    const next = this.streets[index + 1];
+    return index < 0 || next?.id === SECRET_STREET ? null : (next ?? null);
   }
 
   /** 0 to 3. */

@@ -9,10 +9,11 @@ import { STREET_KITS } from "../StreetKits";
 export const winterMarket = new StreetDesigner({
   id: "winter-market",
   name: "Winter Market",
-  about: "Snow: half the grip, long slides",
+  about: "Half the grip, twice the drama",
   theme: "winter",
   medals: [2500, 16000, 30000],
   road: Surface.Snow,
+  spareCrashes: 1,
   seed: 12,
   kit: STREET_KITS.winter,
   toughness: 0.1,

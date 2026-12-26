@@ -14,6 +14,7 @@ export const candyForest = new StreetDesigner({
   theme: "candy",
   medals: [4500, 19000, 35000],
   road: Surface.Chocolate,
+  coinWorth: 1.5,
   seed: 23,
   kit: STREET_KITS.candy,
   toughness: 0.2,

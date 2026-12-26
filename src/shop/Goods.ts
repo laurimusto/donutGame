@@ -23,6 +23,11 @@ export class Goods {
     this.owned.add(productId);
   }
 
+  /** Has there ever been a payment? */
+  get hasPaid(): boolean {
+    return this.receipts.length > 0;
+  }
+
   isDelivered(receipt: string): boolean {
     return this.receipts.includes(receipt);
   }

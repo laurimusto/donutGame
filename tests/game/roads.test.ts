@@ -80,7 +80,7 @@ describe("a bridge", () => {
   it("has no hole that a donut without upgrades cannot jump over, even at 55 km/h", () => {
     for (const plan of STREETS) {
       for (const bridge of plan.bridges.filter(({ gaps }) => gaps.length > 0)) {
-        const run = new Run(new Level(plan), new DonutSpec());
+        const run = new Run(new Level({ luck: 1, ...plan }), new DonutSpec());
         run.hold(0, 0);
         run.release();
         while (run.band.isHooked) run.advance(1 / 240);

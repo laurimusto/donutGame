@@ -1,4 +1,4 @@
-import type { AnyCosmetic, Icing, Topping, Trail, TrailShape } from "../looks/Cosmetic";
+import type { AnyCosmetic, Body, BodyShape, Icing, Topping, Trail, TrailShape } from "../looks/Cosmetic";
 import { seededRandom } from "../seededRandom";
 
 /** Drawn around 0,0 and about 14 wide. */
@@ -11,11 +11,28 @@ const SHAPES: Record<Exclude<TrailShape, "none">, string> = {
   flake: `<path fill="none" stroke-width="2.200" stroke-linecap="round" d="M0-6v12M-5.200-3L5.200 3M-5.200 3L5.200-3"/>`,
 };
 
+const dots = (colour: string, spots: readonly (readonly [number, number])[], size = 2.2) => spots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${size}" fill="${colour}"/>`).join("");
+
+const BODY_PICTURES: Record<BodyShape, string> = {
+  donut: `<circle r="17" stroke="#d9964a" stroke-width="20"/><circle r="17" stroke="#f58db4" stroke-width="13"/>`,
+  bagel: `<circle r="16" stroke="#b8702f" stroke-width="22"/><circle r="16" stroke="#e3a55c" stroke-width="17"/>${dots("#fff3d2", [[-16, -6], [-9, -15], [4, -18], [15, -9], [18, 5], [8, 16], [-7, 17], [-17, 7]], 1.7)}`,
+  cookie: `<circle r="26" fill="#b8702f"/><circle r="23" fill="#e0a55c"/>${dots("#4a2413", [[-10, -10], [6, -14], [14, 0], [2, 3], [-13, 6], [5, 15], [-3, -3]], 3.4)}`,
+  cinnamon: `<circle r="26" fill="#d9964a"/><path d="M0 0c4-5 10-1 8 5-2 8-14 9-18 0C-15-7-5-17 5-15c13 2 18 15 12 26-7 12-24 13-33 2" stroke="#7a3a12" stroke-width="5" stroke-linecap="round"/>`,
+  bun: `<path d="M-24 6h48c0 14-10 18-24 18S-24 20-24 6z" fill="#c98540"/><path d="M-25 5c4-7 12-3 14-7 5 5 17 5 22 0 2 4 10 0 14 7z" fill="#fffaf0"/><path d="M-19-4C-17-20-7-25 0-25s17 5 19 21z" fill="#d9964a"/>${dots("#fff", [[-6, -16], [3, -20], [9, -12], [-1, -10]], 1.6)}`,
+  cheese: `<circle r="26" fill="#d99a1c"/><circle r="22" fill="#ffd257"/>${dots("#d99a1c", [[-9, -8], [8, -11], [11, 7], [-5, 11]], 4)}`,
+  tyre: `<circle r="19" stroke="#23222a" stroke-width="16"/><circle r="27" stroke="#3a3944" stroke-width="3" stroke-dasharray="4 3"/><circle r="11" stroke="#b9c4cf" stroke-width="3"/>`,
+};
+
 /** The small picture of a look. */
 export class Swatch {
   static of(item: AnyCosmetic): string {
+    if (item.slot === "body") return Swatch.body(item);
     if (item.slot === "icing") return Swatch.icing(item);
     return item.slot === "topping" ? Swatch.topping(item) : Swatch.trail(item);
+  }
+
+  private static body({ shape }: Body): string {
+    return Swatch.svg(BODY_PICTURES[shape]);
   }
 
   private static icing({ id, colour, sprinkles, rainbow }: Icing): string {

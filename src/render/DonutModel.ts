@@ -14,13 +14,15 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three";
-import type { Icing, Outfit } from "../looks/Cosmetic";
+import type { BodyShape, Icing, Outfit } from "../looks/Cosmetic";
 import type { DonutSpec } from "../mods/DonutSpec";
 import type { ModLevels } from "../mods/ModLoadout";
 import type { Outline } from "../physics/Outline";
 import { seededRandom } from "../seededRandom";
 import { DonutGeometry } from "./DonutGeometry";
 import { DoughBender } from "./DoughBender";
+import { BODY_BAKERS } from "./bodies";
+import type { Pastry } from "./ghosts/Pastry";
 import type { KitchenMaterials } from "./KitchenMaterials";
 import { ToppingView } from "./ToppingView";
 
@@ -37,21 +39,26 @@ export class DonutModel {
   private readonly sprinkle = new MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.12 });
   private readonly jam = new MeshPhysicalMaterial({ color: "#8f0d1f", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
   private readonly bottle = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1 });
+  /** Everything that brings its own colours. */
+  private readonly crumb: MeshPhysicalMaterial;
+  private readonly pastries = new Map<BodyShape, Pastry>();
   private readonly toppings = new ToppingView();
 
   constructor(materials: KitchenMaterials) {
     this.dough = materials.dough();
     this.icing = materials.icing();
+    this.crumb = materials.crumb();
   }
 
   /** Rebuilds the donut for a new set of upgrades or a new outfit. */
-  dress(spec: DonutSpec, mods: ModLevels, { icing, topping }: Outfit): void {
+  dress(spec: DonutSpec, mods: ModLevels, { body, icing, topping }: Outfit): void {
     this.clear();
     const geometry = new DonutGeometry(spec.shape);
     this.bender = new DoughBender(spec.shape);
     const share = (id: string) => Math.min(1, (mods[id] ?? 0) / FULL_LEVEL);
     this.paint(icing, share("glaze"), share("crust"), share("honey"));
 
+    if (body.shape !== "donut") return this.addPastry(body.shape, spec, mods);
     this.addPart(geometry.dough(), this.dough);
     this.addPart(this.coat(geometry, icing), this.icing);
     this.addSprinkles(geometry, mods.studs ?? 0, icing.sprinkles);
@@ -60,6 +67,17 @@ export class DonutModel {
     if (mods.jelly) this.addPart(geometry.jam(share("jelly")), this.jam);
     this.knead(spec.outline);
     if (mods.fizz) this.addPart(this.bottleGeometry(spec), this.bottle); // glass does not bend
+  }
+
+  /** Something else rolls instead of the donut. It has no icing, but the soda bottle fits everywhere. */
+  private addPastry(shape: Exclude<BodyShape, "donut">, spec: DonutSpec, mods: ModLevels): void {
+    const pastry = this.pastries.get(shape) ?? BODY_BAKERS[shape]();
+    this.pastries.set(shape, pastry);
+    const share = spec.shape.outerRadius / pastry.radius;
+    this.addPart(pastry.geometry.clone().scale(share, share, share), shape === "bagel" ? this.dough : this.crumb);
+    if (shape === "bagel") this.dough.color.set("#ffffff");
+    this.knead(spec.outline);
+    if (mods.fizz) this.addPart(this.bottleGeometry(spec), this.bottle);
   }
 
   /** Pushes dough, icing and everything on it into another outline. */

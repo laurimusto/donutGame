@@ -5,6 +5,7 @@ import { thousands } from "../numbers";
 import type { GameActions } from "./GameUi";
 import { POWER_UP_TINTS } from "../looks/powerUpTints";
 import { ICONS, POWER_ICONS } from "./icons";
+import { Lens } from "./Lens";
 import { COIN, Panel } from "./Panel";
 
 const MOST_FLOATS = 3;
@@ -13,7 +14,9 @@ const FEELS_FASTER = 3;
 
 /** Numbers and buttons you see while the donut rolls. */
 export class Hud extends Panel {
+  private readonly lens: Lens;
   private noteTimer = 0;
+  private splitTimer = 0;
   private lastFactor = 1;
   private lastSpeed = 0;
   /** Stands before the metres, such as "Stop 3". */
@@ -37,12 +40,16 @@ export class Hud extends Panel {
        <p class="goal" hidden><b></b> to <span></span></p>
        <div class="combo" hidden><b></b><i></i></div>
        <p class="note" role="status"></p>
+       <p class="split"></p>
+       <p class="wind" hidden><i></i></p>
+       <div class="heat" hidden><i></i></div>
        <div class="actions">
          <button class="round big" data-hop aria-label="Jump">${ICONS.hop}</button>
          <button class="round big" data-fizz aria-label="Fire the soda">${ICONS.burst}<b></b></button>
        </div>
        <div class="floats" aria-hidden="true"></div>`,
     );
+    this.lens = new Lens(this.root);
     for (const [selector, action] of [["[data-hop]", actions.hop], ["[data-fizz]", actions.fizz]] as const) {
       // React when the finger lands. A click would come too late to dodge a car.
       this.find(selector).addEventListener("pointerdown", (event) => {
@@ -62,6 +69,9 @@ export class Hud extends Panel {
     this.find(".track i").style.left = `${(run.progress * 100).toFixed(1)}%`;
     this.showRacers(run);
     this.showCombo(run.sheet.multiplier, run.sheet.comboLeft);
+
+    this.showWeather(run);
+    this.lens.update(dt, run.level.plan.theme === "rain" && !run.reachedCup, run.speed);
 
     const hop = this.find<HTMLButtonElement>("[data-hop]");
     hop.hidden = run.reachedCup;
@@ -94,6 +104,28 @@ export class Hud extends Panel {
       const { s } = tape.readAt(poseSeconds, this.mark);
       dots[i]!.style.left = `${(Math.min(1, Math.max(0, s / plan.length)) * 100).toFixed(1)}%`;
     });
+  }
+
+  /** Ahead of your best time, or behind it. Seconds. */
+  split(gap: number): void {
+    const split = this.find(".split");
+    this.write(".split", `${gap <= 0 ? "−" : "+"}${Math.abs(gap).toFixed(1)} s`);
+    split.className = `split on ${gap <= 0 ? "ahead" : "behind"}`;
+    window.clearTimeout(this.splitTimer);
+    this.splitTimer = window.setTimeout(() => split.classList.remove("on"), 2200);
+  }
+
+  /** An arrow for the gusts, and how hot the donut is. */
+  private showWeather({ wind, oven, level }: Run): void {
+    const arrow = this.find(".wind");
+    arrow.hidden = wind === null;
+    if (wind) {
+      const { side, along } = level.plan.wind!;
+      arrow.style.setProperty("--turn", `${Math.atan2(side, along)}rad`);
+      arrow.style.setProperty("--force", wind.strength.toFixed(2));
+    }
+    this.find(".heat").hidden = oven.heat < 0.02;
+    this.find(".heat").style.setProperty("--heat", oven.heat.toFixed(2));
   }
 
   /** A short message in the middle of the screen. */

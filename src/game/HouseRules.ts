@@ -16,6 +16,8 @@ export class HouseRules {
   comboTime = 2.4;
   /** Points for each coin count this many times. */
   coinWorth = 1;
+  /** A slower donut gets a push, m/s. 0 = nobody helps. */
+  helpBelow = 0;
   /** Power-ups that already work at the launch. */
   readonly headStart: PowerUpKind[] = [];
   private readonly kicks = new Map<Feat, number>();

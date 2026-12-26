@@ -107,7 +107,8 @@ export class LooksState extends SheetState {
     const { wardrobe } = this.game.profile;
     this.trying = wardrobe.owns(item) ? null : item;
     if (wardrobe.wear(item)) this.game.save();
-    this.game.dress(wardrobe.tryOn(item));
+    // A secret stays one until it is found.
+    this.game.dress(item.unlock.by === "secret" && this.trying ? wardrobe.outfit : wardrobe.tryOn(item));
     this.game.scene.celebrate();
     this.game.sound.tick();
     this.refresh();

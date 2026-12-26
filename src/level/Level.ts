@@ -33,6 +33,7 @@ export class Level implements ColliderSource {
   readonly pads: readonly SugarPad[];
   /** Syrup, also what may appear behind a lucky gate. */
   readonly syrup: readonly SyrupPuddle[];
+  readonly lava: readonly SyrupPuddle[];
   readonly bridges: readonly Bridge[];
   readonly gates: readonly LuckyGate[];
   readonly walls: readonly EclairWall[];
@@ -63,13 +64,14 @@ export class Level implements ColliderSource {
     const lucky = this.gates.flatMap(({ lanes }) => lanes);
     this.pads = [...plan.pads.map((pad) => new SugarPad(pad)), ...lucky.flatMap(({ pads }) => pads)];
     this.syrup = [...plan.syrup.map((puddle) => new SyrupPuddle(puddle)), ...lucky.map(({ syrup }) => syrup)];
+    this.lava = (plan.lava ?? []).map((puddle) => new SyrupPuddle(puddle));
     this.obstacles = plan.obstacles
       .map((obstacle) => new Obstacle(obstacle, (x, s) => this.placeAt(x, s)))
       .sort((a, b) => a.plan.at - b.plan.at);
     this.movers = this.obstacles.filter(({ motion }) => motion !== null);
     this.cup = new FinishCup(plan.length, this.hills.heightAt(plan.length));
     this.funnel = new FinishFunnel(plan.length, (x, s) => this.placeAt(x, s));
-    this.ground = new StreetGround(this.hills, plan.road, plan.paving, this.lanes, this.syrup, this.ramps, this.bridges, plan.length, this.cup.floorHeight);
+    this.ground = new StreetGround(this.hills, plan.road, plan.paving, this.lanes, this.syrup, this.lava, this.ramps, this.bridges, plan.length, this.cup.floorHeight);
     this.props = plan.props.map(({ kind, at, x, isUp }) => new Prop(kind, this.placeAt(x, at, isUp)));
     const heightAt = (x: number, s: number, isUp?: boolean) => this.placeAt(x, s, isUp).y;
     this.coins = new CoinField(plan.coins, heightAt, lucky.flatMap(({ coins }) => coins));
@@ -109,10 +111,11 @@ export class Level implements ColliderSource {
     this.shuffle();
   }
 
-  /** Something else waits behind the lucky doors. */
+  /** Something else waits behind the lucky doors and in the bubbles. */
   private shuffle(): void {
     const random = this.plan.luck === undefined ? this.luck : seededRandom(this.plan.luck);
     for (const gate of this.gates) gate.shuffle(drawFortunes(random));
+    if (!this.plan.hasFixedPowerUps) this.powerUps.shuffle(random);
   }
 
   private fillBlocks(): void {

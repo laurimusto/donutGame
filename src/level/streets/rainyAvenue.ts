@@ -10,10 +10,11 @@ import { STREET_KITS } from "../StreetKits";
 export const rainyAvenue = new StreetDesigner({
   id: "rainy-avenue",
   name: "Rainy Avenue",
-  about: "Wet road: fast, but it slides",
+  about: "Fast, wet and mostly guessing",
   theme: "rain",
   medals: [13000, 36000, 57000],
   road: Surface.Wet,
+  sight: 105,
   seed: 71,
   kit: STREET_KITS.rain,
   toughness: 0.6,

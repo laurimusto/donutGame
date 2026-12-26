@@ -10,10 +10,11 @@ import { STREET_KITS } from "../StreetKits";
 export const lavaCakePeak = new StreetDesigner({
   id: "lava-cake-peak",
   name: "Lava Peak",
-  about: "Hot rock and the longest climbs",
+  about: "Preheated to 1200 degrees",
   theme: "lava",
   medals: [18000, 40000, 68000],
   road: Surface.Basalt,
+  lift: 1.18,
   seed: 93,
   kit: STREET_KITS.lava,
   toughness: 0.85,

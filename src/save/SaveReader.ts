@@ -1,5 +1,6 @@
 import type { TapeSave } from "../game/ghosts/TapeShelf";
 import type { StreetRecords } from "../game/ScoreBook";
+import type { TimeRecords } from "../game/TimeBook";
 import type { TripSave } from "../game/trip/RoadTrip";
 import type { SaveData } from "./SaveStore";
 
@@ -31,6 +32,10 @@ export class SaveReader {
       records: best ? { [FIRST_STREET]: { furthest: best, top: [{ score: best, distance: best, day: "" }] } } : {},
       tapes: {},
       lessons: [],
+      times: {},
+      challenges: {},
+      secrets: [],
+      tilts: false,
       crumbs: {},
       missions: { done: [], progress: {} },
       wardrobe: { bought: [], worn: {} },
@@ -51,6 +56,10 @@ export class SaveReader {
       records: SaveReader.records(data.records),
       tapes: SaveReader.tapes(data.tapes),
       lessons: SaveReader.texts(data.lessons),
+      times: SaveReader.times(data.times),
+      challenges: SaveReader.textLists(data.challenges),
+      secrets: SaveReader.texts(data.secrets),
+      tilts: data.tilts === true,
       crumbs: SaveReader.crumbs(data.crumbs),
       missions: { done: SaveReader.texts(missions.done), progress: SaveReader.numbers(missions.progress) },
       wardrobe: { bought: SaveReader.texts(wardrobe.bought), worn: SaveReader.textMap(wardrobe.worn) },
@@ -92,6 +101,20 @@ export class SaveReader {
       return [street, { day: SaveReader.text(day), edition: SaveReader.count(edition), marks: Array.isArray(marks) ? marks.filter(Number.isFinite) : [] }];
     });
     return Object.fromEntries(tapes) as Record<string, TapeSave>;
+  }
+
+  /** Saves from before the time records have none. */
+  private static times(value: unknown): TimeRecords {
+    const times = Object.entries(SaveReader.object(value)).flatMap(([street, raw]) => {
+      const { seconds, splits } = SaveReader.object(raw);
+      const isTime = typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0;
+      return isTime ? [[street, { seconds, splits: Array.isArray(splits) ? splits.filter(Number.isFinite) : [] }]] : [];
+    });
+    return Object.fromEntries(times) as TimeRecords;
+  }
+
+  private static textLists(value: unknown): Record<string, string[]> {
+    return Object.fromEntries(Object.entries(SaveReader.object(value)).map(([key, list]) => [key, SaveReader.texts(list)]));
   }
 
   private static crumbs(value: unknown): Record<string, number[]> {

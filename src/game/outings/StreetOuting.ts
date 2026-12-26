@@ -7,6 +7,7 @@ import type { RunTape } from "../ghosts/RunTape";
 import type { PlayerProfile, RunReport } from "../PlayerProfile";
 import { Rivals } from "../Rivals";
 import type { Run } from "../Run";
+import type { Bowl } from "../trip/Recipe";
 import { Outing } from "./Outing";
 
 /** One of the streets with medals. */
@@ -25,6 +26,13 @@ export class StreetOuting extends Outing {
 
   get loadout(): ModLoadout {
     return this.profile.loadout;
+  }
+
+  /** The body that the player has chosen rolls here. */
+  override bake(): Bowl {
+    const bowl = super.bake();
+    if (this.isOwnDonut) this.profile.wardrobe.outfit.body.bake(bowl.spec);
+    return bowl;
   }
 
   override get rivals(): Rivals {
