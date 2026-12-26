@@ -27,4 +27,5 @@ export const rainyAvenue = new StreetDesigner({
   .hill({ steep: 0.28, flat: -0.012, climb: 12 }, new LuckyRoads(), new MarshmallowLeap(), new ParkedMess())
   .hill({ steep: 0.3, flat: -0.012, climb: 13 }, new RushHour(), new Fork())
   .hill({ steep: 0.3, flat: -0.012, climb: 7 }, new SugarJump(), new UpperFloor())
+  .encore()
   .finish();

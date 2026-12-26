@@ -28,4 +28,5 @@ export const moonCake = new StreetDesigner({
   .hill({ steep: 0.36, flat: -0.025, climb: 12, climbGrade: 0.09 }, new LuckyRoads(), new CoinStorm(), new IcingRiver())
   .hill({ steep: 0.37, flat: -0.025, climb: 12, climbGrade: 0.09 }, new RushHour(), new Fork())
   .hill({ steep: 0.37, flat: -0.02, climb: 6, climbGrade: 0.09 }, new SugarJump(), new UpperFloor())
+  .encore()
   .finish();

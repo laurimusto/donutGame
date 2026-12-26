@@ -115,9 +115,9 @@ export class SaveReader {
   /** Saves from before the time records have none. */
   private static times(value: unknown): TimeRecords {
     const times = Object.entries(SaveReader.object(value)).flatMap(([street, raw]) => {
-      const { seconds, splits } = SaveReader.object(raw);
+      const { seconds, splits, edition } = SaveReader.object(raw);
       const isTime = typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0;
-      return isTime ? [[street, { seconds, splits: Array.isArray(splits) ? splits.filter(Number.isFinite) : [] }]] : [];
+      return isTime ? [[street, { seconds, splits: Array.isArray(splits) ? splits.filter(Number.isFinite) : [], edition: SaveReader.count(edition) }]] : [];
     });
     return Object.fromEntries(times) as TimeRecords;
   }

@@ -22,20 +22,20 @@ const doors = (count: number): Challenge => ({ id: "doors", text: `Go through ${
 
 /** Three for each street. The first two fit to what is special there, the last one is a race. */
 const CHALLENGES: Readonly<Record<string, readonly Challenge[]>> = {
-  "bakery-hill": [coins(60), clean, inTime(34)],
-  "winter-market": [smash(6), doors(2), inTime(62)],
-  "candy-forest": [coins(110), over(2), inTime(58)],
-  "donut-beach": [bridges(2), smash(6), inTime(60)],
-  "harbour-run": [over(3), air(1.6), inTime(76)],
-  "cinnamon-canyon": [close(8), bridges(2), inTime(74)],
-  "farm-road": [smash(12), clean, inTime(82)],
-  "foggy-moor": [close(8), coins(120), inTime(78)],
-  "rainy-avenue": [close(9), bridges(3), inTime(82)],
-  "night-fair": [coins(160), crush(2), inTime(90)],
-  "frozen-lake": [close(8), bridges(2), inTime(80)],
-  "lava-cake-peak": [cool, over(3), inTime(98)],
-  "moon-cake": [air(3), crush(2), inTime(92)],
-  "midnight-fridge": [over(3), coins(170), inTime(84)],
+  "bakery-hill": [coins(60), clean, inTime(42)],
+  "winter-market": [smash(6), doors(2), inTime(75)],
+  "candy-forest": [coins(110), over(2), inTime(78)],
+  "donut-beach": [bridges(2), smash(6), inTime(78)],
+  "harbour-run": [over(3), air(1.6), inTime(98)],
+  "cinnamon-canyon": [close(8), bridges(2), inTime(98)],
+  "farm-road": [smash(12), clean, inTime(112)],
+  "foggy-moor": [close(8), coins(120), inTime(102)],
+  "rainy-avenue": [close(9), bridges(3), inTime(108)],
+  "night-fair": [coins(160), crush(2), inTime(120)],
+  "frozen-lake": [close(8), bridges(2), inTime(108)],
+  "lava-cake-peak": [cool, over(3), inTime(130)],
+  "moon-cake": [air(3), crush(2), inTime(125)],
+  "midnight-fridge": [over(3), coins(170), inTime(112)],
 };
 
 export const CHALLENGE_REWARD = 120; // coins

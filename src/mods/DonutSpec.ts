@@ -19,7 +19,7 @@ export class DonutSpec {
   /** Friction of the flat sides, compared with the edge. Low = slides on after a fall. */
   sideGrip = 1;
   /** Share of the donut's weight that works against rolling. */
-  rollingResistance = 0.062;
+  rollingResistance = 0.066;
   /** Share of the impact speed that comes back after a landing. */
   bounciness = 0.18;
   dragCoefficient = 0.7;
@@ -41,6 +41,8 @@ export class DonutSpec {
   crustKeeps = 0;
   /** Coins closer than this jump to the donut, m. */
   coinReach = 1.15;
+  /** Every coin counts this many times, as money and as points. */
+  coinWorth = 1;
 
   get outline(): Outline {
     return FIRST_SHAPE.towards(this.wish, this.kneading);

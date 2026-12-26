@@ -6,14 +6,14 @@ import { ModLoadout } from "../../src/mods/ModLoadout";
 
 const withMod = (mod: DonutMod, level: number) => {
   const spec = new DonutSpec();
-  mod.applyTo(spec, level);
+  mod.applyTo(spec, mod.strengthOf(level));
   return spec;
 };
 const plain = new DonutSpec();
 /** Bigger is better for all of these. */
 const strengths = (spec: DonutSpec) => [
   spec.bandStiffness, spec.pull, spec.runway, spec.kneading, -spec.outline.unevenness, spec.steering, spec.grip, spec.hold, -spec.rollingResistance, -spec.sideGrip, spec.mass,
-  spec.hopSpeed, spec.bounciness, spec.fizzCharges, spec.fizzThrust, spec.crustSaves, spec.crustKeeps, spec.coinReach,
+  spec.hopSpeed, spec.bounciness, spec.fizzCharges, spec.fizzThrust, spec.crustSaves, spec.crustKeeps, spec.coinReach, spec.coinWorth,
 ];
 
 describe("upgrades", () => {
@@ -31,8 +31,8 @@ describe("upgrades", () => {
     expect(withMod(new FizzBottle(), 1).fizzCharges).toBe(1);
   });
 
-  it.each(MOD_CATALOGUE.map((mod) => [mod.id, mod] as const))("%s has ten levels, and each one is better than the last", (_id, mod) => {
-    expect(mod.maxLevel).toBe(10);
+  it.each(MOD_CATALOGUE.map((mod) => [mod.id, mod] as const))("%s has all its levels, and each one is better than the last", (_id, mod) => {
+    expect(mod.maxLevel).toBe(mod.id === "pin" ? 10 : 15);
     for (let level = 1; level <= mod.maxLevel; level++) {
       const before = withMod(mod, level - 1);
       const after = withMod(mod, level);
@@ -63,7 +63,7 @@ describe("upgrades", () => {
   });
 
   it("the heaviest donut still floats in coffee", () => {
-    expect(withMod(new DenseDough(), 10).density).toBeLessThan(1000);
+    expect(withMod(new DenseDough(), 15).density).toBeLessThan(1000);
   });
 });
 
@@ -77,6 +77,6 @@ describe("ModLoadout", () => {
 
   it("repairs impossible saved levels", () => {
     const loadout = new ModLoadout(MOD_CATALOGUE, { glaze: 99, band: -3, studs: Number.NaN });
-    expect(loadout.toJSON()).toMatchObject({ glaze: 10, band: 0, studs: 0 });
+    expect(loadout.toJSON()).toMatchObject({ glaze: 15, band: 0, studs: 0 });
   });
 });

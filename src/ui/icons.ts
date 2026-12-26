@@ -56,6 +56,9 @@ export const ICONS: Record<string, string> = {
   honey: icon(
     `<path fill="#ffbe2e" d="M10 17h28v20c0 4-3 6-6 6H16c-3 0-6-2-6-6z"/><path fill="#fff3dc" d="M15 24h18v11H15z"/><path fill="#d9964a" d="M8 9h32v8H8z"/><path fill="#e88f00" d="M10 17h28v3c0 3-4 3-4 0 0-2-4-2-4 0v5c0 3-5 3-5 0v-4c0-3-5-3-5 0v2c0 3-5 3-5 0 0-2-5-1-5-3z"/><path fill="none" stroke="#a86400" stroke-width="2.600" stroke-linejoin="round" d="M24 26l4 2v4l-4 2-4-2v-4z"/>`,
   ),
+  gold: icon(
+    `<circle cx="24" cy="24" r="19" fill="#ffbe2e"/><circle cx="24" cy="24" r="7" fill="#a86400"/><g stroke="#fff3dc" stroke-width="4.200" stroke-linecap="round"><path d="M12 19l3-4M25 9.500h5M36 17l2 4M11 29l2 4M35 32l-4 3M20 38l5 1"/></g>`,
+  ),
   swipe: icon(
     `<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M6 12h36M12 6l-6 6 6 6M36 6l6 6-6 6"/><path fill="currentColor" d="M20 24a4 4 0 018 0v8l7 2c3 1 4 3 3 6l-2 5H20l-7-9c-2-3 1-5 4-3l3 2z"/>`,
   ),

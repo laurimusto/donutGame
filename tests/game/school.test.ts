@@ -31,6 +31,23 @@ describe("the Donut School", () => {
     for (const run of passed) expect(run.seconds).toBeLessThan(70);
   }, 30_000);
 
+  it("is passed by somebody who does nothing at all, and the donut never lies down", () => {
+    level.luck = seededRandom(1);
+    level.reset();
+    const { spec, rules } = new SchoolOuting(new PlayerProfile(MOD_CATALOGUE), donutSchool).bake();
+    const run = new Run(level, spec, rules);
+    run.hold(0.6, 0);
+    run.release();
+    let lying = 0;
+    for (let t = 0; t < 120 && !run.reachedCup && run.phase !== "over"; t += 1 / 60) {
+      run.advance(1 / 60);
+      if (Math.abs(run.donut.axis.y) > 0.75) lying++;
+    }
+    expect(run.reachedCup).toBe(true);
+    expect(run.tally.holes).toBe(0);
+    expect(lying).toBe(0);
+  });
+
   it("lets a careful player try everything: power-up, jump and door", () => {
     const run = lesson(0.8, 1, 3);
     expect(run.tally).toMatchObject({ doors: 1, bridges: 1 });

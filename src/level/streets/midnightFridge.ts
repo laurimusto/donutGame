@@ -28,4 +28,5 @@ export const midnightFridge = new StreetDesigner({
   .hill({ steep: 0.32, flat: -0.015, climb: 11, climbGrade: 0.09 }, new LuckyRoads(), new CakeBridge())
   .hill({ steep: 0.32, flat: -0.02, climb: 11, climbGrade: 0.09 }, new IcingSlide(), new IcingRiver(), new SmashAlley())
   .hill({ steep: 0.33, flat: -0.015, climb: 6, climbGrade: 0.09 }, new SugarJump(), new SwingingFloor())
+  .encore()
   .finish();

@@ -26,4 +26,5 @@ export const farmRoad = new StreetDesigner({
   .hill({ steep: 0.32, flat: 0, climb: 10 }, new LuckyRoads(), new SwingingFloor())
   .hill({ steep: 0.32, flat: 0, climb: 10 }, new SugarJump(), new Zigzag(), new SmashAlley())
   .hill({ steep: 0.33, flat: -0.005, climb: 7 }, new RushHour(), new UpperFloor())
+  .encore()
   .finish();

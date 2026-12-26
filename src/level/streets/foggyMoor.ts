@@ -27,4 +27,5 @@ export const foggyMoor = new StreetDesigner({
   .hill({ steep: 0.33, flat: 0.005, climb: 11 }, new RushHour(), new UpperFloor())
   .hill({ steep: 0.33, flat: 0.005, climb: 11 }, new LuckyRoads(), new IcingRiver(), new CrateWall())
   .hill({ steep: 0.34, flat: 0, climb: 7 }, new DoubleJump(), new Zigzag(), new CoinStorm())
+  .encore()
   .finish();

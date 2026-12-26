@@ -27,4 +27,5 @@ export const nightFair = new StreetDesigner({
   .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new SugarJump(), new Fork())
   .hill({ steep: 0.295, flat: -0.025, climb: 12 }, new LuckyRoads(), new SugarStrip(), new CrateWall())
   .hill({ steep: 0.3, flat: -0.025, climb: 7 }, new SugarJump(), new UpperFloor())
+  .encore()
   .finish();

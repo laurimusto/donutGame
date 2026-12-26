@@ -25,4 +25,5 @@ export const cinnamonCanyon = new StreetDesigner({
   .hill({ steep: 0.37, flat: 0, climb: 13 }, new LuckyRoads(), new SwingingFloor())
   .hill({ steep: 0.36, flat: -0.005, climb: 14 }, new RushHour(), new CakeBridge())
   .hill({ steep: 0.37, flat: 0, climb: 8 }, new SugarJump(), new CoinStorm())
+  .encore()
   .finish();

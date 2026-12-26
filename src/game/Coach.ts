@@ -28,6 +28,7 @@ const TROUBLES: readonly Trouble[] = [
   { mod: "glaze", text: "Rolling ate your speed.", happened: (run) => !run.reachedCup },
   { mod: "runway", text: "A faster start gets you further.", happened: (run) => !run.reachedCup },
   { mod: "fizz", text: "You ran out of speed on flat road.", happened: (run) => !run.reachedCup },
+  { mod: "gold", text: "Your coins could be worth more.", happened: (run) => run.tally.coins >= 25 },
   { mod: "honey", text: "You rolled past a lot of coins.", happened: () => true },
 ];
 

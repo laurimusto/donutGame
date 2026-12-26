@@ -42,7 +42,7 @@ export class ModLoadout {
     spec.wish = this.wish;
     for (const mod of this.catalogue) {
       const extra = mod === preview && !this.isMaxed(mod) ? 1 : 0;
-      mod.applyTo(spec, this.levelOf(mod) + extra);
+      mod.applyTo(spec, mod.strengthOf(this.levelOf(mod) + extra));
     }
     return spec;
   }

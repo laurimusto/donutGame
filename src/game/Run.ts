@@ -58,6 +58,8 @@ const DROP_TIME = 12; // s
  * looks slow on a small screen.
  */
 const PLAY_SPEED = 1.35;
+/** From here on a donut is falling over. Share of its axis that points up. */
+const LYING = 0.6;
 const METRES_PER_COIN = 7;
 const COINS_PER_SMASH = 3;
 const BUBBLE_REACH = 1.55; // m, a bit more than bubble and donut together
@@ -268,6 +270,10 @@ export class Run {
     return this.donut.speed * PLAY_SPEED;
   }
 
+  private readonly upright = new Vector3();
+  private readonly lifted = new Vector3();
+  private readonly rolling = new Vector3();
+
   /** The bridge that carries the donut right now. Null on the street. */
   get bridge(): Bridge | null {
     return this.bridgeNow;
@@ -303,7 +309,7 @@ export class Run {
 
   /** How much a coin is worth here, with this start. */
   private get coinWorth(): number {
-    return (this.level.plan.coinWorth ?? 1) * this.style.coinWorth;
+    return (this.level.plan.coinWorth ?? 1) * this.style.coinWorth * this.spec.coinWorth;
   }
 
   /** The player wants to jump. False when the donut is not ready yet. */
@@ -362,6 +368,7 @@ export class Run {
     this.previousOrientation.copy(this.donut.orientation);
     this.speedBefore = this.donut.speed;
     this.level.drive(dt, -this.donut.position.z);
+    if (this.rules.staysUp) this.keepUp();
     this.world.step(dt);
     this.takeSpecialRoads();
     this.oven.pass(dt, this.world.footing.surface === Surface.Lava && this.world.footing.grounded && !this.crust.isShielded);
@@ -381,6 +388,16 @@ export class Run {
     if (this.pool.isTouched && !this.splashed) this.splash();
   }
 
+  /** For lessons: puts the donut back on its edge, and jumps when the player forgets to. */
+  private keepUp(): void {
+    const { donut } = this;
+    if (this.holeAhead < 1 + donut.speed * 0.06) this.jump();
+    if (Math.abs(donut.axis.y) < LYING) return;
+    this.upright.copy(donut.velocity).setY(0).setZ(Math.min(donut.velocity.z, -this.rules.helpBelow));
+    donut.reset(this.lifted.copy(donut.position).setY(donut.position.y + 0.25));
+    donut.setMotion(this.upright, this.rolling.set(this.upright.z / donut.shape.outerRadius, 0, 0));
+  }
+
   private countFeats(): void {
     if (this.splashed) return;
     const { size } = this;
@@ -394,7 +411,7 @@ export class Run {
     }
     for (const coin of this.level.coins.collect(position, Math.max(this.spec.coinReach * size, this.magnetReach))) {
       this.tally.coins++;
-      const points = this.award("coin", this.rules.coinWorth * (this.level.plan.coinWorth ?? 1));
+      const points = this.award("coin", this.rules.coinWorth * this.spec.coinWorth * (this.level.plan.coinWorth ?? 1));
       this.listener?.onCoin(coin, points);
     }
     for (const crumb of this.level.crumbs.collect(position, Math.max(BUBBLE_REACH * size, this.magnetReach))) {

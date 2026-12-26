@@ -36,7 +36,7 @@ describe("TimeBook", () => {
     expect(book.add("a", { seconds: 40, splits: [9, 20, 31] })).toBe(0);
     expect(book.add("a", { seconds: 41, splits: [8, 19, 30] })).toBeNull();
     expect(book.add("a", { seconds: 38.5, splits: [9, 19, 29] })).toBeCloseTo(1.5);
-    expect(new TimeBook(JSON.parse(JSON.stringify(book))).of("a")).toEqual({ seconds: 38.5, splits: [9, 19, 29] });
+    expect(new TimeBook(JSON.parse(JSON.stringify(book))).of("a")).toMatchObject({ seconds: 38.5, splits: [9, 19, 29] });
   });
 });
 

@@ -9,7 +9,7 @@ export interface TapeSave {
 }
 
 /** Goes up whenever the streets are rebuilt. A ghost of the old street would roll through walls. */
-const EDITION = 2;
+const EDITION = 3;
 
 /** The player's best run on every street, to race against. */
 export class TapeShelf {

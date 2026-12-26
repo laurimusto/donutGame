@@ -45,6 +45,7 @@ export class SchoolOuting extends Outing {
     const bowl = super.bake();
     bowl.spec.steering *= 1.15;
     bowl.rules.helpBelow = SLOWEST;
+    bowl.rules.staysUp = true;
     return bowl;
   }
 
