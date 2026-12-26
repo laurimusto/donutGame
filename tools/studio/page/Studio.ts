@@ -1,5 +1,6 @@
 import { AdBreaks } from "../../../src/ads/AdBreaks";
 import { NoAds } from "../../../src/ads/Ads";
+import { ControlKit } from "../../../src/input/controls/ControlKit";
 import { Tilt } from "../../../src/input/Tilt";
 import "@fontsource/bagel-fat-one/latin.css";
 import { SoundKit } from "../../../src/audio/SoundKit";
@@ -95,6 +96,7 @@ export class Studio {
     curtain.innerHTML = `<svg><circle class="icing" /></svg><span></span>`;
 
     let studio: Studio | null = null;
+    const keyboard = new Keyboard(window);
     const game = new Game({
       level, daily, scene, profile,
       store: { load: async () => null, save: async () => {} },
@@ -103,8 +105,8 @@ export class Studio {
       curtain: new Curtain(curtain),
       sound: new SoundKit(false, { open: () => studio!.tape.open(), now: () => studio!.tape.now() }),
       input: new DragInput(canvas),
-      keyboard: new Keyboard(window),
-      tilt: new Tilt(window),
+      keyboard,
+      controls: new ControlKit(new Tilt(window), keyboard),
       ads: new NoAds(),
       breaks: new AdBreaks(profile),
       haptics: createHaptics(),

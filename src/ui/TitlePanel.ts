@@ -1,5 +1,4 @@
 import { SchoolOuting } from "../game/outings/SchoolOuting";
-import { Tilt } from "../input/Tilt";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
@@ -20,7 +19,7 @@ export class TitlePanel extends Panel {
       "title-panel",
       `<header><h1 data-knock>Donut Downhill</h1></header>
        <button class="round sound" data-sound></button>
-       <button class="round tilt" data-tilt></button>
+       <button class="round tilt" data-steering aria-label="Steering"><span></span><i class="badge" hidden></i></button>
        <p class="aside" role="status"></p>
        <button class="street" data-streets>
          <b></b><span class="medal-slot"></span><small></small><span class="mix" role="img"></span>
@@ -47,13 +46,7 @@ export class TitlePanel extends Panel {
     this.onTap("[data-skip]", actions.leaveSchool);
     this.onTap("[data-lesson]", () => actions.travel(SchoolOuting.ID));
     this.onTap("[data-knock]", actions.knock);
-    this.find("[data-tilt]").hidden = !Tilt.isPossible;
-    this.onTap("[data-tilt]", () => {
-      void actions.toggleTilt().then((isOn) => {
-        if (isOn !== null) this.showTilt(isOn);
-        this.tell(isOn === null ? "This browser does not let the game feel the tilt" : isOn ? "Tilt to steer, tap to jump" : "Your finger steers again");
-      });
-    });
+    this.onTap("[data-steering]", actions.openControls);
   }
 
   refresh({ profile, daily, outing }: GameView): void {
@@ -74,7 +67,8 @@ export class TitlePanel extends Panel {
     const waitsTrip = profile.atlas.isOpen(TripRoute.ID) && !profile.trip && profile.scores.best(TripRoute.ID) === 0;
     this.find("[data-map] .badge").hidden = !waitsDaily && !waitsTrip;
     this.showSound(profile.muted);
-    this.showTilt(profile.tilts);
+    this.find("[data-steering] span").innerHTML = ICONS[profile.control]!;
+    this.find("[data-steering] .badge").hidden = profile.runs === 0 || profile.lessons.knows("steering");
     const isSchool = outing.id === SchoolOuting.ID;
     this.root.classList.toggle("at-school", isSchool);
     for (const id of ["map", "kitchen", "looks"]) this.find(`[data-${id}]`).hidden = isSchool;
@@ -99,14 +93,6 @@ export class TitlePanel extends Panel {
   /** What this pull is good for. */
   set style(text: string) {
     this.write(".power small", text);
-  }
-
-  private showTilt(isOn: boolean): void {
-    const button = this.find("[data-tilt]");
-    button.innerHTML = ICONS.tilt!;
-    button.classList.toggle("on", isOn);
-    button.setAttribute("aria-pressed", String(isOn));
-    button.setAttribute("aria-label", "Steer by tilting the phone");
   }
 
   /** How far the band is pulled, 0..1. Hides the words while the player aims. */

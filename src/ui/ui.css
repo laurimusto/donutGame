@@ -8,6 +8,7 @@
 @import "./styles/trip.css";
 @import "./styles/looks.css";
 @import "./styles/shop.css";
+@import "./styles/controls.css";
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

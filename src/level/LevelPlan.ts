@@ -33,9 +33,8 @@ export interface PropPlan {
 export interface Tip {
   /** Metres from the slingshot. */
   at: number;
-  touch: string;
-  /** For somebody who plays with keys, when that is different. */
-  keys?: string;
+  /** `{steer}` and `{jump}` become what the player has to do, such as "Swipe up". */
+  text: string;
 }
 
 /** A level is only data. A new street needs a new plan, not new code. */

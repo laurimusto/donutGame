@@ -2,6 +2,7 @@ import type { TapeSave } from "../game/ghosts/TapeShelf";
 import type { MissionSave } from "../game/missions/MissionBoard";
 import type { TimeRecords } from "../game/TimeBook";
 import type { TripSave } from "../game/trip/RoadTrip";
+import type { ControlId } from "../input/controls/Control";
 import type { StreetRecords } from "../game/ScoreBook";
 import type { WardrobeSave } from "../looks/Wardrobe";
 import type { ModLevels } from "../mods/ModLoadout";
@@ -29,8 +30,10 @@ export interface SaveData {
   /** Challenges that are met, by street. */
   challenges: Record<string, string[]>;
   secrets: string[];
-  /** Steers by tilting the phone. */
-  tilts: boolean;
+  /** How the player steers. */
+  control: ControlId;
+  /** How much one move of the hand does: 0 = calm, 1 = normal, 2 = quick. */
+  feel: number;
   /** Golden crumbs that were found, by street. */
   crumbs: Record<string, number[]>;
   missions: MissionSave;

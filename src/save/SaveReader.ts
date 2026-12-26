@@ -2,6 +2,7 @@ import type { TapeSave } from "../game/ghosts/TapeShelf";
 import type { StreetRecords } from "../game/ScoreBook";
 import type { TimeRecords } from "../game/TimeBook";
 import type { TripSave } from "../game/trip/RoadTrip";
+import type { ControlId } from "../input/controls/Control";
 import type { SaveData } from "./SaveStore";
 
 type Loose = Record<string, unknown>;
@@ -35,7 +36,8 @@ export class SaveReader {
       times: {},
       challenges: {},
       secrets: [],
-      tilts: false,
+      control: "swipe",
+      feel: 1,
       crumbs: {},
       missions: { done: [], progress: {} },
       wardrobe: { bought: [], worn: {} },
@@ -59,7 +61,8 @@ export class SaveReader {
       times: SaveReader.times(data.times),
       challenges: SaveReader.textLists(data.challenges),
       secrets: SaveReader.texts(data.secrets),
-      tilts: data.tilts === true,
+      control: SaveReader.control(data),
+      feel: [0, 1, 2].includes(data.feel as number) ? (data.feel as number) : 1,
       crumbs: SaveReader.crumbs(data.crumbs),
       missions: { done: SaveReader.texts(missions.done), progress: SaveReader.numbers(missions.progress) },
       wardrobe: { bought: SaveReader.texts(wardrobe.bought), worn: SaveReader.textMap(wardrobe.worn) },
@@ -78,6 +81,12 @@ export class SaveReader {
       mods: SaveReader.numbers(data.mods),
       muted: data.muted === true,
     };
+  }
+
+  /** Until version 0.6.0 there was the finger, and a switch for tilting. */
+  private static control({ control, tilts }: Loose): ControlId {
+    if (control === "swipe" || control === "buttons" || control === "tilt") return control;
+    return tilts === true ? "tilt" : "swipe";
   }
 
   private static records(value: unknown): StreetRecords {

@@ -4,7 +4,6 @@ import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
 import type { LuckyGate, LuckyLane } from "../../level/LuckyGate";
 import type { Contact } from "../../physics/Contact";
-import { Flick } from "../../input/Flick";
 import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
@@ -12,8 +11,6 @@ import type { Target } from "../outings/Outing";
 import type { TimeRecord } from "../TimeBook";
 import type { Run, RunListener } from "../Run";
 
-const FULL_STEER = 58; // px
-const HAS_FINGERS = typeof matchMedia === "undefined" || matchMedia("(pointer: coarse)").matches;
 /** What the colours of the special roads mean. */
 const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
   risk: "Red is risky: many coins, easy to fall",
@@ -22,11 +19,10 @@ const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
 };
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
-/** The donut is on its way. One finger steers and flicks up to jump. Buttons jump and boost too. */
+/** The donut is on its way. The player steers in the way that was chosen. Buttons jump and boost. */
 export class RollState extends GameState implements RunListener {
-  private finger: number | null = null;
-  private readonly flick = new Flick();
-  private steer = 0;
+  /** Somebody else steers: the bot in the films. */
+  private wheelWish: number | null = null;
   private time = 0;
   private endWait = 0;
   private toldAboutIcing = false;
@@ -53,9 +49,11 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.place = this.game.outing.donuts === null ? "" : `${this.game.outing.title}, `;
     this.game.ui.hud.follow(this.game.outing.racers);
     this.game.ui.hud.open();
-    const { tilt, profile, ui } = this.game;
-    if (tilt.isActive) ui.hud.say("Tilt to steer, tap to jump", 2.2);
-    else if (profile.runs < 3 && !this.run.level.plan.tips) ui.hud.say("Slide your finger left or right to steer", 3.2);
+    const { controls, profile, ui } = this.game;
+    controls.current.begin();
+    controls.buttons.begin();
+    ui.hud.hasWheel = controls.current.id === "buttons";
+    if (profile.runs < 3 && !this.run.level.plan.tips) ui.hud.say(`${controls.words.steer} to steer`, 3.2);
   }
 
   override leave(): void {
@@ -71,29 +69,20 @@ export class RollState extends GameState implements RunListener {
   }
 
   override onDragStart(): void {
-    // A finger on the glass only means "jump" for somebody who steers by tilting.
-    if (this.game.tilt.isActive) this.onHop();
-    else this.finger = 0;
-    this.flick.reset();
+    if (this.game.controls.current.press()) this.onHop();
   }
 
   override onDrag(dx: number, _dy: number, x: number, y: number): void {
-    if (this.game.tilt.isActive) return;
-    if (this.flick.follow(this.time, x, y)) this.onHop();
-    const extra = dx > FULL_STEER ? dx - FULL_STEER : dx < -FULL_STEER ? dx + FULL_STEER : 0;
-    if (extra) this.game.input.recentre(extra);
-    const share = MathUtils.clamp(dx / FULL_STEER, -1, 1);
-    // Reacts early: a small move of the finger already turns the donut.
-    this.finger = Math.sign(share) * Math.abs(share) ** 0.8;
+    if (this.game.controls.current.drag(this.time, dx, x, y)) this.onHop();
   }
 
   override onDragEnd(): void {
-    this.finger = null;
+    this.game.controls.current.lift();
   }
 
-  /** Steers without a finger, for the bot in the films. */
+  /** Steers without a hand, for the bot in the films. */
   set wheel(steer: number) {
-    this.finger = MathUtils.clamp(steer, -1, 1);
+    this.wheelWish = MathUtils.clamp(steer, -1, 1);
   }
 
   override onKey(key: string): void {
@@ -114,9 +103,8 @@ export class RollState extends GameState implements RunListener {
   override update(dt: number): void {
     const { run, game } = this;
     this.time += dt;
-    const wish = this.finger ?? (game.tilt.isActive ? game.tilt.steer : game.keyboard.steer);
-    this.steer += (wish - this.steer) * Math.min(1, dt * 20);
-    run.steering.steer = this.steer;
+    const { position, velocity } = run.donut;
+    run.steering.steer = this.wheelWish ?? game.controls.steer({ x: position.x, drift: velocity.x, power: run.steering.power }, dt);
     run.advance(dt);
 
     const { footing } = run.world;
@@ -254,7 +242,8 @@ export class RollState extends GameState implements RunListener {
     const tip = tips[this.tipsRead];
     if (!tip || this.run.distance < tip.at) return;
     this.tipsRead++;
-    this.game.ui.hud.say(HAS_FINGERS ? tip.touch : (tip.keys ?? tip.touch), 3.4);
+    const { words } = this.game.controls;
+    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), 3.4);
   }
 
   /** At a quarter, half and three quarters of the street: faster or slower than your best time? */
@@ -269,7 +258,7 @@ export class RollState extends GameState implements RunListener {
   /** Before the first hole in an upper floor. */
   private teachJump(): void {
     const { run, game } = this;
-    if (!run.level.plan.tips && run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`A hole! ${HAS_FINGERS ? "Swipe up" : "Press arrow up"} to jump`, 2);
+    if (!run.level.plan.tips && run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`A hole! ${game.controls.words.jump} to jump`, 2);
   }
 
   /** Until the first one is found, the game tells where to look. */

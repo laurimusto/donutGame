@@ -1,4 +1,5 @@
 import type { DragListener } from "../input/DragInput";
+import type { ControlId } from "../input/controls/Control";
 import type { AnyCosmetic } from "../looks/Cosmetic";
 import type { DonutMod, ModPart } from "../mods/DonutMod";
 import type { ShapeIdea } from "../mods/ShapeBench";
@@ -31,6 +32,8 @@ export abstract class GameState implements DragListener {
   onTakeLook(_item: AnyCosmetic): void {}
   /** One of three recipes on a road trip. */
   onRecipe(_recipe: Recipe): void {}
+  onSteerBy(_id: ControlId): void {}
+  onFeel(_level: number): void {}
   /** Something from the shop has arrived. */
   onDelivery(_product: Product): void {}
 }

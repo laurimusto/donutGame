@@ -11,6 +11,10 @@ import type { ShareOutcome } from "../platform/Sharer";
 import type { Till } from "../shop/Till";
 import { BenchPanel } from "./BenchPanel";
 import { BoardPanel } from "./BoardPanel";
+import type { Side } from "../input/controls/ButtonControl";
+import type { ControlId } from "../input/controls/Control";
+import type { ControlKit } from "../input/controls/ControlKit";
+import { ControlsPanel } from "./ControlsPanel";
 import { ChoicePanel } from "./ChoicePanel";
 import { Hud } from "./Hud";
 import { KitchenPanel } from "./KitchenPanel";
@@ -30,6 +34,7 @@ export interface GameView {
   readonly outing: Outing;
   readonly till: Till;
   readonly leaderboard: Leaderboard;
+  readonly controls: ControlKit;
   refreshDay(): void;
 }
 
@@ -55,8 +60,13 @@ export interface GameActions {
   takeRecipe(recipe: Recipe): void;
   /** Returns true when the sound is off now. */
   toggleSound(): boolean;
-  /** Finger or tilting. Null when the phone does not allow it. */
-  toggleTilt(): Promise<boolean | null>;
+  openControls(): void;
+  /** Chooses finger, buttons or tilting. */
+  steerBy(id: ControlId): void;
+  /** 0 = calm, 1 = normal, 2 = quick. */
+  setFeel(level: number): void;
+  /** A thumb lands on one of the two buttons on the road, or leaves it. */
+  holdWheel(side: Side, isHeld: boolean): void;
   /** Watches an ad to get the coins of the run once more. */
   watchAd(): void;
   /** Taps the name of the game. */
@@ -88,6 +98,7 @@ export class GameUi {
   readonly board: BoardPanel;
   readonly looks: LooksPanel;
   readonly shop: ShopPanel;
+  readonly controls: ControlsPanel;
 
   constructor(root: HTMLElement, actions: GameActions) {
     this.title = new TitlePanel(root, actions);
@@ -101,5 +112,6 @@ export class GameUi {
     this.board = new BoardPanel(root, actions);
     this.looks = new LooksPanel(root, actions);
     this.shop = new ShopPanel(root, actions);
+    this.controls = new ControlsPanel(root, actions);
   }
 }

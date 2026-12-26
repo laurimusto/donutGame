@@ -22,8 +22,14 @@ npm run dev
 Open the address it prints. To play on your iPhone, use the "Network" address
 while the phone is on the same Wi-Fi.
 
-On a phone: slide to steer, swipe up or tap the arrow button to jump. With the
-tilt button on the first screen you steer by tilting the phone, and tap to jump.
+On a phone you choose how to steer, with the round button on the first screen:
+
+- **Swipe:** the donut moves as far as your finger. Swipe up to jump.
+- **Buttons:** hold left or right.
+- **Tilt:** lean the phone, tap to jump.
+
+Calm, Normal and Quick set how much one move does. `npx tsx tools/steering.ts`
+measures how well a simulated person steers with each of them.
 Keys: space = launch / fire soda, arrows = steer, arrow up = jump, enter = again.
 Before the launch, drag to the side or use the arrows to look around.
 
@@ -127,7 +133,7 @@ no ads at all, which is a good way to start.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.6.0 && git push origin v0.6.0
+git tag v0.6.1 && git push origin v0.6.1
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

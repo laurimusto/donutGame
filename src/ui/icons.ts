@@ -56,6 +56,14 @@ export const ICONS: Record<string, string> = {
   honey: icon(
     `<path fill="#ffbe2e" d="M10 17h28v20c0 4-3 6-6 6H16c-3 0-6-2-6-6z"/><path fill="#fff3dc" d="M15 24h18v11H15z"/><path fill="#d9964a" d="M8 9h32v8H8z"/><path fill="#e88f00" d="M10 17h28v3c0 3-4 3-4 0 0-2-4-2-4 0v5c0 3-5 3-5 0v-4c0-3-5-3-5 0v2c0 3-5 3-5 0 0-2-5-1-5-3z"/><path fill="none" stroke="#a86400" stroke-width="2.600" stroke-linejoin="round" d="M24 26l4 2v4l-4 2-4-2v-4z"/>`,
   ),
+  swipe: icon(
+    `<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M6 12h36M12 6l-6 6 6 6M36 6l6 6-6 6"/><path fill="currentColor" d="M20 24a4 4 0 018 0v8l7 2c3 1 4 3 3 6l-2 5H20l-7-9c-2-3 1-5 4-3l3 2z"/>`,
+  ),
+  buttons: icon(
+    `<g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="24" r="10.500"/><circle cx="35" cy="24" r="10.500"/><path d="M15 19l-5 5 5 5M33 19l5 5-5 5"/></g>`,
+  ),
+  left: icon(`<path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M28 10L14 24l14 14"/>`),
+  right: icon(`<path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M20 10l14 14-14 14"/>`),
   tilt: icon(
     `<rect x="15" y="7" width="18" height="33" rx="4" fill="none" stroke="currentColor" stroke-width="4" transform="rotate(17 24 24)"/><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M5 20c-1 6 0 11 4 15m0 0v-7m0 7H2M43 28c1-6 0-11-4-15m0 0v7m0-7h7"/>`,
   ),
