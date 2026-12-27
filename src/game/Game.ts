@@ -38,6 +38,8 @@ const LONGEST_FRAME = 0.1; // s
 export interface GameParts {
   level: Level;
   daily: DailyStreet;
+  /** The worlds of an endless run, for when the app starts with one. */
+  journey: EndlessStreet;
   scene: GameScene;
   profile: PlayerProfile;
   store: SaveStore;
@@ -83,6 +85,7 @@ export class Game implements GameView {
   private level: Level;
   private today: DailyStreet;
   private outingNow: Outing;
+  private journey: EndlessStreet;
   private state!: GameState;
   private lastTime = 0;
   private nextFrame = 0;
@@ -90,6 +93,7 @@ export class Game implements GameView {
   constructor(parts: GameParts) {
     this.level = parts.level;
     this.today = parts.daily;
+    this.journey = parts.journey;
     this.scene = parts.scene;
     this.profile = parts.profile;
     this.store = parts.store;
@@ -238,7 +242,33 @@ export class Game implements GameView {
   /** To a street that nobody has seen before. */
   private async runEndless(): Promise<void> {
     await this.pauseForAd();
-    await this.moveTo(EndlessStreet.fresh().plan, "Laying a new road");
+    this.journey = EndlessStreet.fresh();
+    await this.moveTo(this.journey.world(1), "Laying a new road");
+  }
+
+  /** Gets the pictures of the next world before the donut is there. */
+  lookAhead(world: number): void {
+    if (world <= EndlessStreet.WORLDS) void this.scene.prepare(this.journey.themeOf(world)).catch(() => {});
+  }
+
+  /** The donut is in the dark of a tunnel. Behind it lies another world. */
+  async leaveTunnel(run: Run, world: number): Promise<void> {
+    const plan = this.journey.world(world);
+    try {
+      await this.scene.prepare(plan.theme);
+      await this.carryOn(run, plan);
+    } catch {
+      // On a website the pictures may not arrive. Then the next world looks like this one.
+      await this.carryOn(run, { ...plan, theme: this.plan.theme });
+    }
+  }
+
+  private async carryOn(run: Run, plan: LevelPlan): Promise<void> {
+    const level = new Level(plan);
+    await this.scene.enter(level);
+    this.level = level;
+    run.goOn(level);
+    this.scene.goOn();
   }
 
   /** Leaves for a new road trip. */

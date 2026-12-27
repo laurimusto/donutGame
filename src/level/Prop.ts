@@ -4,7 +4,7 @@ import { GroundSample, type Ground } from "../physics/Ground";
 import type { Pushable } from "../physics/Pushable";
 import { GRAVITY } from "../physics/forces/Gravity";
 
-export type PropKind = "cup" | "cone" | "crate" | "milk" | "snowman" | "gift" | "barrel" | "pumpkin" | "popcorn" | "cactus" | "gumdrop";
+export type PropKind = "cup" | "cone" | "crate" | "milk" | "snowman" | "gift" | "barrel" | "pumpkin" | "popcorn" | "cactus" | "gumdrop" | "chest";
 
 interface PropBuild {
   mass: number;
@@ -24,6 +24,8 @@ export const PROP_BUILDS: Record<PropKind, PropBuild> = {
   pumpkin: { mass: 7, radius: 0.38, height: 0.62 },
   popcorn: { mass: 3, radius: 0.3, height: 0.86 },
   cactus: { mass: 7, radius: 0.24, height: 1.2 },
+  /** Full of coins. */
+  chest: { mass: 12, radius: 0.42, height: 0.72 },
   gumdrop: { mass: 4, radius: 0.36, height: 0.62 },
 };
 

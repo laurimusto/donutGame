@@ -20,7 +20,7 @@ interface Cosmetic {
   unlock: Unlock;
 }
 
-export type BodyShape = "donut" | "bagel" | "cookie" | "cinnamon" | "bun" | "cheese" | "tyre";
+export type BodyShape = "donut" | "bagel" | "cookie" | "cinnamon" | "bun" | "cheese" | "tyre" | "cosmic";
 
 export interface Body extends Cosmetic {
   slot: "body";

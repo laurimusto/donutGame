@@ -15,6 +15,8 @@ export const TRAIT_ICONS: Record<string, string> = {
   slip: icon(`<path d="M6 36c10 0 8-10 16-10s6 10 20 10M6 24c10 0 8-10 16-10s6 10 20 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`),
   slow: icon(`<path d="M6 36h36M12 36a13 13 0 0126 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="31" r="4" fill="currentColor"/>`),
   lava: icon(`<path d="M25 4c2 10 13 14 13 26a14 14 0 01-28 0c0-7 4-10 6-15 3 2 4 4 4 7 4-4 6-10 5-18z" fill="currentColor"/>`),
+  saucer: icon(`<path d="M15 22a9 9 0 0118 0" fill="none" stroke="currentColor" stroke-width="4.500"/><ellipse cx="24" cy="26" rx="20" ry="7" fill="currentColor"/>`),
+  swing: icon(`<path d="M10 6h28M24 6l9 22" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/><circle cx="35" cy="34" r="9" fill="currentColor"/>`),
   sight: icon(`<path d="M4 24c10-15 30-15 40 0-10 15-30 15-40 0zM8 42L40 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`),
   wind: icon(`<path d="M44 17H20a6 6 0 116-6M44 26H10a6 6 0 106 6M44 35H28" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/>`),
   steep: icon(`<path d="M4 40L20 12l8 13 5-7 11 22z" fill="currentColor"/>`),

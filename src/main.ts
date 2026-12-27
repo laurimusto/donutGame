@@ -39,9 +39,10 @@ async function boot(): Promise<void> {
     const [saved] = await Promise.all([store.load(), document.fonts.load('64px "Bagel Fat One"').catch(() => [])]);
     const profile = new PlayerProfile(MOD_CATALOGUE, saved);
     const daily = DailyStreet.today();
+    const journey = EndlessStreet.fresh();
     const planOf = (street: string) => {
       if (street === DailyStreet.ID) return daily.plan;
-      if (street === EndlessStreet.ID) return EndlessStreet.fresh().plan;
+      if (street === EndlessStreet.ID) return journey.world(1);
       return (street === TripRoute.ID ? profile.trip?.stop.plan : profile.atlas.find(street)) ?? STREETS[0]!;
     };
     // Whoever has never rolled starts at school.
@@ -58,6 +59,7 @@ async function boot(): Promise<void> {
     const game = new Game({
       level,
       daily,
+      journey,
       scene,
       profile,
       store,

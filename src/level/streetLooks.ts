@@ -19,3 +19,16 @@ export const STREET_LOOKS: readonly StreetLook[] = [
 
 /** Rough ground needs steeper hills, or nobody would get anywhere. Extra metres down per metre. */
 export const helpOn = (road: Surface): number => (road.dragFactor - 1) * 0.03;
+
+/** Everything an endless run can lead through. */
+export const ALL_LOOKS: readonly StreetLook[] = [
+  ...STREET_LOOKS,
+  { theme: "beach", road: Surface.Sand },
+  { theme: "ice", road: Surface.Snow },
+  { theme: "toys", road: Surface.Planks },
+  { theme: "neon", road: Surface.Asphalt },
+  { theme: "sky", road: Surface.Waffle },
+];
+
+/** And where it ends, if it ends. */
+export const LAST_LOOK: StreetLook = { theme: "dream", road: Surface.Chocolate };

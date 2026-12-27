@@ -33,6 +33,10 @@
 .view.beach { background-image: url("/streets/beach.webp"); }
 .view.ice { background-image: url("/streets/ice.webp"); }
 .view.fog { background-image: url("/streets/fog.webp"); }
+.view.toys { background-image: url("/streets/toys.webp"); }
+.view.neon { background-image: url("/streets/neon.webp"); }
+.view.sky { background-image: url("/streets/sky.webp"); }
+.view.endless { background-image: url("/streets/endless.webp"); }
 .view.dream { background-image: url("/streets/dream.webp"); }
 
 /* What is good and bad about a street, and what there is to do */

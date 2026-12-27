@@ -14,10 +14,11 @@ import type { RampPlan } from "./Ramp";
 import type { PavingPlan } from "./StreetGround";
 import type { PowerUpPlan } from "./PowerUpField";
 import type { PadPlan } from "./SugarPad";
+import type { TunnelPlan } from "./Tunnel";
 import type { SyrupPlan } from "./SyrupPuddle";
 
 /** How a street looks. The drawing code has one theme for each name. */
-export type ThemeId = "spring" | "winter" | "candy" | "harbour" | "desert" | "autumn" | "rain" | "night" | "lava" | "moon" | "beach" | "ice" | "fog" | "dream";
+export type ThemeId = "spring" | "winter" | "candy" | "harbour" | "desert" | "autumn" | "rain" | "night" | "lava" | "moon" | "beach" | "ice" | "fog" | "dream" | "toys" | "neon" | "sky";
 
 /** Scores to beat for bronze, silver and gold. */
 export type MedalScores = readonly [bronze: number, silver: number, gold: number];
@@ -50,6 +51,9 @@ export interface LevelPlan {
   length: number;
   /** Nobody is meant to get to the end of it. */
   isEndless?: boolean;
+  /** Ends in a tunnel that leads to another street, not in a cup. */
+  leadsOn?: boolean;
+  tunnels?: readonly TunnelPlan[];
   /** m/s². Leave it out on Earth. */
   gravity?: number;
   /** Thickness of the air. 1 = Earth, 0 = no wind at all. */

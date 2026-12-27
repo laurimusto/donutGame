@@ -26,9 +26,11 @@ const TRAITS: readonly Trait[] = [
   { id: "lava", text: "Lava burns", isGood: false, holds: ({ lava = [] }) => lava.length > 0 },
   { id: "sight", text: "Hard to see", isGood: false, holds: ({ sight }) => sight !== undefined },
   { id: "wind", text: "Side wind", isGood: false, holds: ({ wind }) => Boolean(wind?.side) },
+  { id: "swing", text: "Swinging balls", isGood: false, holds: ({ obstacles }) => obstacles.some(({ rope }) => rope !== undefined) },
+  { id: "saucer", text: "Things fly low", isGood: false, holds: ({ obstacles }) => obstacles.some(({ kind }) => kind === "ufo" || kind === "storm") },
   { id: "steep", text: "Steep climbs", isGood: false, holds: ({ id }) => id === "bakery-hill" },
   { id: "sticky", text: "Sticky road", isGood: false, holds: ({ road }) => road.name === "chocolate" },
 ];
 
 /** What is good and what is bad about a street, good things first. */
-export const traitsOf = (street: LevelPlan): readonly Trait[] => TRAITS.filter((trait) => trait.holds(street));
+export const traitsOf = (street: LevelPlan): readonly Trait[] => TRAITS.filter((trait) => trait.holds(street)).slice(0, 3);

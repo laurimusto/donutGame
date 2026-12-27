@@ -13,6 +13,7 @@ export const SECRETS: readonly Secret[] = [
   { id: "tyre", cheer: "Secret: the Tyre. Technically also a ring" },
   { id: "bun", cheer: "Secret: the Vastlakukkel. Zero coins, all dignity", happens: (run) => run.reachedCup && run.coins === 0 },
   { id: "cheese", cheer: "Secret: the Cheese Wheel. The moon will not miss it", happens: (run) => run.street === "moon-cake" && run.crushed >= 3 },
+  { id: "cosmic", cheer: "There is an end. The Infinity Donut is yours", happens: (run) => run.street === "endless" && run.reachedCup },
 ];
 
 /** Keeps the secrets that the player has found. */

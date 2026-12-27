@@ -22,6 +22,9 @@ const PLACES: Record<string, number> = {
   "foggy-moor": 110,
   "frozen-lake": 40,
   "midnight-fridge": 85,
+  "toy-room": 150,
+  "neon-arcade": 96,
+  "cloud-nine": 84,
 };
 
 await Promise.all(["public/streets", "public/toppings"].map((folder) => mkdir(folder, { recursive: true })));
@@ -36,6 +39,7 @@ for (const { id, theme } of STREETS.filter((street) => wanted.length === 0 || wa
 }
 // A road trip has no street of its own, so its picture shows some of the places.
 await collage(["candy", "desert", "night"].map((theme) => `public/streets/${theme}.webp`), "public/streets/trip.webp");
+await collage(["neon", "sky", "toys"].map((theme) => `public/streets/${theme}.webp`), "public/streets/endless.webp");
 
 const room = await Darkroom.open(360);
 for (const [shape, address] of await room.page.evaluate(() => window.desk.photos())) {

@@ -1,7 +1,7 @@
 import { Bridge } from "./Bridge";
 import type { LevelPlan } from "./LevelPlan";
 import { LuckyGate } from "./LuckyGate";
-import { fitsUnderBridge, Obstacle, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
+import { fitsUnderBridge, Obstacle, type FlyerKind, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
 import { StreetSection } from "./StreetSection";
 import type { StreetKit } from "./StreetSketch";
 import { SugarPad } from "./SugarPad";
@@ -20,6 +20,8 @@ export interface Trouble {
   /** Cars that come towards the donut. */
   traffic: Rise;
   syrup: Rise;
+  /** What flies, swings and rolls. */
+  flyers: Rise;
   /** Metres between two things on the same pavement, or nobody would need the road. */
   pavement: Rise;
   /** Free road on each side of the way that always stays open, m. Less is harder. */
@@ -34,6 +36,7 @@ export const troubleOf = (grade: number): Trouble => {
     parked: [(2 + g * 1.6) * share, (30 + g * 6.5) * share],
     rollers: [g * 0.5, (3 + g) * share],
     traffic: g < 1 ? [0, 0] : [g * 0.4, 1.6 + g * 0.8],
+    flyers: g < 1 ? [0, 1.5 * share] : [0.6 + g * 0.3, 2.5 + g * 0.75],
     syrup: [(1.5 + g * 0.4) * share, (6 + g * 0.6) * share],
     pavement: [38 - g, 24 - g],
     clearance: Math.max(0.42, 0.95 - g * 0.06),
@@ -78,11 +81,12 @@ export class TroubleMaker {
   }
 
   fill(): LevelPlan {
-    const { parked, rollers, traffic, syrup } = this.trouble;
-    const { solid, cars = [] } = this.kit;
+    const { parked, rollers, traffic, syrup, flyers } = this.trouble;
+    const { solid, cars = [], flyers: kinds = [] } = this.kit;
     // What needs the most room comes first.
     if (cars.length) this.scatter(traffic, (at) => this.stand(this.car(at, cars)));
     this.scatter(rollers, (at) => this.stand(this.roller(at)));
+    if (kinds.length) this.scatter(flyers, (at) => this.stand(this.flyer(at, this.pick(kinds))));
     this.scatter(syrup, (at) => this.pour(at));
     this.scatter(parked, (at) => this.stand(this.parked(at, solid)));
     for (const side of [-1, 1]) this.furnish(side);
@@ -119,7 +123,10 @@ export class TroubleMaker {
     const [start, end] = this.trouble.pavement;
     const { length } = this.street;
     for (let at = this.between(48, 74); at < length - LAST; ) {
-      this.obstacles.push({ kind: this.pick(this.kit.pavement), at, x: side * this.between(KERB_SIDE, HOUSE_SIDE), yaw: this.between(0, 1.5) });
+      const isFree = (this.street.tunnels ?? []).every(({ from, to }) => at < from - 1 || at > to + 1);
+      const plan: ObstaclePlan = { kind: this.pick(this.kit.pavement), at, x: side * this.between(KERB_SIDE, HOUSE_SIDE), yaw: this.between(0, 1.5) };
+      // A broad one leans over the kerb, and the only way may lead along there.
+      if (isFree && this.way.add(plan)) this.obstacles.push(plan);
       at += (start + ((end - start) * at) / length) * this.between(0.7, 1.3);
     }
   }
@@ -148,6 +155,31 @@ export class TroubleMaker {
     return { kind: this.pick(kinds), at, x: side * this.between(1.8, 4.6), drive: -this.between(6, 10), way: 34 };
   }
 
+  /** Each kind moves in its own way. All of them leave a gap beside them, below them, or after them. */
+  private flyer(at: number, kind: FlyerKind): ObstaclePlan {
+    const phase = this.random();
+    const x = this.between(-3.2, 3.2);
+    const sweeping = (sweep: number, sweepSpeed: number) => ({ kind, at, x: Math.sign(x) * Math.min(Math.abs(x), StreetSection.ROAD - sweep - 1), sweep, sweepSpeed, phase });
+    switch (kind) {
+      case "ufo":
+        return { ...sweeping(this.between(1.2, 2.2), this.between(1.8, 3)), hover: 2.6 };
+      case "storm":
+        return { ...sweeping(this.between(0.6, 1.4), 1.4), hover: 2.8 };
+      case "bee":
+        return { ...sweeping(this.between(1.2, 2), this.between(3, 4.5)), hover: 1.6, lift: 0.1 };
+      case "ghost":
+        return { ...sweeping(this.between(1.8, 2.8), this.between(1.6, 2.6)), lift: 0.12 };
+      case "tumbleweed":
+        return { ...sweeping(this.between(2, 3.2), this.between(3.6, 5.2)), hover: 0.9 };
+      case "pendulum":
+        return { kind, at, x: x * 0.4, rope: 6.4, sweep: this.between(2.4, 3.3), phase, lift: 0.12 };
+      case "gull":
+        return { kind, at, x, drive: -this.between(7, 11), way: 40, lift: 0.45 };
+      case "snowball":
+        return { kind, at, x, drive: this.between(5, 8), way: 60 };
+    }
+  }
+
   private stand(plan: ObstaclePlan): boolean {
     const mine = Obstacle.territory(plan);
     const touches = this.obstacles.some((other) => {
@@ -155,8 +187,9 @@ export class TroubleMaker {
       return mine.from < theirs.to + APART && mine.to > theirs.from - APART && mine.left < theirs.right + APART && mine.right > theirs.left - APART;
     });
     const { bridges } = this.street;
-    const isTooHigh = !fitsUnderBridge(plan.kind) && bridges.some(({ at, length }) => mine.to > at && mine.from < at + length);
-    if (touches || isTooHigh || !this.isFree(mine.from, mine.to, mine.left, mine.right, Boolean(plan.drive)) || !this.way.add(plan)) return false;
+    const isTooHigh = (!fitsUnderBridge(plan.kind) || plan.hover || plan.rope) && bridges.some(({ at, length }) => mine.to > at && mine.from < at + length);
+    const isInTunnel = (plan.rope || plan.hover) && (this.street.tunnels ?? []).some(({ from, to }) => mine.to > from - 2 && mine.from < to + 2);
+    if (touches || isTooHigh || isInTunnel || !this.isFree(mine.from, mine.to, mine.left, mine.right, Boolean(plan.drive)) || !this.way.add(plan)) return false;
     this.obstacles.push(plan);
     return true;
   }

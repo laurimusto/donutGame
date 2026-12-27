@@ -101,18 +101,21 @@ export class StreetDesigner {
     return this;
   }
 
-  /** Open road, one last strip of icing, and the cup. */
-  finish(): LevelPlan {
+  /**
+   * Open road, one last strip of icing, and the cup.
+   * @param spare more road at the end, for a tunnel, m
+   */
+  finish(spare = 0): LevelPlan {
     const from = this.end;
-    this.fall(RUN_IN, 0.05);
+    this.fall(RUN_IN + spare, 0.05);
     const length = Math.round(this.end);
     this.sketch.lane(from + 6, length - 4, 0, 1);
     this.sketch.coins(from + 8, length - 8, 0);
     this.hills.push([length + 30, this.height - 1]);
 
     const { seed: _, kit: __, toughness: ___, ...title } = this.title;
-    const { lanes, syrup, ramps, pads, powerUps, props, obstacles, coinRows, bridges, gates, walls, boards } = this.sketch;
-    return { ...title, length, hills: this.hills, paving: this.paving, lanes, syrup, ramps, pads, powerUps, props, obstacles, coins: coinRows, bridges, gates, walls, boards };
+    const { lanes, syrup, ramps, pads, powerUps, props, obstacles, coinRows, bridges, gates, walls, boards, tunnels } = this.sketch;
+    return { ...title, length, hills: this.hills, paving: this.paving, lanes, syrup, ramps, pads, powerUps, props, obstacles, coins: coinRows, bridges, gates, walls, boards, tunnels };
   }
 
   /** The free road between two pieces. Sometimes a power-up hangs there. */

@@ -1,9 +1,12 @@
 import { Vector3 } from "three";
 import { BoxCollider } from "../physics/Collider";
 import { Bridge } from "./Bridge";
-import { Driving, Sweeping, type Motion } from "./Motion";
+import { Driving, Hovering, Sweeping, Swinging, type Motion } from "./Motion";
 
-export type ObstacleKind = "van" | "hatchback" | "bale" | "boat" | "stall" | "rock" | "cupcake" | "cheese" | "planter" | "pillar" | "roller";
+export type ObstacleKind = "van" | "hatchback" | "bale" | "boat" | "stall" | "rock" | "cupcake" | "cheese" | "planter" | "pillar" | "roller" | "brick" | "cabinet" | FlyerKind;
+
+/** What does not stay on the ground, or not in its place. */
+export type FlyerKind = "ufo" | "gull" | "bee" | "ghost" | "snowball" | "tumbleweed" | "pendulum" | "storm";
 
 export interface ObstaclePlan {
   kind: ObstacleKind;
@@ -19,6 +22,12 @@ export interface ObstaclePlan {
   sweep?: number;
   /** Highest speed of that, m/s. */
   sweepSpeed?: number;
+  /** Goes up and down, up to this height, m. */
+  hover?: number;
+  /** Hangs on a rope of this length, m, and swings `sweep` to each side. */
+  rope?: number;
+  /** Always this high above the road, m. */
+  lift?: number;
   /** Where on its way it starts, 0..1. */
   phase?: number;
 }
@@ -39,6 +48,18 @@ export const OBSTACLE_SIZES: Record<ObstacleKind, Vector3> = {
   pillar: new Vector3(0.24, (Bridge.HEIGHT - Bridge.THICKNESS) / 2, 0.24),
   /** A rolling pin that rolls across the road. Its handles point up and down the street. */
   roller: new Vector3(0.4, 0.4, 1.5),
+  /** Three bricks of a toy, stacked. */
+  brick: new Vector3(1, 0.62, 0.62),
+  /** A slot machine, or something like it. */
+  cabinet: new Vector3(0.62, 1.05, 0.6),
+  ufo: new Vector3(0.95, 0.36, 0.95),
+  gull: new Vector3(0.7, 0.2, 0.32),
+  bee: new Vector3(0.36, 0.34, 0.5),
+  ghost: new Vector3(0.5, 0.72, 0.42),
+  snowball: new Vector3(0.72, 0.72, 0.72),
+  tumbleweed: new Vector3(0.55, 0.55, 0.55),
+  pendulum: new Vector3(0.62, 0.62, 0.62),
+  storm: new Vector3(1.05, 0.5, 0.7),
 };
 
 /** A market stall would poke through the floor. */
@@ -59,12 +80,19 @@ export class Obstacle {
     readonly plan: ObstaclePlan,
     private readonly placeAt: (x: number, s: number) => Vector3,
   ) {
-    const { yaw = 0, drive, way, sweep, sweepSpeed = 3, phase } = plan;
+    const { yaw = 0 } = plan;
     this.half = OBSTACLE_SIZES[plan.kind];
     this.collider = new BoxCollider(new Vector3(), this.half, yaw);
-    this.motion = drive ? new Driving(drive, way) : sweep ? new Sweeping(sweep, sweepSpeed, phase) : null;
+    this.motion = Obstacle.motionOf(plan);
     ({ halfDepth: this.halfDepth, halfSpan: this.halfSpan } = Obstacle.footprint(plan));
     this.settle();
+  }
+
+  private static motionOf({ drive, way, sweep = 0, sweepSpeed = 3, phase, hover, rope }: ObstaclePlan): Motion | null {
+    if (drive) return new Driving(drive, way);
+    if (rope) return new Swinging(rope, sweep, phase);
+    if (hover) return new Hovering(hover, sweep, sweepSpeed, phase);
+    return sweep ? new Sweeping(sweep, sweepSpeed, phase) : null;
   }
 
   /** Half of the road it takes up, along and across, whichever way it is turned. */
@@ -91,6 +119,11 @@ export class Obstacle {
     return this.plan.x + (this.motion?.across ?? 0);
   }
 
+  /** Height of its lowest point above the road, m. */
+  get up(): number {
+    return (this.plan.lift ?? 0) + (this.motion?.up ?? 0);
+  }
+
   /** The part of the street where its middle can turn up, metres from the slingshot. */
   get range(): { from: number; to: number } {
     const { at } = this.plan;
@@ -112,7 +145,7 @@ export class Obstacle {
   }
 
   private settle(): void {
-    this.foot.copy(this.placeAt(this.x, this.at));
+    this.foot.copy(this.placeAt(this.x, this.at)).y += this.up;
     this.collider.centre.copy(this.foot).y += this.half.y;
   }
 }

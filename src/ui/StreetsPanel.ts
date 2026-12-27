@@ -107,9 +107,9 @@ export class StreetsPanel extends Sheet {
     const card = `#street-${EndlessStreet.ID}`;
     const best = profile.scores.top(EndlessStreet.ID)[0];
     this.find(card).classList.toggle("here", plan.id === EndlessStreet.ID);
-    this.find(`${card} .view`).className = "view desert";
+    this.find(`${card} .view`).className = "view endless";
     this.write(`${card} h3`, "Endless Run");
-    this.write(`${card} p`, `New street every time. Roll until you drop${best ? `\nBest ${thousands(best.score)}, ${thousands(profile.scores.furthest(EndlessStreet.ID))} m` : ""}`);
+    this.write(`${card} p`, `New worlds every time. Roll until you drop${best ? `\nBest ${thousands(best.score)}, ${thousands(profile.scores.furthest(EndlessStreet.ID))} m` : ""}`);
   }
 
   private showTrip({ profile, plan }: GameView): void {

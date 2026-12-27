@@ -3,6 +3,8 @@ export abstract class Motion {
   /** Metres down the street, and to the right. */
   along = 0;
   across = 0;
+  /** Metres above its place. */
+  up = 0;
 
   /**
    * @param ahead metres from the donut to the thing. Nothing moves off before the donut can see it.
@@ -16,7 +18,7 @@ export abstract class Motion {
   abstract readonly reachAcross: number;
 
   reset(): void {
-    this.along = this.across = 0;
+    this.along = this.across = this.up = 0;
   }
 }
 
@@ -79,5 +81,78 @@ export class Sweeping extends Motion {
 
   private place(): void {
     this.across = this.reachAcross * Math.sin(this.phase * Math.PI * 2);
+  }
+}
+
+/** Floats up and down, and to the sides. When it is up, there is room under it. */
+export class Hovering extends Motion {
+  /** Seconds for once up and down. */
+  private static readonly PERIOD = 3.4;
+  readonly reachAlong = 0;
+  private time = 0;
+
+  constructor(
+    private readonly highest: number,
+    readonly reachAcross: number,
+    private readonly speed: number,
+    private readonly start = 0,
+  ) {
+    super();
+    this.reset();
+  }
+
+  advance(dt: number): boolean {
+    this.time += dt;
+    this.place();
+    return true;
+  }
+
+  override reset(): void {
+    this.along = this.time = 0;
+    this.place();
+  }
+
+  private place(): void {
+    const turn = Math.PI * 2;
+    this.up = this.highest * (0.5 - 0.5 * Math.cos((this.time / Hovering.PERIOD + this.start) * turn));
+    this.across = this.reachAcross > 0 ? this.reachAcross * Math.sin(this.start * turn + (this.time * this.speed) / this.reachAcross) : 0;
+  }
+}
+
+/** Hangs on a rope and swings across the road, like something from a clock. */
+export class Swinging extends Motion {
+  readonly reachAlong = 0;
+  private time = 0;
+  private readonly beat: number;
+
+  constructor(
+    private readonly rope: number,
+    readonly reachAcross: number,
+    private readonly start = 0,
+  ) {
+    super();
+    this.beat = Math.sqrt(9.81 / rope);
+    this.reset();
+  }
+
+  /** The rope leans this far to the right, radians. */
+  get lean(): number {
+    return Math.asin(Math.max(-1, Math.min(1, this.across / this.rope)));
+  }
+
+  advance(dt: number): boolean {
+    this.time += dt;
+    this.place();
+    return true;
+  }
+
+  override reset(): void {
+    this.along = this.time = 0;
+    this.place();
+  }
+
+  private place(): void {
+    this.across = this.reachAcross * Math.sin(this.time * this.beat + this.start * Math.PI * 2);
+    this.up = this.rope - Math.sqrt(this.rope ** 2 - this.across ** 2);
   }
 }

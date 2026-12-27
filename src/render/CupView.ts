@@ -23,7 +23,11 @@ export class CupView {
   private splashAt = -100;
   private readonly splashView = new CoffeeSplash(FinishCup.RADIUS);
 
+  /** The street goes on, so there is a tunnel here. */
+  private readonly isHidden: boolean;
+
   constructor(level: Level, theme: Theme, materials: Materials) {
+    this.isHidden = level.plan.leadsOn === true;
     const { cup, plan } = level;
     const road = level.hills.heightAt(plan.length);
     const china = new MeshPhysicalMaterial({
@@ -113,7 +117,7 @@ export class CupView {
 
   update(dt: number, viewerZ: number): void {
     const distance = viewerZ - this.coffee.position.z;
-    this.group.visible = distance < 480;
+    this.group.visible = distance < 480 && !this.isHidden;
     if (!this.group.visible) return;
     this.time += dt;
     this.steam.forEach((puff, i) => {

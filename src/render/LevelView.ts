@@ -5,6 +5,7 @@ import { ArchBuilder } from "./roads/ArchBuilder";
 import { BoardBuilder } from "./roads/BoardBuilder";
 import { BridgeBuilder } from "./roads/BridgeBuilder";
 import { EclairBuilder } from "./roads/EclairBuilder";
+import { TunnelBuilder } from "./roads/TunnelBuilder";
 import { RoadPaint } from "./roads/RoadPaint";
 import { Scenery } from "./Scenery";
 import { StaticBatch, type StaticStreet } from "./StaticBatch";
@@ -35,6 +36,8 @@ export class LevelView {
     for (const wall of level.walls) eclairs.build(wall);
     const arches = new ArchBuilder(level, materials, batch, paint);
     for (const gate of level.gates) arches.build(gate);
+    const rolls = new TunnelBuilder(level, materials, batch);
+    for (const tunnel of level.tunnels) rolls.build(tunnel);
     const { boards } = level.plan;
     if (boards.length === 0) return;
     const builder = new BoardBuilder(level, materials, batch, paint, boards);

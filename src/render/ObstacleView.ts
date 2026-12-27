@@ -1,9 +1,11 @@
 import { Group, Matrix4, type Vector3 } from "three";
 import type { Level } from "../level/Level";
 import type { Obstacle } from "../level/Obstacle";
+import { Swinging } from "../level/Motion";
 import { seededRandom } from "../seededRandom";
 import { LocalFrame } from "./LocalFrame";
 import type { Materials } from "./Materials";
+import { FlyerBuilder } from "./scenery/FlyerBuilder";
 import { ObstacleBuilder } from "./scenery/ObstacleBuilder";
 import { VIEW_DISTANCE } from "./Stage";
 import { StaticBatch, type StaticStreet } from "./StaticBatch";
@@ -85,6 +87,7 @@ class Parked extends Pancake {
 class Moving extends Pancake {
   private drawnAt: number;
   private drawnX: number;
+  private drawnUp = 0;
 
   constructor(
     obstacle: Obstacle,
@@ -102,19 +105,28 @@ class Moving extends Pancake {
   }
 
   protected override hasMoved(): boolean {
-    const { at, x } = this.obstacle;
-    if (at === this.drawnAt && x === this.drawnX) return false;
-    [this.drawnAt, this.drawnX] = [at, x];
+    const { at, x, up } = this.obstacle;
+    if (at === this.drawnAt && x === this.drawnX && up === this.drawnUp) return false;
+    [this.drawnAt, this.drawnX, this.drawnUp] = [at, x, up];
     return true;
   }
 
   /** A rolling pin turns as far as it has rolled. */
   protected override settle(): Matrix4 {
     super.settle();
-    const { plan, x, half } = this.obstacle;
-    if (plan.kind !== "roller") return this.stand;
+    const { half } = this.obstacle;
+    const turned = this.turn();
+    if (!turned) return this.stand;
     this.stand.multiply(axle.makeTranslation(0, half.y, 0));
-    return this.stand.multiply(spin.makeRotationZ(-x / half.y)).multiply(axle.makeTranslation(0, -half.y, 0));
+    return this.stand.multiply(turned).multiply(axle.makeTranslation(0, -half.y, 0));
+  }
+
+  private turn(): Matrix4 | null {
+    const { plan, x, at, half, motion } = this.obstacle;
+    if (plan.kind === "roller" || plan.kind === "tumbleweed") return spin.makeRotationZ(-x / half.y);
+    if (plan.kind === "snowball") return spin.makeRotationX(-at / half.y);
+    if (plan.kind === "ufo") return spin.makeRotationY(x * 1.5);
+    return motion instanceof Swinging ? spin.makeRotationZ(motion.lean) : null;
   }
 
   protected show(matrix: Matrix4): void {
@@ -145,6 +157,10 @@ export class ObstacleView {
       this.things.set(obstacle, new Moving(obstacle, level, group));
       this.group.add(group);
     });
+    for (const { plan, at, half } of level.obstacles) {
+      const { rope, lift = 0, x } = plan;
+      if (rope) new FlyerBuilder(parked, materials).gantry(LocalFrame.onHill(level.placeAt(x, at), 0, 0), at, x, lift + half.y + rope);
+    }
     this.blocks = parked.build();
     this.group.add(this.blocks.group);
   }

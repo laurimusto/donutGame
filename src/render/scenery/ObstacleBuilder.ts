@@ -6,6 +6,7 @@ import type { StaticBatch } from "../StaticBatch";
 import { TreeBuilder } from "../TreeBuilder";
 import { VehicleBuilder } from "../VehicleBuilder";
 import type { Theme } from "../themes/Theme";
+import { FlyerBuilder } from "./FlyerBuilder";
 import { RockBuilder } from "./RockBuilder";
 import { StallBuilder } from "./StallBuilder";
 import { StrawBale } from "./StrawBale";
@@ -27,6 +28,7 @@ export class ObstacleBuilder {
   private readonly vehicles: VehicleBuilder;
   private readonly stalls: StallBuilder;
   private readonly bales: StrawBale;
+  private readonly flyers: FlyerBuilder;
   private readonly trees: TreeBuilder;
   private readonly cakes = CREAMS.map(([cream, paper]) => cupcake(0.95, cream, paper));
 
@@ -39,11 +41,12 @@ export class ObstacleBuilder {
     this.vehicles = new VehicleBuilder(batch, materials);
     this.stalls = new StallBuilder(batch, materials, theme.lampsLit);
     this.bales = new StrawBale(batch, materials);
+    this.flyers = new FlyerBuilder(batch, materials);
     this.trees = new TreeBuilder(batch, materials, theme.plants, random);
   }
 
   /** @param slope height change per metre down the street */
-  place({ plan, foot }: Obstacle, slope: number, index: number): void {
+  place({ plan, foot, half }: Obstacle, slope: number, index: number): void {
     const { kind, at, x, yaw = 0 } = plan;
     if (kind === "van" || kind === "hatchback") {
       const colour = new Color(CAR_COLOURS[(index * 5 + (kind === "van" ? 2 : 0)) % CAR_COLOURS.length]!);
@@ -59,7 +62,38 @@ export class ObstacleBuilder {
     else if (kind === "pillar") this.pillar(frame, at);
     else if (kind === "planter") this.planter(frame, index, at);
     else if (kind === "roller") this.roller(frame, at);
+    else if (kind === "brick") this.brick(frame, index, at, half);
+    else if (kind === "cabinet") this.cabinet(frame, index, at, half);
+    else if (kind !== "stall") this.flyers.draw(kind, frame, at, index, plan.rope);
     else this.stalls.stand(frame, new Color(CAR_COLOURS[index % CAR_COLOURS.length]!), at, this.random);
+  }
+
+  /** Two bricks of a toy with knobs on top. */
+  private brick(frame: LocalFrame, index: number, s: number, half: Vector3): void {
+    const paint = this.batch.at(s, this.materials.carPaint);
+    const colours = ["#e8483f", "#3f8fe0", "#ffc531", "#4fb768"];
+    const high = half.y - 0.06;
+    for (let row = 0; row < 2; row++) {
+      const tint = new Color(colours[(index + row) % 4]!);
+      const wide = half.x * 2 - row * 0.5;
+      paint.box(size(wide, high, half.z * 2), frame.at(0, high * (row + 0.5), 0), tint);
+      const knobs = 4 - row;
+      for (let i = 0; i < knobs; i++) for (const z of [-0.3, 0.3]) paint.add(new CylinderGeometry(0.15, 0.15, 0.12, 14), frame.at(((i + 0.5) / knobs - 0.5) * wide, high * (row + 1) + 0.05, z), tint);
+    }
+  }
+
+  /** An arcade machine. The screen faces the player. */
+  private cabinet(frame: LocalFrame, index: number, s: number, half: Vector3): void {
+    const paint = this.batch.at(s, this.materials.carPaint);
+    const glow = this.batch.at(s, this.materials.glow, false);
+    const tint = new Color(["#ff3fc8", "#36e6ff", "#a24dff", "#ffe14d"][index % 4]!);
+    const lit = tint.clone().multiplyScalar(1.8);
+    paint.box(size(half.x * 2, half.y * 2, half.z * 1.7), frame.at(0, half.y, -0.08), new Color("#241a3c"));
+    paint.box(size(half.x * 1.9, 0.12, 0.5), frame.at(0, 0.92, half.z - 0.22, 0.25), new Color("#3a2c5c"));
+    glow.box(size(half.x * 1.5, 0.58, 0.04), frame.at(0, 1.4, half.z * 0.77), lit);
+    glow.box(size(half.x * 1.8, 0.24, 0.05), frame.at(0, 1.95, half.z * 0.78), new Color("#fff2b0").multiplyScalar(1.4));
+    for (const x of [-1, 1]) glow.box(size(0.05, half.y * 1.96, 0.05), frame.at(x * half.x, half.y, half.z * 0.72), lit);
+    paint.box(size(0.36, 0.36, 0.02), frame.at(0, 1.4, half.z * 0.77 + 0.03, 0, 0, Math.PI / 4), new Color("#241a3c"));
   }
 
   /** A round tub with a bush and a few flowers. */

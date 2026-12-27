@@ -106,6 +106,9 @@ and tax details in App Store Connect.
 | Daily Street | Recurring, every day at 00:00 UTC | `donutdownhill.score.daily` |
 | Road Trip | Classic | `donutdownhill.score.road_trip` |
 | Endless Run | Classic | `donutdownhill.score.endless` |
+| Toy Room | Classic | `donutdownhill.score.toy_room` |
+| Cloud Nine | Classic | `donutdownhill.score.cloud_nine` |
+| Neon Arcade | Classic | `donutdownhill.score.neon_arcade` |
 | Bakery Hill | Classic | `donutdownhill.score.bakery_hill` |
 | Winter Market | Classic | `donutdownhill.score.winter_market` |
 | Candy Forest | Classic | `donutdownhill.score.candy_forest` |
@@ -134,7 +137,7 @@ no ads at all, which is a good way to start.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.8.0 && git push origin v0.8.0
+git tag v0.9.0 && git push origin v0.9.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

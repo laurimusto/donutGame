@@ -2,6 +2,7 @@ import { HEAVY } from "../../render/RunEffects";
 import { SlowMotion } from "../SlowMotion";
 import { MathUtils, type Vector3 } from "three";
 import type { RoadMood } from "../../level/BoardPlan";
+import type { Prop } from "../../level/Prop";
 import type { DonutBody } from "../../physics/DonutBody";
 import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
@@ -20,6 +21,8 @@ const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
   safe: "Green is safe",
   luck: "Purple is pure luck. Pick a door!",
 };
+/** It gets dark this far before the end of a world, m. */
+const DUSK = 62;
 /** Everything is this much slower than the clock of the game, so there is time to think. */
 const TEMPO = 0.82;
 const LESSON_TEMPO = 0.7;
@@ -39,6 +42,9 @@ export class RollState extends GameState implements RunListener {
   private wheelWish: number | null = null;
   private time = 0;
   private endWait = 0;
+  /** 1 for the first world of an endless run. */
+  private world = 1;
+  private isMovingOn = false;
   private toldAboutIcing = false;
   private toldAboutCrumbs = false;
   private tipsRead = 0;
@@ -60,6 +66,7 @@ export class RollState extends GameState implements RunListener {
 
   override enter(): void {
     this.run.listener = this;
+    if (this.run.level.plan.leadsOn) this.game.lookAhead(2);
     this.game.scene.mode = "chase";
     this.game.ui.hud.place = this.game.outing.donuts === null ? "" : `${this.game.outing.title}, `;
     this.game.ui.hud.follow(this.game.outing.racers);
@@ -71,7 +78,26 @@ export class RollState extends GameState implements RunListener {
     if (profile.runs < 3 && !this.run.level.plan.tips) ui.hud.say(`${controls.words.steer} to steer`, 3.2);
   }
 
+  /** In the endless run every street ends in a tunnel. Its dark hides that the next one is being built. */
+  private watchTunnel(): void {
+    const { run, game } = this;
+    const { plan } = run.level;
+    if (!plan.leadsOn) return;
+    if (run.here > plan.length - DUSK) game.ui.hud.isDark = true;
+    if (!run.isInTunnel || this.isMovingOn) return;
+    this.isMovingOn = true;
+    this.world++;
+    void game.leaveTunnel(run, this.world).then(() => {
+      this.isMovingOn = false;
+      game.ui.hud.isDark = false;
+      game.ui.hud.say(`World ${this.world}`, 2);
+      game.sound.stunt(1);
+      game.lookAhead(this.world + 1);
+    });
+  }
+
   override leave(): void {
+    this.game.ui.hud.isDark = false;
     this.run.listener = null;
     this.game.ui.hud.close();
     this.game.sound.roll(0, Surface.Asphalt, false);
@@ -140,6 +166,7 @@ export class RollState extends GameState implements RunListener {
     this.teachJump();
     this.readTips();
     this.callSplits();
+    this.watchTunnel();
 
     if (run.reachedCup || run.phase === "over") this.endWait += real;
     if (this.endWait > (run.reachedCup ? 3 : run.isShredded ? 2 : 1)) game.go(game.outing.next(game, run));
@@ -155,6 +182,13 @@ export class RollState extends GameState implements RunListener {
     this.game.sound.smash();
     this.game.haptics.tap("medium");
     this.game.ui.hud.float(`+${points}`);
+  }
+
+  onTreasure(chest: Prop, coins: number): void {
+    this.effects.onTreasure(chest, coins);
+    this.game.sound.fanfare();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.say(`Hidden treasure! +${coins} coins`, 2);
   }
 
   onPad(...[pad, points]: Parameters<RunListener["onPad"]>): void {
@@ -270,7 +304,7 @@ export class RollState extends GameState implements RunListener {
   private teachRoads(): void {
     const { run, game } = this;
     if (run.level.plan.tips) return;
-    const s = run.distance;
+    const s = run.here;
     const isComing = (at: number) => at - s > 24 && at - s < 58;
     const { boards, gates } = run.level.plan;
     const mood = boards.find(({ at }) => isComing(at))?.mood ?? (gates.some(({ at }) => isComing(at)) ? "luck" : null);

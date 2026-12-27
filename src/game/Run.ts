@@ -9,6 +9,7 @@ import type { Obstacle } from "../level/Obstacle";
 import type { Bubble } from "../level/PowerUpField";
 import type { Prop } from "../level/Prop";
 import { Slingshot } from "../level/Slingshot";
+import { Tunnel } from "../level/Tunnel";
 import { StreetSection } from "../level/StreetSection";
 import type { DonutSpec } from "../mods/DonutSpec";
 import type { Contact } from "../physics/Contact";
@@ -64,7 +65,9 @@ const PLAY_SPEED = 1.35;
 const LYING = 0.6;
 const METRES_PER_COIN = 7;
 const COINS_PER_SMASH = 3;
-const COINS_PER_LEAP = 15;
+/** For each metre of the hole. */
+const COINS_PER_LEAP = 2.3;
+const COINS_IN_CHEST = 60;
 const BUBBLE_REACH = 1.55; // m, a bit more than bubble and donut together
 /** Outer radius of a donut that is not extra big, m. */
 const STANDARD_RADIUS = 0.55;
@@ -81,6 +84,8 @@ export type RunPhase = "held" | "rolling" | "over";
 export interface RunListener {
   onCoin(coin: Coin, points: number): void;
   onSmash(prop: Prop, points: number): void;
+  /** A chest, hidden under a bridge. */
+  onTreasure(chest: Prop, coins: number): void;
   onPad(pad: SugarPad, points: number): void;
   onPowerUp(powerUp: PowerUp, points: number, bubble: Bubble): void;
   /** A golden crumb that the player did not have yet. */
@@ -132,7 +137,6 @@ export interface RunTally {
 /** One launch: from the pulled-back band until the donut stops. */
 export class Run {
   readonly donut: DonutBody;
-  readonly world: PhysicsWorld;
   readonly slingshot: Slingshot;
   readonly steering: SteeringAssist;
   readonly fizz: FizzJet;
@@ -146,7 +150,7 @@ export class Run {
   readonly sheet: ScoreSheet;
   readonly powers: PowerRack;
   /** Null where the air is calm. */
-  readonly wind: Wind | null;
+  wind: Wind | null = null;
   readonly oven = new Oven();
   /** How the band was pulled. */
   private style = new StartStyle(0);
@@ -162,10 +166,16 @@ export class Run {
 
   /** Upward speed of a jump on this street, m/s. */
   private readonly jumpSpeed: number;
-  private readonly pool: Pool;
-  private readonly sugar: SugarRush<SugarPad>;
-  private readonly icing: SugarRush<IcingLane>;
-  private readonly judge: StuntJudge;
+  /** Everything that belongs to the street of now. A tunnel changes it. */
+  private levelNow!: Level;
+  private worldNow!: PhysicsWorld;
+  private pool!: Pool;
+  private sugar!: SugarRush<SugarPad>;
+  private icing!: SugarRush<IcingLane>;
+  private judge!: StuntJudge;
+  /** Metres on the streets before this one. */
+  private passed = 0;
+  private isWaiting = false;
   private readonly recorder = new TapeRecorder(this);
   private readonly usedPads = new Set<SugarPad>();
   private readonly smashed = new Set<Prop>();
@@ -195,7 +205,7 @@ export class Run {
   private splashed = false;
 
   constructor(
-    readonly level: Level,
+    level: Level,
     readonly spec: DonutSpec,
     readonly rules = new HouseRules(),
   ) {
@@ -208,22 +218,65 @@ export class Run {
     this.band = this.slingshot.hookBand((spec.bandStiffness * spec.mass) / STANDARD_MASS);
     this.steering = new SteeringAssist(spec.steering);
     this.fizz = new FizzJet(spec.fizzCharges, spec.fizzThrust);
-    const { gravity, air = 1, lift = 1, spareCrashes = 0, wind } = level.plan;
+    const { gravity, lift = 1, spareCrashes = 0 } = level.plan;
     this.jumpSpeed = spec.hopSpeed * lift;
     this.hop = new JellyHop(this.jumpSpeed);
-    this.wind = wind ? new Wind(wind) : null;
     this.crust = new CrustBounce(spec.crustSaves + spareCrashes, spec.crustKeeps, gravity);
+    this.takeStreet(level);
+    this.hold(0, 0);
+  }
+
+  /** Puts the ground, and everything that pushes from it, under the donut. */
+  private takeStreet(level: Level): void {
+    const { spec, rules } = this;
+    const { gravity, air = 1, wind } = level.plan;
+    this.levelNow = level;
+    this.wind = wind ? new Wind(wind) : null;
     this.pool = level.cup.pour(gravity);
     const isAbove = () => this.bridgeNow !== null;
     this.sugar = new SugarRush(level.pads, rules.padPush, isAbove);
     this.icing = new SugarRush(level.lanes, rules.icingPush, isAbove);
-    const runway = new SugarRush([this.slingshot], rules.padPush);
-    const pushes = [this.band, runway, this.sugar, this.icing, this.turbo, this.fizz];
+    const runway = this.passed > 0 ? [] : [new SugarRush([this.slingshot], rules.padPush)];
+    const pushes = [this.band, ...runway, this.sugar, this.icing, this.turbo, this.fizz];
     const forces = [new Gravity(gravity), new AirDrag(spec.dragCoefficient * air), ...(this.wind ? [this.wind] : []), new HelpingHand(rules.helpBelow), ...pushes, this.hop, this.yeast, this.crust, this.steering, new Glide(this.steering), this.pool];
-    this.world = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
+    const old = this.worldNow as PhysicsWorld | undefined;
+    this.worldNow = new PhysicsWorld(this.donut, spec, level.ground, forces, level, StreetSection.WALL);
+    if (old) this.worldNow.goOnFrom(old);
     this.judge = new StuntJudge(level, this.donut, this.world.footing);
     this.world.listener = { onImpact: (speed, contact) => this.reportImpact(speed, contact) };
-    this.hold(0, 0);
+  }
+
+  get level(): Level {
+    return this.levelNow;
+  }
+
+  get world(): PhysicsWorld {
+    return this.worldNow;
+  }
+
+  /** The donut is in the tunnel at the end of its street, and waits for the next one. */
+  get isInTunnel(): boolean {
+    return this.isWaiting;
+  }
+
+  /** Comes out of the tunnel on another street, as fast as it went in. Only for streets with the same gravity. */
+  goOn(level: Level): void {
+    const { donut } = this;
+    const entry = Tunnel.WAY_OUT;
+    this.passed = this.distance - entry;
+    this.takeStreet(level);
+    const side = Math.max(-2, Math.min(2, donut.position.x));
+    const velocity = donut.velocity.clone().setX(0);
+    const pace = Math.hypot(velocity.y, velocity.z);
+    velocity.set(0, level.hills.slopeAt(entry), -1).setLength(pace);
+    donut.reset(level.placeAt(side, entry).add(this.lifted.set(0, donut.shape.outerRadius, 0)));
+    donut.setMotion(velocity, this.rolling.set(-pace / donut.shape.outerRadius, 0, 0));
+    this.previousPosition.copy(donut.position);
+    this.previousOrientation.copy(donut.orientation);
+    this.bridgeNow = this.holeNow = null;
+    this.furthest = this.mark = entry;
+    this.stuckFor = this.leftover = 0;
+    this.isWaiting = false;
   }
 
   get phase(): RunPhase {
@@ -232,11 +285,16 @@ export class Run {
 
   /** Metres from the slingshot, never going back. */
   get distance(): number {
+    return this.passed + this.here;
+  }
+
+  /** Metres from the start of this street, never going back. */
+  get here(): number {
     return Math.min(this.furthest, this.level.plan.length);
   }
 
   get progress(): number {
-    return this.distance / this.level.plan.length;
+    return this.here / this.level.plan.length;
   }
 
   get reachedCup(): boolean {
@@ -352,9 +410,9 @@ export class Run {
 
   /** Moves the run forward. Real time goes in, equal small steps come out. */
   advance(seconds: number): void {
-    if (this.phaseNow === "held") return;
+    if (this.phaseNow === "held" || this.isWaiting) return;
     this.leftover += Math.min(seconds, 0.1) * PLAY_SPEED;
-    while (this.leftover >= PhysicsWorld.STEP) {
+    while (this.leftover >= PhysicsWorld.STEP && !this.isWaiting) {
       this.leftover -= PhysicsWorld.STEP;
       this.step(PhysicsWorld.STEP);
     }
@@ -470,7 +528,7 @@ export class Run {
     const hole = this.bridgeNow?.holeAt(s) ?? null;
     if (this.holeNow && !hole && before && (this.bridgeNow || s >= before.to)) {
       const points = this.award("leap");
-      this.listener?.onLeap(points, this.payForBridge(COINS_PER_LEAP));
+      this.listener?.onLeap(points, this.payForBridge(Math.round(this.holeNow.length * COINS_PER_LEAP)));
     }
     this.holeNow = hole;
     for (const gate of level.gates) {
@@ -501,7 +559,7 @@ export class Run {
 
   private splash(): void {
     this.splashed = true;
-    const points = this.sheet.reachCup(this.level.plan.length, this.seconds);
+    const points = this.sheet.reachCup(this.distance, this.seconds);
     this.listener?.onSplash(points);
   }
 
@@ -577,12 +635,14 @@ export class Run {
       this.tally.smashes++;
       const points = this.award("smash");
       this.listener?.onSmash(prop, points);
+      if (prop.kind === "chest") this.listener?.onTreasure(prop, this.payForBridge(COINS_IN_CHEST));
     }
   }
 
   private checkEnd(dt: number): void {
     const reached = -this.donut.position.z;
     this.furthest = Math.max(this.furthest, reached);
+    this.isWaiting = this.level.plan.leadsOn === true && reached > this.level.plan.length - Tunnel.WAY_IN && this.phaseNow === "rolling";
     if (this.progress >= (TimeBook.GATES[this.splits.length] ?? Infinity)) this.splits.push(this.seconds);
     if (this.furthest > this.mark + CREEP) {
       this.mark = this.furthest;

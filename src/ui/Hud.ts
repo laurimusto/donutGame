@@ -33,7 +33,8 @@ export class Hud extends Panel {
       parent,
       "section",
       "hud",
-      `<p class="speed"><b>0</b><i></i><span>km/h</span></p>
+      `<div class="dark"></div>
+       <p class="speed"><b>0</b><i></i><span>km/h</span></p>
        <ul class="powers"></ul>
        <p class="score"><b>0</b></p>
        <p class="picked">${COIN}<b>0</b></p>
@@ -135,6 +136,11 @@ export class Hud extends Panel {
       const { s } = tape.readAt(poseSeconds, this.mark);
       dots[i]!.style.left = `${(Math.min(1, Math.max(0, s / plan.length)) * 100).toFixed(1)}%`;
     });
+  }
+
+  /** Inside a long tunnel. */
+  set isDark(isDark: boolean) {
+    this.find(".dark").classList.toggle("on", isDark);
   }
 
   /** Coffee hits the screen. */

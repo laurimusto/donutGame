@@ -20,6 +20,7 @@ import type { ModLevels } from "../mods/ModLoadout";
 import type { Outline } from "../physics/Outline";
 import { seededRandom } from "../seededRandom";
 import { DonutGeometry } from "./DonutGeometry";
+import { CosmicRing } from "./CosmicRing";
 import { DoughBender } from "./DoughBender";
 import { BODY_BAKERS } from "./bodies";
 import type { Pastry } from "./ghosts/Pastry";
@@ -60,6 +61,11 @@ export class DonutModel {
     const share = (id: string) => Math.min(1, (mods[id] ?? 0) / FULL_LEVEL);
     this.paint(icing, share("glaze"), share("crust"), share("honey"));
 
+    if (body.shape === "cosmic") {
+      const { ringRadius, tubeRadius } = spec.shape;
+      for (const part of new CosmicRing(ringRadius, tubeRadius).parts) this.addMesh(part);
+      return;
+    }
     if (body.shape !== "donut") return this.addPastry(body.shape, spec, mods);
     this.addPart(geometry.dough(), this.dough);
     this.addPart(this.coat(geometry, icing), this.icing);
@@ -72,7 +78,7 @@ export class DonutModel {
   }
 
   /** Something else rolls instead of the donut. It has no icing, but the soda bottle fits everywhere. */
-  private addPastry(shape: Exclude<BodyShape, "donut">, spec: DonutSpec, mods: ModLevels): void {
+  private addPastry(shape: Exclude<BodyShape, "donut" | "cosmic">, spec: DonutSpec, mods: ModLevels): void {
     const pastry = this.pastries.get(shape) ?? BODY_BAKERS[shape]();
     this.pastries.set(shape, pastry);
     const share = spec.shape.outerRadius / pastry.radius;

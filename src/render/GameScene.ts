@@ -1,6 +1,7 @@
 import { Group, Plane, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import type { Racer } from "../game/ghosts/Racer";
 import type { Run } from "../game/Run";
+import type { ThemeId } from "../level/LevelPlan";
 import type { Level } from "../level/Level";
 import type { Outfit } from "../looks/Cosmetic";
 import type { DonutSpec } from "../mods/DonutSpec";
@@ -56,6 +57,7 @@ export class GameScene {
   private street!: StreetSet;
   private run!: Run;
   private pull = 0;
+  private isFarAway = false;
 
   /** Use `create`: the first street has to be loaded before anything can be shown. */
   private constructor(
@@ -96,10 +98,25 @@ export class GameScene {
     await this.stage.warmUp(this.textures);
   }
 
+  /** Loads the pictures of a street that comes later. */
+  async prepare(theme: ThemeId): Promise<void> {
+    await this.textures.need(THEMES[theme].textures);
+  }
+
+  /** The same run, out of the tunnel and on another street. The slingshot stays behind. */
+  goOn(): void {
+    this.isFarAway = true;
+    this.slingshot.group.visible = false;
+    this.street.reset();
+    this.street.best.showAt(0);
+    this.camera.cut();
+  }
+
   /** Starts showing a new run. */
   show(run: Run, { mods, outfit, furthest, racers }: Costume): void {
     this.run = run;
     this.pull = 0;
+    this.isFarAway = false;
     this.effects.follow(run);
     this.shards.clear();
     this.dress(run.spec, mods, outfit);
@@ -161,7 +178,8 @@ export class GameScene {
     this.camera.mode = mode;
     this.wishLine.mesh.visible = mode === "bench";
     const isOnStreet = mode !== "kitchen" && mode !== "bench";
-    this.slingshot.group.visible = this.ghosts.group.visible = isOnStreet; // they would hide the donut
+    this.ghosts.group.visible = isOnStreet;
+    this.slingshot.group.visible = isOnStreet && !this.isFarAway; // they would hide the donut
   }
 
   /** Tells the camera how much of the screen a sheet hides, 0..1. */
