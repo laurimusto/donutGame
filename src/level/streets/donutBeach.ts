@@ -12,7 +12,7 @@ export const donutBeach = new StreetDesigner({
   name: "Donut Beach",
   about: "Deep sand, and a wind that means well",
   theme: "beach",
-  medals: [5000, 19000, 36000],
+  medals: [6000, 28000, 50000],
   road: Surface.Sand,
   wind: { side: 0, along: 2.6 },
   seed: 204,

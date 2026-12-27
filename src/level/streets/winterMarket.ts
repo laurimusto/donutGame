@@ -11,7 +11,7 @@ export const winterMarket = new StreetDesigner({
   name: "Winter Market",
   about: "Half the grip, twice the drama",
   theme: "winter",
-  medals: [2500, 16000, 30000],
+  medals: [2500, 24000, 48000],
   road: Surface.Snow,
   spareCrashes: 1,
   seed: 12,

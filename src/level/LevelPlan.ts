@@ -48,6 +48,8 @@ export interface LevelPlan {
   medals: MedalScores;
   /** Metres from the slingshot to the coffee cup. */
   length: number;
+  /** Nobody is meant to get to the end of it. */
+  isEndless?: boolean;
   /** m/s². Leave it out on Earth. */
   gravity?: number;
   /** Thickness of the air. 1 = Earth, 0 = no wind at all. */

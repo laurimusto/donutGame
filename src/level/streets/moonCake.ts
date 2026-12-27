@@ -12,7 +12,7 @@ export const moonCake = new StreetDesigner({
   name: "Moon Cake",
   about: "Low gravity, no wind, giant jumps",
   theme: "moon",
-  medals: [21000, 40000, 60000],
+  medals: [20000, 44000, 75000],
   gravity: 6.2,
   air: 0,
   road: Surface.MoonDust,

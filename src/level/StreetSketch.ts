@@ -5,7 +5,7 @@ import type { WallPlan } from "./EclairWall";
 import type { LanePlan } from "./IcingLane";
 import type { PropPlan } from "./LevelPlan";
 import type { GatePlan } from "./LuckyGate";
-import { fitsUnderBridge, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
+import { fitsUnderBridge, Obstacle, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
 import { POWER_UP_KINDS, type PowerUpKind, type PowerUpPlan } from "./PowerUpField";
 import type { PropKind } from "./Prop";
 import type { RampPlan } from "./Ramp";
@@ -140,6 +140,18 @@ export class StreetSketch {
     const isUnder = this.bridges.some((bridge) => at > bridge.at && at < bridge.at + bridge.length);
     const kind = this.pick(isUnder ? this.kit.solid.filter(fitsUnderBridge) : this.kit.solid);
     this.obstacles.push({ kind, at, x: x * SPREAD, yaw });
+  }
+
+  /** Parked things side by side from house to house, with one gap. `half` is half of its width, m. */
+  blockade(at: number, hole: number, half: number): void {
+    const kind = this.pick(this.kit.solid);
+    const { halfSpan } = Obstacle.footprint({ kind, at, x: 0 });
+    const step = halfSpan * 2 + 0.22;
+    for (const side of [-1, 1]) {
+      for (let x = hole * SPREAD + side * (half + halfSpan); Math.abs(x) < StreetSection.WALL - halfSpan * 0.6; x += side * step) {
+        this.obstacles.push({ kind, at: at + this.between(-0.25, 0.25), x, yaw: 0 });
+      }
+    }
   }
 
   /** A rolling pin that rolls `sweep` metres to each side. */

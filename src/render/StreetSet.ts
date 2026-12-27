@@ -56,7 +56,7 @@ export class StreetSet {
     this.discs = new LuckyDiscs(level);
     this.obstacles = new ObstacleView(level, theme, materials);
     this.powerUps = new PowerUpView(level);
-    this.crumbs = new CrumbView(level.crumbs.items);
+    this.crumbs = new CrumbView(level.crumbs.items, level.plan.sight);
     this.track = new RoadTrack(level.ground);
     this.cup = new CupView(level, theme, materials);
     const { LENGTH, HALF_WIDTH } = SugarPad;

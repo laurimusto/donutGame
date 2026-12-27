@@ -8,6 +8,7 @@ import type { ControlKit } from "../input/controls/ControlKit";
 import { Level } from "../level/Level";
 import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
+import { EndlessStreet } from "../level/streets/EndlessStreet";
 import type { Outfit } from "../looks/Cosmetic";
 import type { DonutMod } from "../mods/DonutMod";
 import type { Haptics } from "../platform/Haptics";
@@ -22,6 +23,7 @@ import type { GameState } from "./GameState";
 import type { RivalTapes } from "./ghosts/RivalTapes";
 import type { Outing } from "./outings/Outing";
 import { DailyOuting, StreetOuting } from "./outings/StreetOuting";
+import { EndlessOuting } from "./outings/EndlessOuting";
 import { SchoolOuting } from "./outings/SchoolOuting";
 import { TripOuting } from "./outings/TripOuting";
 import type { PlayerProfile, RunReport } from "./PlayerProfile";
@@ -224,12 +226,19 @@ export class Game implements GameView {
   async travel(street: string): Promise<void> {
     this.refreshDay();
     if (street === TripRoute.ID) return this.go(new TripState(this));
+    if (street === EndlessStreet.ID) return this.runEndless();
     const plan = street === DailyStreet.ID ? this.today.plan : this.profile.atlas.find(street);
     if (plan && this.profile.atlas.isOpen(street)) {
       await this.pauseForAd();
       if (street === SchoolOuting.ID && this.plan !== plan) this.beforeSchool = this.plan;
       await this.moveTo(plan);
     }
+  }
+
+  /** To a street that nobody has seen before. */
+  private async runEndless(): Promise<void> {
+    await this.pauseForAd();
+    await this.moveTo(EndlessStreet.fresh().plan, "Laying a new road");
   }
 
   /** Leaves for a new road trip. */
@@ -249,6 +258,7 @@ export class Game implements GameView {
   /** Once more. After the end of a road trip that means a new one. */
   async again(): Promise<void> {
     if (this.outing instanceof SchoolOuting && this.outing.isDone) return this.leaveSchool();
+    if (this.outing instanceof EndlessOuting) return this.runEndless();
     await this.pauseForAd();
     if (this.outing instanceof TripOuting && this.outing.trip.isOver) void this.startTrip();
     else this.go(this.outing.begin(this));
@@ -307,6 +317,7 @@ export class Game implements GameView {
     const { profile, plan, today } = this;
     if (profile.trip && plan === profile.trip.stop.plan) return new TripOuting(profile, profile.trip);
     if (plan.id === DailyStreet.ID) return new DailyOuting(profile, today);
+    if (plan.id === EndlessStreet.ID) return new EndlessOuting(profile, plan);
     if (plan.id === SchoolOuting.ID) return new SchoolOuting(profile, plan);
     return new StreetOuting(profile, plan, this.rivalTapes.of(plan.id));
   }

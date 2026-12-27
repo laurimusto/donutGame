@@ -20,12 +20,13 @@ const facts: RunFacts = {
 };
 
 describe("StartStyle", () => {
-  it("gives points for a hard pull, and control and coins for a soft one", () => {
+  it("pays more for a soft start, and makes it easier to steer", () => {
     const [soft, hard] = [new StartStyle(0.4), new StartStyle(1)];
     expect(hard).toMatchObject({ calm: 0, steering: 1, coinWorth: 1, rest: 1, softness: 1 });
-    expect(hard.pointWorth).toBeGreaterThan(soft.pointWorth);
+    expect(hard.pointWorth).toBe(1);
+    expect(soft.pointWorth).toBeGreaterThan(1.2);
     expect(soft.steering).toBeGreaterThan(1.2);
-    expect(soft.coinWorth).toBeGreaterThan(1.5);
+    expect(soft.coinWorth).toBeGreaterThan(1.4);
     expect(soft.rest).toBeLessThan(0.8);
     expect(soft.text).not.toBe(hard.text);
   });

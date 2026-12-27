@@ -1,5 +1,6 @@
 import { SchoolOuting } from "../game/outings/SchoolOuting";
 import { DailyStreet } from "../level/streets/DailyStreet";
+import { EndlessStreet } from "../level/streets/EndlessStreet";
 import type { GameActions, GameView } from "./GameUi";
 import { ICONS } from "./icons";
 import { IcingEdge } from "./IcingEdge";
@@ -28,6 +29,7 @@ export class TitlePanel extends Panel {
        <div class="power" aria-hidden="true"><i></i><b></b><small></small></div>
        <div class="foot">
          <p class="hint"><span class="finger">${ICONS.finger}</span>Pull the donut back, then let go<small>Swipe to the side to look around</small></p>
+         <button class="btn small lesson" data-endless hidden>Endless Run</button>
          <button class="btn small lesson" data-lesson hidden>Tutorial, 1 minute</button>
          <nav>
            <button class="btn plain small" data-map>Streets<i class="badge" hidden></i></button>
@@ -45,6 +47,7 @@ export class TitlePanel extends Panel {
     this.onTap("[data-sound]", () => this.showSound(actions.toggleSound()));
     this.onTap("[data-skip]", actions.leaveSchool);
     this.onTap("[data-lesson]", () => actions.travel(SchoolOuting.ID));
+    this.onTap("[data-endless]", () => actions.travel(EndlessStreet.ID));
     this.onTap("[data-knock]", actions.knock);
     this.onTap("[data-steering]", actions.openControls);
   }
@@ -52,7 +55,7 @@ export class TitlePanel extends Panel {
   refresh({ profile, daily, outing }: GameView): void {
     this.write(".street b", outing.title);
     this.write(".street small", outing.notes);
-    const medals = medalRow(outing.rivals?.beatenBy(profile.scores.best(outing.id)) ?? 0);
+    const medals = outing.rivals ? medalRow(outing.rivals.beatenBy(profile.scores.best(outing.id))) : "";
     const crumbs = profile.runs > 0 && outing.plan.crumbs ? crumbRow(profile.crumbs.on(outing.id)) : "";
     this.find(".medal-slot").innerHTML = outing.donuts === null ? medals + crumbs : donutRow(outing.donuts, RoadTrip.DONUTS);
 
@@ -76,7 +79,9 @@ export class TitlePanel extends Panel {
     // Players from before the school was built have never seen it. The button stays until they have.
     const offersLesson = !isSchool && outing.donuts === null && !profile.lessons.knows(SchoolOuting.ID);
     this.find("[data-lesson]").hidden = !offersLesson;
-    this.root.classList.toggle("offers-lesson", offersLesson);
+    const offersEndless = !isSchool && !offersLesson && outing.donuts === null && profile.runs > 0 && outing.id !== EndlessStreet.ID;
+    this.find("[data-endless]").hidden = !offersEndless;
+    this.root.classList.toggle("offers-lesson", offersLesson || offersEndless);
     if (isSchool) this.find(".medal-slot").innerHTML = "";
     // Two things to know about the start, one after the other.
     this.write(".hint small", isSchool || profile.runs % 2 === 1 ? "Far for speed, a little for easy steering" : "Swipe to the side to look around");

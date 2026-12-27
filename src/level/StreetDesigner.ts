@@ -7,7 +7,7 @@ import { StreetSketch, type StreetKit } from "./StreetSketch";
 import { seededRandom } from "../seededRandom";
 
 /** What a street is called, looks like and is made of. */
-export type StreetTitle = Pick<LevelPlan, "id" | "name" | "about" | "theme" | "medals" | "road" | "gravity" | "air" | "sight" | "wind" | "lift" | "coinWorth" | "spareCrashes"> & {
+export type StreetTitle = Pick<LevelPlan, "id" | "name" | "about" | "theme" | "medals" | "road" | "gravity" | "air" | "sight" | "wind" | "lift" | "coinWorth" | "spareCrashes" | "isEndless"> & {
   seed: number;
   kit: StreetKit;
   /** Of the first special roads. 0 = easy, 1 = hard. They get harder on the way down. */
@@ -53,6 +53,11 @@ export class StreetDesigner {
     this.sketch = new StreetSketch(random, title.kit, title.toughness, Math.sqrt(GRAVITY / (title.gravity ?? GRAVITY)));
     this.side = random() < 0.5 ? -1 : 1;
     this.fall(LAUNCH, 0.12);
+  }
+
+  /** How narrow and how wide things are from here on, 0..1. */
+  set toughness(toughness: number) {
+    this.sketch.toughness = toughness;
   }
 
   /** Length so far. */

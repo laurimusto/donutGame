@@ -4,7 +4,7 @@ import type { DonutSpec } from "./DonutSpec";
 export type ModPart = "donut" | "slingshot";
 
 const LEVELS = 15;
-const PRICE_GROWTH = 1.82;
+const PRICE_GROWTH = 2.02;
 /** The levels above this one are for collectors: half the effect, and a price that grows slowly. */
 const MASTER = 10;
 const MASTER_GROWTH = 1.25;

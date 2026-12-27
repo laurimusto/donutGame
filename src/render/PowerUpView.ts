@@ -5,6 +5,7 @@ import {
   CylinderGeometry,
   DoubleSide,
   Group,
+  MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
@@ -19,6 +20,8 @@ import { Aura } from "./Aura";
 import { powerUpModel } from "./PowerUpModels";
 
 const RANGE = 170; // m
+/** In fog, light is gone after this share of the sight. Added light would shine through it. */
+const [DIM_FROM, DIM_TO] = [0.3, 0.8] as const;
 const RADIUS = 0.72;
 const BEAM = 5; // m high
 const POP_TIME = 0.24; // s
@@ -36,6 +39,8 @@ class Hanging {
     private readonly ring: Mesh,
     private readonly beam: Mesh,
     slope: number,
+    /** How far you can see here, m. Null on a clear day. */
+    private readonly sight: number | null,
     private readonly modelOf: (kind: PowerUpKind) => BufferGeometry,
   ) {
     this.aura = new Aura(RADIUS, POWER_UP_TINTS[bubble.kind]);
@@ -64,12 +69,15 @@ class Hanging {
   update(dt: number, time: number, ahead: number): void {
     const { bubble, group, model } = this;
     this.popping = bubble.taken ? this.popping + dt : 0;
-    group.visible = ahead < RANGE && ahead > -4 && this.popping < POP_TIME;
+    group.visible = ahead < (this.sight ? this.sight * DIM_TO : RANGE) && ahead > -4 && this.popping < POP_TIME;
     if (!group.visible) return;
     const t = this.popping / POP_TIME;
     const beat = time * 2.4 + bubble.position.z;
     this.aura.scale.setScalar(1 + t * 0.7);
-    this.aura.strength = (1 - t) ** 2;
+    const clear = this.sight ? 1 - MathUtils.smoothstep(ahead, this.sight * DIM_FROM, this.sight * DIM_TO) : 1;
+    this.aura.strength = (1 - t) ** 2 * clear;
+    (this.beam.material as MeshBasicMaterial).opacity = clear;
+    (this.ring.material as MeshBasicMaterial).opacity = 0.85 * clear;
     this.ring.visible = !bubble.taken;
     // The light must not fill the screen when the camera drives through it.
     this.beam.visible = !bubble.taken && ahead > 13;
@@ -101,9 +109,9 @@ export class PowerUpView {
       const model = new Mesh(modelOf(kind), glaze);
       model.castShadow = true;
       const tint = new Color(POWER_UP_TINTS[kind]);
-      const light = new MeshBasicMaterial({ color: tint, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
+      const light = new MeshBasicMaterial({ color: tint, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: AdditiveBlending, side: DoubleSide });
       const spot = new MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      return new Hanging(bubble, model, new Mesh(ring, spot), new Mesh(beam, light), level.hills.slopeAt(-position.z), modelOf);
+      return new Hanging(bubble, model, new Mesh(ring, spot), new Mesh(beam, light), level.hills.slopeAt(-position.z), level.plan.sight ?? null, modelOf);
     });
     for (const { group } of this.hanging) this.group.add(group);
   }

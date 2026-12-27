@@ -90,6 +90,7 @@ export class Hud extends Panel {
 
   update(run: Run, dt: number): void {
     this.write(".score b", thousands(run.score));
+    this.root.classList.toggle("endless", run.level.plan.isEndless === true);
     this.write(".metres span", this.place);
     this.write(".metres b", String(Math.floor(run.distance)));
     this.showSpeed(run, dt);

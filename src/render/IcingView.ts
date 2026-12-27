@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, NormalBlending, RepeatWrapping, SRGBColorSpace } from "three";
 import type { IcingLane } from "../level/IcingLane";
 import type { Level } from "../level/Level";
 import type { Materials } from "./Materials";
@@ -19,7 +19,10 @@ export class IcingView {
   private rush = 0;
 
   constructor(level: Level, materials: Materials) {
-    this.flow = new MeshBasicMaterial({ map: this.arrows, transparent: true, depthWrite: false, blending: AdditiveBlending });
+    // Added light would shine through the fog.
+    const inFog = level.plan.sight !== undefined;
+    const blending = inFog ? NormalBlending : AdditiveBlending;
+    this.flow = new MeshBasicMaterial({ map: this.arrows, transparent: true, alphaMap: inFog ? this.arrows : null, depthWrite: false, blending });
     for (const lane of level.lanes) {
       const icing = new Mesh(pourSpill(level, lane), materials.spilledIcing);
       icing.receiveShadow = true;

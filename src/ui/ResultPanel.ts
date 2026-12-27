@@ -76,7 +76,8 @@ export class ResultPanel extends Sheet {
     // On a road trip everybody rolls the same donut, so there is nothing to upgrade.
     const isSchool = outing.id === SchoolOuting.ID;
     this.root.classList.toggle("on-trip", trip !== null || isSchool);
-    this.find(".rival").hidden = isSchool;
+    const isEndless = run.level.plan.isEndless === true;
+    this.find(".rival").hidden = isSchool || isEndless;
     this.find("[data-kitchen]").hidden = trip !== null || isSchool;
     this.find("[data-map]").hidden = trip === null;
     this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : isSchool && run.reachedCup ? "Leave school" : "Roll again");
@@ -85,7 +86,8 @@ export class ResultPanel extends Sheet {
     this.write(".facts", isTripOver ? `The box is empty. ${trip.cups} ${trip.cups === 1 ? "cup" : "cups"} on this trip` : facts.join(", "));
     if (trip) this.showTrip(trip, run);
     else this.showChase(report, profile.atlas.after(outing.id)?.name ?? null, run.level.plan.medals[0]);
-    this.showWay(run);
+    if (isEndless) this.showRecord(run.distance, profile.scores.furthest(outing.id));
+    else this.showWay(run);
     this.showLosses(run);
     this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
 
@@ -161,6 +163,13 @@ export class ResultPanel extends Sheet {
     this.write(".rival span", isClosed ? `${thousands(bronze - score)} more points open ${opens}` : next ? `${next.name} leads by ${thousands(next.score - score)} points` : "You are first on this street");
     this.find(".rival p i").className = next?.medal ?? "gold";
     this.find(".rival").style.setProperty("--share", (isClosed ? score / bronze : next ? Math.min(1, score / next.score) : 1).toFixed(3));
+  }
+
+  /** Without an end, only the own record counts. */
+  private showRecord(distance: number, furthest: number): void {
+    const missing = Math.floor(furthest) - Math.floor(distance);
+    this.write(".way span", missing > 0 ? `${thousands(missing)} m short of your record` : `${thousands(Math.floor(distance))} m, your furthest run`);
+    this.find(".way").style.setProperty("--share", Math.min(1, distance / Math.max(1, furthest)).toFixed(3));
   }
 
   /** How much of the street is done. */

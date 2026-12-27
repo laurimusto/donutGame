@@ -63,6 +63,7 @@ export class Lamps extends SceneryPart {
       vertexColors: true,
       transparent: true,
       blending: AdditiveBlending,
+      fog: false,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -3,
