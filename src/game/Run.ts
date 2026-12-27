@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from "three";
-import type { Bridge } from "../level/Bridge";
+import type { Bridge, BridgeGap } from "../level/Bridge";
 import type { Coin } from "../level/CoinField";
 import type { Crumb } from "../level/CrumbField";
 import type { IcingLane } from "../level/IcingLane";
@@ -46,6 +46,8 @@ import { StuntJudge, type Stunt } from "./StuntJudge";
 const JUMP_NOTICE = 0.6;
 const STANDARD_MASS = 69; // kg, the donut without upgrades
 const CRASH_SPEED = 5; // m/s
+/** From this hit on, a donut without shield or crust goes to pieces. */
+const SHRED_SPEED = 15; // m/s
 /** A run that stops this soon after a crash was ended by it. Seconds. */
 const CRASH_MEMORY = 4;
 const STUCK_TIME = 1.6; // s without getting further = the run is over
@@ -62,6 +64,7 @@ const PLAY_SPEED = 1.35;
 const LYING = 0.6;
 const METRES_PER_COIN = 7;
 const COINS_PER_SMASH = 3;
+const COINS_PER_LEAP = 15;
 const BUBBLE_REACH = 1.55; // m, a bit more than bubble and donut together
 /** Outer radius of a donut that is not extra big, m. */
 const STANDARD_RADIUS = 0.55;
@@ -86,12 +89,16 @@ export interface RunListener {
   onCrush(obstacle: Obstacle, points: number): void;
   onStunt(stunt: Stunt, points: number): void;
   /** The donut has reached the end of a bridge. */
-  onBridge(bridge: Bridge, points: number): void;
+  onBridge(bridge: Bridge, points: number, coins: number): void;
+  /** The donut flew over a hole in a bridge. */
+  onLeap(points: number, coins: number): void;
   /** The donut went through a lucky door, and now it sees what it has got. */
   onLuck(gate: LuckyGate, lane: LuckyLane): void;
   onImpact(speed: number, contact: Contact): void;
   /** The crust, or a shield, bounced over something solid. */
   onSave(savesLeft: number, byShield: boolean): void;
+  /** The donut goes to pieces. `velocity`: how the pieces fly on. */
+  onShred(velocity: Vector3): void;
   onSplash(points: number): void;
 }
 
@@ -167,7 +174,14 @@ export class Run {
   private readonly previousOrientation = new Quaternion();
   private phaseNow: RunPhase = "held";
   private bridgeNow: Bridge | null = null;
+  /** The hole that it flies over. */
+  private holeNow: BridgeGap | null = null;
+  /** Coins that bridges paid. */
+  private bridgeCoins = 0;
   private crashedSpeed = 0;
+  /** How hard the worst hit of this moment was, m/s. */
+  private hitForce = 0;
+  private shredded = false;
   private speedBefore = 0;
   private leftover = 0;
   private furthest = 0;
@@ -253,7 +267,7 @@ export class Run {
   }
 
   get pickedCoins(): number {
-    return Math.round((this.tally.coins + this.tally.smashes * COINS_PER_SMASH) * this.coinWorth);
+    return Math.round((this.tally.coins + this.tally.smashes * COINS_PER_SMASH + this.bridgeCoins) * this.coinWorth);
   }
 
   get distanceCoins(): number {
@@ -368,6 +382,7 @@ export class Run {
     this.previousOrientation.copy(this.donut.orientation);
     this.speedBefore = this.donut.speed;
     this.level.drive(dt, -this.donut.position.z);
+    if (this.shredded) return;
     if (this.rules.staysUp) this.keepUp();
     this.world.step(dt);
     this.takeSpecialRoads();
@@ -450,14 +465,26 @@ export class Run {
     if (before && !this.bridgeNow && s >= before.to) {
       this.tally.bridges++;
       const points = this.award("bridge", before.worth);
-      this.listener?.onBridge(before, points);
+      this.listener?.onBridge(before, points, this.payForBridge(before.reward));
     }
+    const hole = this.bridgeNow?.holeAt(s) ?? null;
+    if (this.holeNow && !hole && before && (this.bridgeNow || s >= before.to)) {
+      const points = this.award("leap");
+      this.listener?.onLeap(points, this.payForBridge(COINS_PER_LEAP));
+    }
+    this.holeNow = hole;
     for (const gate of level.gates) {
       if (!gate.isReached(s)) continue;
       this.tally.doors++;
       const lane = gate.open(x);
       this.listener?.onLuck(gate, lane);
     }
+  }
+
+  /** Returns how many coins the player really gets. */
+  private payForBridge(coins: number): number {
+    this.bridgeCoins += coins;
+    return Math.round(coins * this.coinWorth);
   }
 
   /** Points for a feat, and the push that some recipes give with it. */
@@ -481,7 +508,10 @@ export class Run {
   private reportImpact(speed: number, contact: Contact): void {
     if (!contact.isGround && !contact.target && !SMOOTH.includes(contact.surface)) {
       this.judge.spoil();
-      if (speed > CRASH_SPEED && contact.normal.y < 0.7) this.crashedSpeed = this.speedBefore;
+      if (speed > CRASH_SPEED && contact.normal.y < 0.7) {
+        this.crashedSpeed = this.speedBefore;
+        this.hitForce = Math.max(this.hitForce, speed);
+      }
     }
     this.listener?.onImpact(speed, contact);
   }
@@ -489,7 +519,8 @@ export class Run {
   /** After a crash into something solid. A wall beside the street does not count. */
   private useCrust(): void {
     const speed = this.crashedSpeed;
-    this.crashedSpeed = 0;
+    const force = this.hitForce;
+    this.crashedSpeed = this.hitForce = 0;
     this.lastCrash = this.clock;
     this.tally.crashes++;
     const s = -this.donut.position.z;
@@ -498,11 +529,28 @@ export class Run {
       (one) => Math.abs(one.at - s) < one.halfDepth + 1 && Math.abs(one.x - x) < one.halfSpan + 1,
     );
     const { isShielded } = this.crust;
-    if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) return;
+    if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) {
+      if (force >= SHRED_SPEED && !isShielded && !this.rules.staysUp && !this.splashed) this.shred();
+      return;
+    }
     hit.collider.enabled = false;
     this.lastCrash = -Infinity;
     this.tally.saves++;
     this.listener?.onSave(this.crust.saves, isShielded);
+  }
+
+  /** Nothing is left that could roll. The run ends here. */
+  private shred(): void {
+    this.shredded = true;
+    this.phaseNow = "over";
+    this.crashed = true;
+    this.listener?.onShred(this.readVelocity(new Vector3()));
+    this.donut.setMotion(this.spinNow.set(0, 0, 0), this.spinNow);
+  }
+
+  /** The donut is in pieces. */
+  get isShredded(): boolean {
+    return this.shredded;
   }
 
   /** Flattens everything the donut is about to touch. */

@@ -17,7 +17,7 @@ A run takes 15 to 100 seconds.
 | Soft or hard start | A hard pull gives top speed and all the points. A soft one gives up to 80 % more for coins, easier steering and quicker jumps, but up to 18 % fewer points |
 | Steering | Swipe, two buttons, or tilting, each in Calm, Normal or Quick. All three choose where the donut goes, not how hard it is pushed, and it straightens itself. So it does not swing |
 | Harder on the way down | The further you roll, the more stands in the way: parked cars, oncoming ones, rolling pins that sweep across, sticky syrup. Every street is harder than the one before. A way past everything always stays open |
-| Special roads | Red ones are risky: an upper floor without rails, with holes and many coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
+| Special roads | Red ones are risky: an upper floor without rails, with holes that only a jump clears. Reaching the end pays 40 coins, each hole 15, and the last piece has two rows of coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
 | Road Trip | No end. Every street is random and has a twist: traffic, fog, low gravity, a giant donut. After every cup you take one of three recipes along. Three donuts, then the trip is over. Again the same donut for everyone |
 | Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Beat all three, and you race your own best run. On a Road Trip you see your last try |
@@ -179,7 +179,7 @@ Nothing is locked behind money. A bag of coins saves time, it does not open anyt
 The median mobile game sees 22 % of its players again the next day, the best tenth
 40 % (GameAnalytics 2026). So the first minutes decide. What the game does about it:
 
-- **Time to think.** The world runs at 82 % of its clock, the school at 70 %, and slower for a moment when a text comes or something crashes (`TEMPO` in `RollState`). All times and records use the clock of the game, so the tempo can change without breaking them.
+- **Time to think.** The world runs at 82 % of its clock, the school at 70 %, and fades softly into slow motion for each text of the school (`TEMPO` in `RollState`, `SlowMotion`). All times and records use the clock of the game, so the tempo can change without breaking them.
 - **No loss in the lesson.** `staysUp` in `HouseRules` keeps the donut on its edge and jumps for the player.
 - **Every run ends with progress.** Coins, share of the way, points to the next street, and the upgrade that would have helped.
 - **Always one more level.** Upgrades have 15 levels. From 11 on each one gives half as much.

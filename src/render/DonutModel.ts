@@ -39,6 +39,8 @@ export class DonutModel {
   private readonly sprinkle = new MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.12 });
   private readonly jam = new MeshPhysicalMaterial({ color: "#8f0d1f", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
   private readonly bottle = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1 });
+  /** Fresh dough, where the donut is torn. */
+  private readonly fluff = new MeshPhysicalMaterial({ color: "#f2d08e", roughness: 0.95 });
   /** Everything that brings its own colours. */
   private readonly crumb: MeshPhysicalMaterial;
   private readonly pastries = new Map<BodyShape, Pastry>();
@@ -78,6 +80,16 @@ export class DonutModel {
     if (shape === "bagel") this.dough.color.set("#ffffff");
     this.knead(spec.outline);
     if (mods.fizz) this.addPart(this.bottleGeometry(spec), this.bottle);
+  }
+
+  /** The parts that can be cut into slices. Sprinkles fly on their own. */
+  get solid(): readonly Mesh[] {
+    return this.parts.filter((part): part is Mesh => part instanceof Mesh && !(part instanceof InstancedMesh) && part.material !== this.bottle);
+  }
+
+  /** What the donut looks like inside. */
+  get inside(): MeshPhysicalMaterial {
+    return this.fluff;
   }
 
   /** Pushes dough, icing and everything on it into another outline. */

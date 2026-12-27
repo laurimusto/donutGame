@@ -51,7 +51,7 @@ export const after = (run: Run, seconds: number, watch: (run: Run) => void = () 
 export const listen = (run: Run) => {
   const listener = {
     onCoin: vi.fn(), onSmash: vi.fn(), onPad: vi.fn(), onPowerUp: vi.fn(), onCrumb: vi.fn(), onCrush: vi.fn(), onStunt: vi.fn(),
-    onBridge: vi.fn(), onLuck: vi.fn(), onImpact: vi.fn(), onSave: vi.fn(), onSplash: vi.fn(),
+    onBridge: vi.fn(), onLeap: vi.fn(), onLuck: vi.fn(), onImpact: vi.fn(), onSave: vi.fn(), onShred: vi.fn(), onSplash: vi.fn(),
   } satisfies RunListener;
   run.listener = listener;
   return listener;

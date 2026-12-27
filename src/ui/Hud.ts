@@ -5,6 +5,7 @@ import { thousands } from "../numbers";
 import type { GameActions } from "./GameUi";
 import { POWER_UP_TINTS } from "../looks/powerUpTints";
 import { ICONS, POWER_ICONS } from "./icons";
+import { CoffeeStains } from "./CoffeeStains";
 import { Lens } from "./Lens";
 import { COIN, Panel } from "./Panel";
 
@@ -15,6 +16,7 @@ const FEELS_FASTER = 3;
 /** Numbers and buttons you see while the donut rolls. */
 export class Hud extends Panel {
   private readonly lens: Lens;
+  private readonly stains: CoffeeStains;
   private noteTimer = 0;
   private splitTimer = 0;
   private lastFactor = 1;
@@ -51,6 +53,7 @@ export class Hud extends Panel {
        <div class="floats" aria-hidden="true"></div>`,
     );
     this.lens = new Lens(this.root);
+    this.stains = new CoffeeStains(this.root);
     this.wireWheel(actions);
     for (const [selector, action] of [["[data-hop]", actions.hop], ["[data-fizz]", actions.fizz]] as const) {
       // React when the finger lands. A click would come too late to dodge a car.
@@ -97,6 +100,7 @@ export class Hud extends Panel {
     this.showCombo(run.sheet.multiplier, run.sheet.comboLeft);
 
     this.showWeather(run);
+    this.stains.update(dt);
     this.lens.update(dt, run.level.plan.theme === "rain" && !run.reachedCup, run.speed);
 
     const hop = this.find<HTMLButtonElement>("[data-hop]");
@@ -130,6 +134,11 @@ export class Hud extends Panel {
       const { s } = tape.readAt(poseSeconds, this.mark);
       dots[i]!.style.left = `${(Math.min(1, Math.max(0, s / plan.length)) * 100).toFixed(1)}%`;
     });
+  }
+
+  /** Coffee hits the screen. */
+  splat(): void {
+    this.stains.splat();
   }
 
   /** Ahead of your best time, or behind it. Seconds. */

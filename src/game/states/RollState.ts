@@ -1,5 +1,8 @@
-import { MathUtils } from "three";
+import { HEAVY } from "../../render/RunEffects";
+import { SlowMotion } from "../SlowMotion";
+import { MathUtils, type Vector3 } from "three";
 import type { RoadMood } from "../../level/BoardPlan";
+import type { DonutBody } from "../../physics/DonutBody";
 import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
 import type { LuckyGate, LuckyLane } from "../../level/LuckyGate";
@@ -20,8 +23,14 @@ const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
 /** Everything is this much slower than the clock of the game, so there is time to think. */
 const TEMPO = 0.82;
 const LESSON_TEMPO = 0.7;
-/** Extra slow, for a moment that matters. */
-const SLOW_MOTION = 0.42;
+/** A text of the school stays this long, and time is slow for almost as long. Seconds. */
+const READING = 5;
+/** What the way into the coffee looked like. */
+const dunkName = ({ axis, speed }: DonutBody): string => {
+  if (Math.abs(axis.y) > 0.6) return "Belly flop!";
+  return speed > 27 ? "Cannonball!" : speed > 17 ? "Slam dunk!" : "Dunked!";
+};
+
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
 /** The donut is on its way. The player steers in the way that was chosen. Buttons jump and boost. */
@@ -33,8 +42,7 @@ export class RollState extends GameState implements RunListener {
   private toldAboutIcing = false;
   private toldAboutCrumbs = false;
   private tipsRead = 0;
-  /** Seconds of slow motion that are left. */
-  private slowFor = 0;
+  private readonly slowMotion = new SlowMotion();
   private splitsCalled = 0;
   /** The best time here so far. */
   private readonly record: TimeRecord | null;
@@ -109,12 +117,11 @@ export class RollState extends GameState implements RunListener {
 
   /** Seconds in the game for one second of the player. */
   private get tempo(): number {
-    return (this.run.level.plan.tips ? LESSON_TEMPO : TEMPO) * (this.slowFor > 0 ? SLOW_MOTION : 1);
+    return this.run.level.plan.tips ? LESSON_TEMPO : TEMPO;
   }
 
   override update(real: number): void {
-    const dt = real * this.tempo;
-    this.slowFor = Math.max(0, this.slowFor - real);
+    const dt = real * this.tempo * this.slowMotion.pass(real);
     const { run, game } = this;
     this.time += real;
     const { position, velocity } = run.donut;
@@ -135,7 +142,7 @@ export class RollState extends GameState implements RunListener {
     this.callSplits();
 
     if (run.reachedCup || run.phase === "over") this.endWait += real;
-    if (this.endWait > (run.reachedCup ? 3 : 1)) game.go(game.outing.next(game, run));
+    if (this.endWait > (run.reachedCup ? 3 : run.isShredded ? 2 : 1)) game.go(game.outing.next(game, run));
   }
 
   onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
@@ -186,11 +193,19 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.float(`${STUNT_NAMES[stunt.feat]} +${points}`);
   }
 
-  onBridge(bridge: Bridge, points: number): void {
-    this.effects.onBridge(bridge, points);
+  onBridge(bridge: Bridge, points: number, coins: number): void {
+    this.effects.onBridge(bridge, points, coins);
+    if (!bridge.plan.hasRails) this.game.sound.buy();
     this.game.sound.stunt(1);
     this.game.haptics.tap("medium");
-    this.game.ui.hud.float(bridge.plan.hasRails ? `Over the bridge! +${points}` : `Didn't fall! +${points}`);
+    this.game.ui.hud.float(`${bridge.plan.hasRails ? "Over the bridge!" : "Didn't fall!"} +${points}, ${coins} coins`);
+  }
+
+  onLeap(points: number, coins: number): void {
+    this.effects.onLeap(points, coins);
+    this.game.sound.stunt(1);
+    this.game.haptics.tap("light");
+    this.game.ui.hud.float(`Cleared the hole! +${points}, ${coins} coins`);
   }
 
   onLuck(gate: LuckyGate, lane: LuckyLane): void {
@@ -206,26 +221,36 @@ export class RollState extends GameState implements RunListener {
     const force = MathUtils.clamp(speed / 9, 0, 1);
     if (force < 0.18) return;
     this.game.sound.thud(force);
+    if (speed >= HEAVY) this.game.sound.boom();
     this.game.haptics.tap(force > 0.55 ? "heavy" : "medium");
-    if (force > 0.7) this.slowFor = 0.5;
   }
 
   onSave(savesLeft: number, byShield: boolean): void {
     this.effects.onSave(savesLeft, byShield);
     if (byShield) this.game.sound.shatter();
     this.game.sound.boing();
-    this.slowFor = 0.6;
     this.game.haptics.tap("heavy");
     const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
     this.game.ui.hud.say(savesLeft > 0 && savesLeft < 20 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
   }
 
+  onShred(velocity: Vector3): void {
+    this.effects.onShred(velocity);
+    this.game.scene.shred(velocity);
+    this.game.sound.boom();
+    this.game.sound.smash();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.say("Crumbs!", 1.6);
+  }
+
   onSplash(points: number): void {
     this.effects.onSplash(points);
     this.game.scene.mode = "cup";
+    this.game.sound.boom();
     this.game.sound.splash();
+    this.game.ui.hud.splat();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.say(`Dunked! +${points}`, 3);
+    this.game.ui.hud.say(`${dunkName(this.run.donut)} +${points}`, 3);
   }
 
   /** Counts down to the next score on the list, and tells the player when it falls behind. */
@@ -259,8 +284,8 @@ export class RollState extends GameState implements RunListener {
     if (!tip || this.run.distance < tip.at) return;
     this.tipsRead++;
     const { words } = this.game.controls;
-    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), 4);
-    this.slowFor = 2;
+    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), READING);
+    this.slowMotion.start(READING - 1.5);
   }
 
   /** At a quarter, half and three quarters of the street: faster or slower than your best time? */

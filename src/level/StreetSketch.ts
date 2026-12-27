@@ -73,6 +73,8 @@ export class StreetSketch {
     private readonly kit: StreetKit,
     /** How narrow the bridges are, and how wide their holes. 0 = easy, 1 = hard. */
     public toughness = 0,
+    /** Flights last this many times as long as on earth. */
+    readonly airTime = 1,
   ) {}
 
   between(low: number, high: number): number {
@@ -162,6 +164,18 @@ export class StreetSketch {
       for (const foot of feet) this.obstacles.push({ kind: "pillar", at: s, x: middle + foot });
     }
     return bridge;
+  }
+
+  /** Coins on every piece of floor, and an arc of them over each hole for those who jump. */
+  coinsOver(bridge: Bridge, from: number, to: number): void {
+    let floor = from;
+    for (const { at, length } of bridge.plan.gaps) {
+      this.coinsOn(bridge, floor, at - 2);
+      this.coinsOn(bridge, at + 0.8, at + length - 0.8, 0, 1.1);
+      floor = at + length + 2;
+    }
+    // The last piece pays double.
+    if (to > floor) for (const side of [-0.45, 0.45]) this.coinsOn(bridge, floor, to, side);
   }
 
   /** Coins along the floor of a bridge, `side` metres from its middle. They follow its bends. */
