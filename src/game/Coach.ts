@@ -17,6 +17,7 @@ interface Trouble {
 
 /** Worst trouble first. */
 const TROUBLES: readonly Trouble[] = [
+  { mod: "crust", text: "Your donut broke. A crust holds it together.", happened: (run) => run.isShredded },
   { mod: "crust", text: "A crash ended your run.", happened: (run) => run.endedByCrash },
   { mod: "pin", text: "Your donut is lumpy: it hops and slides.", happened: (run) => run.spec.kneading < 0.4 },
   { mod: "jelly", text: "You fell through a hole. Jump right before it.", happened: (run) => run.tally.holes > 0 },

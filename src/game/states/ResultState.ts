@@ -77,6 +77,7 @@ export class ResultState extends GameState {
 
   private static quipFor(run: Run): string {
     if (run.reachedCup) return QUIPS.cup.pick();
+    if (run.isShredded) return QUIPS.shred.pick();
     if (run.oven.isBurnt) return QUIPS.burn.pick();
     if (run.tally.holes > 0) return QUIPS.fall.pick();
     return (run.endedByCrash ? QUIPS.crash : QUIPS.stop).pick();

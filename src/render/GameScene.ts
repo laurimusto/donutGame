@@ -7,6 +7,7 @@ import type { DonutSpec } from "../mods/DonutSpec";
 import type { ModLevels } from "../mods/ModLoadout";
 import type { Outline } from "../physics/Outline";
 import { CameraRig, type CameraMode } from "./CameraRig";
+import { DonutShards } from "./DonutShards";
 import { DonutModel } from "./DonutModel";
 import { GhostPack } from "./ghosts/GhostPack";
 import { KitchenMaterials } from "./KitchenMaterials";
@@ -38,6 +39,7 @@ export class GameScene {
   readonly effects: RunEffects;
 
   private readonly donut: DonutModel;
+  private readonly shards = new DonutShards();
   private readonly slingshot: SlingshotView;
   private readonly ghosts: GhostPack;
   private readonly trail = new TrailView();
@@ -99,6 +101,7 @@ export class GameScene {
     this.run = run;
     this.pull = 0;
     this.effects.follow(run);
+    this.shards.clear();
     this.dress(run.spec, mods, outfit);
     this.slingshot.setUp(run.level, run.slingshot, mods);
     this.street.reset();
@@ -147,6 +150,13 @@ export class GameScene {
     this.effects.celebrate(this.position);
   }
 
+  /** The donut breaks into slices. @param velocity how they fly on, m/s */
+  shred(velocity: Vector3): void {
+    const { shape } = this.run.donut;
+    if (!this.shards.group.parent) this.stage.scene.add(this.shards.group);
+    this.shards.burst(this.donut.solid, this.donut.inside, shape, this.run.donut.size, this.position, this.orientation, velocity);
+  }
+
   set mode(mode: CameraMode) {
     this.camera.mode = mode;
     this.wishLine.mesh.visible = mode === "bench";
@@ -170,6 +180,10 @@ export class GameScene {
     this.soft.position.copy(this.position);
     this.wishLine.mesh.position.copy(this.position);
     this.donut.group.quaternion.copy(this.orientation);
+    const isWhole = !run.isShredded || this.camera.mode === "kitchen" || this.camera.mode === "bench";
+    this.donut.group.visible = isWhole;
+    this.shards.group.visible = !isWhole;
+    this.shards.update(dt, (position) => this.groundAt(position));
 
     const { shape, size: grown } = run.donut;
     const { size } = run;
@@ -177,7 +191,7 @@ export class GameScene {
     const upright = Math.sqrt(Math.max(0, 1 - this.axis.y ** 2));
     const toFloor = shape.tubeRadius + shape.ringRadius * upright;
     const isRolling = run.phase === "rolling" && !run.reachedCup;
-    street.shadow.update(this.position, toFloor, upright, size);
+    street.shadow.update(this.position, isWhole ? toFloor : -99, upright, size);
     this.squash.update(dt, this.soft, toFloor, grown);
     this.markRoad(dt, isRolling);
 

@@ -179,6 +179,13 @@ export class RunEffects implements RunListener {
     this.camera.shake(0.9);
   }
 
+  onShred(velocity: Vector3): void {
+    const { position } = this.run.donut;
+    this.crumbs.burst(BURSTS.sprinkles, position, this.drift.copy(velocity).setY(4), 1.6);
+    for (let i = 0; i < 3; i++) this.crumbs.burst(BURSTS.crumbs, position, this.drift.set(0, 2 + i * 1.5, 0), 2.4);
+    this.camera.shake(1);
+  }
+
   onSplash(): void {
     const { position } = this.run.donut;
     this.street.splash(position);

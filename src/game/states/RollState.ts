@@ -1,6 +1,6 @@
 import { HEAVY } from "../../render/RunEffects";
 import { SlowMotion } from "../SlowMotion";
-import { MathUtils } from "three";
+import { MathUtils, type Vector3 } from "three";
 import type { RoadMood } from "../../level/BoardPlan";
 import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
@@ -135,7 +135,7 @@ export class RollState extends GameState implements RunListener {
     this.callSplits();
 
     if (run.reachedCup || run.phase === "over") this.endWait += real;
-    if (this.endWait > (run.reachedCup ? 3 : 1)) game.go(game.outing.next(game, run));
+    if (this.endWait > (run.reachedCup ? 3 : run.isShredded ? 2 : 1)) game.go(game.outing.next(game, run));
   }
 
   onCoin(...[coin, points]: Parameters<RunListener["onCoin"]>): void {
@@ -217,6 +217,15 @@ export class RollState extends GameState implements RunListener {
     this.game.haptics.tap("heavy");
     const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
     this.game.ui.hud.say(savesLeft > 0 && savesLeft < 20 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
+  }
+
+  onShred(velocity: Vector3): void {
+    this.effects.onShred(velocity);
+    this.game.scene.shred(velocity);
+    this.game.sound.boom();
+    this.game.sound.smash();
+    this.game.haptics.tap("heavy");
+    this.game.ui.hud.say("Crumbs!", 1.6);
   }
 
   onSplash(points: number): void {

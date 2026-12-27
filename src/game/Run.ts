@@ -46,6 +46,8 @@ import { StuntJudge, type Stunt } from "./StuntJudge";
 const JUMP_NOTICE = 0.6;
 const STANDARD_MASS = 69; // kg, the donut without upgrades
 const CRASH_SPEED = 5; // m/s
+/** From this hit on, a donut without shield or crust goes to pieces. */
+const SHRED_SPEED = 15; // m/s
 /** A run that stops this soon after a crash was ended by it. Seconds. */
 const CRASH_MEMORY = 4;
 const STUCK_TIME = 1.6; // s without getting further = the run is over
@@ -92,6 +94,8 @@ export interface RunListener {
   onImpact(speed: number, contact: Contact): void;
   /** The crust, or a shield, bounced over something solid. */
   onSave(savesLeft: number, byShield: boolean): void;
+  /** The donut goes to pieces. `velocity`: how the pieces fly on. */
+  onShred(velocity: Vector3): void;
   onSplash(points: number): void;
 }
 
@@ -168,6 +172,9 @@ export class Run {
   private phaseNow: RunPhase = "held";
   private bridgeNow: Bridge | null = null;
   private crashedSpeed = 0;
+  /** How hard the worst hit of this moment was, m/s. */
+  private hitForce = 0;
+  private shredded = false;
   private speedBefore = 0;
   private leftover = 0;
   private furthest = 0;
@@ -368,6 +375,7 @@ export class Run {
     this.previousOrientation.copy(this.donut.orientation);
     this.speedBefore = this.donut.speed;
     this.level.drive(dt, -this.donut.position.z);
+    if (this.shredded) return;
     if (this.rules.staysUp) this.keepUp();
     this.world.step(dt);
     this.takeSpecialRoads();
@@ -481,7 +489,10 @@ export class Run {
   private reportImpact(speed: number, contact: Contact): void {
     if (!contact.isGround && !contact.target && !SMOOTH.includes(contact.surface)) {
       this.judge.spoil();
-      if (speed > CRASH_SPEED && contact.normal.y < 0.7) this.crashedSpeed = this.speedBefore;
+      if (speed > CRASH_SPEED && contact.normal.y < 0.7) {
+        this.crashedSpeed = this.speedBefore;
+        this.hitForce = Math.max(this.hitForce, speed);
+      }
     }
     this.listener?.onImpact(speed, contact);
   }
@@ -489,7 +500,8 @@ export class Run {
   /** After a crash into something solid. A wall beside the street does not count. */
   private useCrust(): void {
     const speed = this.crashedSpeed;
-    this.crashedSpeed = 0;
+    const force = this.hitForce;
+    this.crashedSpeed = this.hitForce = 0;
     this.lastCrash = this.clock;
     this.tally.crashes++;
     const s = -this.donut.position.z;
@@ -498,11 +510,28 @@ export class Run {
       (one) => Math.abs(one.at - s) < one.halfDepth + 1 && Math.abs(one.x - x) < one.halfSpan + 1,
     );
     const { isShielded } = this.crust;
-    if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) return;
+    if (!hit || !this.crust.catch(this.donut, speed, hit.foot.y + hit.half.y * 2)) {
+      if (force >= SHRED_SPEED && !isShielded && !this.rules.staysUp && !this.splashed) this.shred();
+      return;
+    }
     hit.collider.enabled = false;
     this.lastCrash = -Infinity;
     this.tally.saves++;
     this.listener?.onSave(this.crust.saves, isShielded);
+  }
+
+  /** Nothing is left that could roll. The run ends here. */
+  private shred(): void {
+    this.shredded = true;
+    this.phaseNow = "over";
+    this.crashed = true;
+    this.listener?.onShred(this.readVelocity(new Vector3()));
+    this.donut.setMotion(this.spinNow.set(0, 0, 0), this.spinNow);
+  }
+
+  /** The donut is in pieces. */
+  get isShredded(): boolean {
+    return this.shredded;
   }
 
   /** Flattens everything the donut is about to touch. */

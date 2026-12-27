@@ -76,4 +76,13 @@ const idle = new QuipPile([
   "Fun fact: the hole is calorie-free",
 ]);
 
-export const QUIPS = { loading, crash, stop, fall, burn, cup, idle } as const;
+const shred = new QuipPile([
+  "Good news: more donuts. Bad news: smaller",
+  "Sharing size",
+  "The birds send their thanks",
+  "Now available as cereal",
+  "Some assembly required",
+  "A crust would have helped. Just saying",
+]);
+
+export const QUIPS = { loading, shred, crash, stop, fall, burn, cup, idle } as const;

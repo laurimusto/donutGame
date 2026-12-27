@@ -1,3 +1,4 @@
+import { after, listen, rolling } from "./testRoad";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { Coach } from "../../src/game/Coach";
@@ -139,7 +140,7 @@ describe("a full run", () => {
     const quiet = play({ band: 3 });
     const run = newRun({ band: 3 });
     const noise = () => {};
-    run.listener = { onCoin: noise, onSmash: noise, onPad: noise, onPowerUp: noise, onCrumb: noise, onCrush: noise, onStunt: noise, onBridge: noise, onLuck: noise, onImpact: noise, onSave: noise, onSplash: noise } satisfies RunListener;
+    run.listener = { onCoin: noise, onSmash: noise, onPad: noise, onPowerUp: noise, onCrumb: noise, onCrush: noise, onStunt: noise, onBridge: noise, onLuck: noise, onImpact: noise, onSave: noise, onShred: () => {}, onSplash: noise } satisfies RunListener;
     expect(new Bot(run, 1, seededRandom(4)).play().score).toBe(quiet.score);
   });
 
@@ -191,5 +192,24 @@ describe("Coach", () => {
     const full = Object.fromEntries(MOD_CATALOGUE.map(({ id }) => [id, 15]));
     expect(new Coach(loadout(full)).advise(play({}))).toBeNull();
     expect(new Coach(loadout({ ...full, honey: 14 })).advise(play({}))!.mod.id).toBe("honey");
+  });
+});
+
+describe("A crash at very high speed", () => {
+  const wall = { obstacles: [{ kind: "van" as const, at: 60, x: 0 }] };
+
+  it("breaks the donut into pieces and ends the run", () => {
+    const run = rolling(wall, { speed: 28 });
+    const listener = listen(run);
+    after(run, 3);
+    expect(listener.onShred).toHaveBeenCalledTimes(1);
+    expect(run.isShredded && run.phase === "over" && run.endedByCrash).toBe(true);
+    expect(run.donut.speed).toBe(0);
+  });
+
+  it("leaves a slow donut in one piece, and one with a shield", () => {
+    expect(after(rolling(wall, { speed: 9 }), 6).isShredded).toBe(false);
+    const safe = rolling({ ...wall, powerUps: [{ kind: "shield", at: 30, x: 0 }] }, { speed: 28 });
+    expect(after(safe, 3).isShredded).toBe(false);
   });
 });
