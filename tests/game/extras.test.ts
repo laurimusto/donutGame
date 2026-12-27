@@ -6,6 +6,7 @@ import { Oven } from "../../src/game/Oven";
 import { PlayerProfile, type RunReport } from "../../src/game/PlayerProfile";
 import { QUIPS } from "../../src/game/quips";
 import { SecretDrawer } from "../../src/game/Secrets";
+import { SlowMotion } from "../../src/game/SlowMotion";
 import { StartStyle } from "../../src/game/StartStyle";
 import { TimeBook } from "../../src/game/TimeBook";
 import { traitsOf } from "../../src/level/traits";
@@ -135,4 +136,17 @@ it("the jokes are short enough for a phone, and none is told twice in a row", ()
       last = line;
     }
   }
+});
+
+describe("SlowMotion", () => {
+  it("fades in and out, and never jumps", () => {
+    const slow = new SlowMotion();
+    expect(slow.pass(1 / 60)).toBe(1);
+    slow.start(3);
+    const paces = Array.from({ length: 300 }, () => slow.pass(1 / 60));
+    paces.slice(1).forEach((pace, i) => expect(Math.abs(pace - paces[i]!)).toBeLessThan(0.05));
+    expect(Math.min(...paces)).toBeCloseTo(0.38);
+    expect(paces.filter((pace) => pace < 0.4).length / 60).toBeGreaterThan(2.4);
+    expect(paces.at(-1)).toBe(1);
+  });
 });

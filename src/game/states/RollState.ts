@@ -1,3 +1,4 @@
+import { SlowMotion } from "../SlowMotion";
 import { MathUtils } from "three";
 import type { RoadMood } from "../../level/BoardPlan";
 import type { Bridge } from "../../level/Bridge";
@@ -20,8 +21,8 @@ const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
 /** Everything is this much slower than the clock of the game, so there is time to think. */
 const TEMPO = 0.82;
 const LESSON_TEMPO = 0.7;
-/** Extra slow, for a moment that matters. */
-const SLOW_MOTION = 0.42;
+/** A text of the school stays this long, and time is slow for almost as long. Seconds. */
+const READING = 5;
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
 /** The donut is on its way. The player steers in the way that was chosen. Buttons jump and boost. */
@@ -33,8 +34,7 @@ export class RollState extends GameState implements RunListener {
   private toldAboutIcing = false;
   private toldAboutCrumbs = false;
   private tipsRead = 0;
-  /** Seconds of slow motion that are left. */
-  private slowFor = 0;
+  private readonly slowMotion = new SlowMotion();
   private splitsCalled = 0;
   /** The best time here so far. */
   private readonly record: TimeRecord | null;
@@ -109,12 +109,11 @@ export class RollState extends GameState implements RunListener {
 
   /** Seconds in the game for one second of the player. */
   private get tempo(): number {
-    return (this.run.level.plan.tips ? LESSON_TEMPO : TEMPO) * (this.slowFor > 0 ? SLOW_MOTION : 1);
+    return this.run.level.plan.tips ? LESSON_TEMPO : TEMPO;
   }
 
   override update(real: number): void {
-    const dt = real * this.tempo;
-    this.slowFor = Math.max(0, this.slowFor - real);
+    const dt = real * this.tempo * this.slowMotion.pass(real);
     const { run, game } = this;
     this.time += real;
     const { position, velocity } = run.donut;
@@ -207,14 +206,12 @@ export class RollState extends GameState implements RunListener {
     if (force < 0.18) return;
     this.game.sound.thud(force);
     this.game.haptics.tap(force > 0.55 ? "heavy" : "medium");
-    if (force > 0.7) this.slowFor = 0.5;
   }
 
   onSave(savesLeft: number, byShield: boolean): void {
     this.effects.onSave(savesLeft, byShield);
     if (byShield) this.game.sound.shatter();
     this.game.sound.boing();
-    this.slowFor = 0.6;
     this.game.haptics.tap("heavy");
     const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
     this.game.ui.hud.say(savesLeft > 0 && savesLeft < 20 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
@@ -259,8 +256,8 @@ export class RollState extends GameState implements RunListener {
     if (!tip || this.run.distance < tip.at) return;
     this.tipsRead++;
     const { words } = this.game.controls;
-    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), 4);
-    this.slowFor = 2;
+    this.game.ui.hud.say(tip.text.replace("{steer}", words.steer).replace("{jump}", words.jump), READING);
+    this.slowMotion.start(READING - 1.5);
   }
 
   /** At a quarter, half and three quarters of the street: faster or slower than your best time? */

@@ -2,14 +2,21 @@ import { Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, Matrix4, Me
 import type { MeshWriter } from "../MeshWriter";
 import { FRONT, SceneryPart, type Site } from "./SceneryPart";
 
-/** The sea is this far below the road at the cup. */
-export const SEA_BELOW_CUP = 1.55; // m
+/** The sea is this far below the lowest place of the road. */
+const SEA_BELOW_ROAD = 1.55; // m
 const WAVE_TILE = 9; // m
 const ROCK = new Color("#8d8a86");
 const WHITE = new Color("#f6f1e6");
 const RED = new Color("#c7382d");
 const POST = new Color("#6d5846");
 const up = new Vector3(0, 1, 0);
+
+/** Below every part of the street, so the road never runs under water. */
+function seaLevel({ level }: Site): number {
+  let lowest = Infinity;
+  for (let s = -30; s <= level.plan.length + 40; s += 2) lowest = Math.min(lowest, level.hills.heightAt(s));
+  return lowest - SEA_BELOW_ROAD;
+}
 
 /** Water to the horizon, on the right of the street and behind the cup. */
 export class Sea extends SceneryPart {
@@ -34,7 +41,7 @@ export class Sea extends SceneryPart {
     });
     const sea = new Mesh(new PlaneGeometry(width, depth), water);
     sea.rotation.x = -Math.PI / 2;
-    sea.position.set(0, this.height(site, length) - SEA_BELOW_CUP, -(length / 2));
+    sea.position.set(0, seaLevel(site), -(length / 2));
     let time = 0;
     site.add(sea, (dt) => {
       time += dt;
@@ -84,7 +91,7 @@ export class SeaMarks extends SceneryPart {
   build(site: Site): void {
     const { level, random } = site;
     const { length } = level.plan;
-    const level0 = this.height(site, length) - SEA_BELOW_CUP;
+    const level0 = seaLevel(site);
     for (let s = 60; s < length + 260; s += 62 + random() * 60) {
       const far = 70 + random() * 190;
       this.sail(site, new Vector3(far, level0, -s), 0.9 + random() * 0.9, s);
