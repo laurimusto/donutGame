@@ -12,6 +12,7 @@ import { Surface } from "../physics/Surface";
 import { Aura } from "./Aura";
 import type { CameraRig } from "./CameraRig";
 import { BURSTS, Particles, popIn, type Burst } from "./Particles";
+import { Shockwave } from "./Shockwave";
 import { SpeedLines } from "./SpeedLines";
 import type { Squash } from "./Squash";
 import type { StreetSet } from "./StreetSet";
@@ -39,11 +40,19 @@ const LOOSE = new Map<Surface, Burst>([
   [Surface.Syrup, BURSTS.syrup],
 ]);
 
+/** From this speed on, a hit looks as if something huge came down. Small jumps stay below it. m/s */
+export const HEAVY = 8.8;
+const HEAVIEST = 14;
+const PAUSE = 0.35; // s between two of them
+const PUFFS = 10;
+
 /** Splashes, sparks, shakes and glow: everything that reacts to a run. */
 export class RunEffects implements RunListener {
   readonly group = new Group();
   private readonly crumbs = Particles.crumbs();
   private readonly drops = Particles.drops();
+  private readonly shockwave = new Shockwave();
+  private lastHeavy = -PAUSE;
   private readonly speedLines = new SpeedLines();
   private readonly shield = new Aura(0.8, POWER_UP_TINTS.shield, 0.015);
   private readonly glow = new Aura(0.74, "#ffffff", 0.02);
@@ -60,7 +69,7 @@ export class RunEffects implements RunListener {
     private readonly camera: CameraRig,
     private readonly squash: Squash,
   ) {
-    const parts: Object3D[] = [this.crumbs.mesh, this.drops.mesh, this.speedLines.mesh, this.shield, this.glow];
+    const parts: Object3D[] = [this.crumbs.mesh, this.drops.mesh, this.speedLines.mesh, this.shield, this.glow, this.shockwave.group];
     this.group.add(...parts);
   }
 
@@ -139,9 +148,29 @@ export class RunEffects implements RunListener {
     if (force <= 0) return;
     if (contact.isGround) this.squash.hit(force);
     this.camera.shake(contact.isGround ? force * 0.5 : 0.25 + force * 0.75);
+    if (speed >= HEAVY && this.time - this.lastHeavy > PAUSE) this.crash(speed, contact);
     if (contact.isGround && force < 0.12) return; // a lumpy donut hops all the time
     this.behind(0.35).addScaledVector(contact.normal, 1.2);
     this.crumbs.burst(LOOSE.get(contact.surface) ?? BURSTS.crumbs, contact.point, this.drift, 0.3 + force * 1.2);
+  }
+
+  /** A ring of air, cracks in the road, and a circle of dust that is pushed away. */
+  private crash(speed: number, { point, normal, surface, isGround }: Contact): void {
+    this.lastHeavy = this.time;
+    const share = MathUtils.clamp((speed - HEAVY) / (HEAVIEST - HEAVY), 0, 1);
+    this.shockwave.strike(point, normal, this.run.readVelocity(this.velocity), share, isGround);
+    this.camera.shake(0.75 + 0.25 * share);
+    this.squash.hit(1);
+    if (!isGround) return;
+    const dust = LOOSE.get(surface) ?? BURSTS.dust;
+    this.behind(0.8);
+    const [x, z] = [this.drift.x, this.drift.z];
+    for (let i = 0; i < PUFFS; i++) {
+      const turn = (i / PUFFS) * Math.PI * 2;
+      this.spot.set(point.x + Math.cos(turn) * 0.7, point.y + 0.15, point.z + Math.sin(turn) * 0.7);
+      this.drift.set(x + Math.cos(turn) * (4 + 4 * share), 1.6 + share * 1.4, z + Math.sin(turn) * (4 + 4 * share));
+      this.crumbs.burst(dust, this.spot, this.drift, 0.6 + 0.6 * share);
+    }
   }
 
   onSave(_savesLeft: number, byShield: boolean): void {
@@ -159,6 +188,7 @@ export class RunEffects implements RunListener {
 
   update(dt: number, donut: Vector3, camera: PerspectiveCamera, groundAt: (position: Vector3) => number): void {
     this.time += dt;
+    this.shockwave.update(dt);
     const isRolling = this.run.phase === "rolling";
     const pusher = isRolling ? this.pusher() : null;
     if (pusher) this.lastRush = pusher;

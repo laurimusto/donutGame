@@ -1,3 +1,4 @@
+import { HEAVY } from "../../render/RunEffects";
 import { SlowMotion } from "../SlowMotion";
 import { MathUtils } from "three";
 import type { RoadMood } from "../../level/BoardPlan";
@@ -205,6 +206,7 @@ export class RollState extends GameState implements RunListener {
     const force = MathUtils.clamp(speed / 9, 0, 1);
     if (force < 0.18) return;
     this.game.sound.thud(force);
+    if (speed >= HEAVY) this.game.sound.boom();
     this.game.haptics.tap(force > 0.55 ? "heavy" : "medium");
   }
 

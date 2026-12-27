@@ -133,7 +133,7 @@ no ads at all, which is a good way to start.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.7.1 && git push origin v0.7.1
+git tag v0.7.2 && git push origin v0.7.2
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

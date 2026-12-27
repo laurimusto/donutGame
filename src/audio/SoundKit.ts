@@ -165,6 +165,12 @@ export class SoundKit {
     this.hiss(420, 0.09, 0.3 * force);
   }
 
+  /** Something huge comes down. */
+  boom(): void {
+    this.tone(74, 0.55, 0.6, "sine", 26);
+    this.hiss(190, 0.5, 0.4);
+  }
+
   smash(): void {
     this.hiss(1800, 0.2, 0.34);
     this.tone(260, 0.12, 0.2, "square", 90);
