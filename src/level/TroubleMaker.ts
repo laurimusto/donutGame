@@ -45,6 +45,12 @@ const LAST = 72; // m before the cup
 const FURTHEST_OUT = StreetSection.ROAD - 1.1; // m from the middle
 const TRIES = 12; // for each thing
 const APART = 0.7; // m between two things
+/** So many things side by side are a narrow passage. Nothing else belongs there. */
+const FULL_ROW = 5;
+/** Power-ups closer than this to the last one are taken away, m. Too many of them make a run boring. */
+const BUBBLES_APART = 95;
+/** But the next one must not be further than this, m. */
+const LONGEST_WAIT = 235;
 /** Where things stand on the pavement, metres from the middle of the road. */
 const [KERB_SIDE, HOUSE_SIDE] = [StreetSection.ROAD + 1, StreetSection.WALL - 0.75];
 
@@ -56,6 +62,8 @@ export class TroubleMaker {
   private readonly obstacles: ObstaclePlan[];
   private readonly syrup: SyrupPlan[];
   private readonly way: WayFinder;
+  /** Narrow passages, metres from the slingshot. */
+  private readonly passages: readonly number[];
 
   constructor(
     private readonly street: LevelPlan,
@@ -66,6 +74,7 @@ export class TroubleMaker {
     this.obstacles = [...street.obstacles];
     this.syrup = [...street.syrup];
     this.way = WayFinder.on(street, trouble.clearance);
+    this.passages = street.obstacles.map(({ at }) => at).filter((at) => street.obstacles.filter((other) => Math.abs(other.at - at) < 0.6).length >= FULL_ROW);
   }
 
   fill(): LevelPlan {
@@ -79,7 +88,19 @@ export class TroubleMaker {
     for (const side of [-1, 1]) this.furnish(side);
     const own = this.street.syrup.length;
     const puddles = this.kit.isHot ? { syrup: this.syrup.slice(0, own), lava: this.syrup.slice(own) } : { syrup: this.syrup };
-    return { ...this.street, obstacles: this.obstacles, ...puddles };
+    return { ...this.street, obstacles: this.obstacles, powerUps: this.fewerBubbles(), ...puddles };
+  }
+
+  /** The ones on a bridge always stay. They are the prize for getting there. */
+  private fewerBubbles(): LevelPlan["powerUps"] {
+    const all = [...this.street.powerUps].sort((a, b) => a.at - b.at);
+    let last = -Infinity;
+    return all.filter(({ at, isUp, kind }, i) => {
+      const isOnlyOne = all.every((other, k) => k === i || other.kind !== kind);
+      const isNeeded = isUp || isOnlyOne || at - last > BUBBLES_APART || (all[i + 1]?.at ?? this.street.length) - last > LONGEST_WAIT;
+      if (isNeeded) last = at;
+      return isNeeded;
+    });
   }
 
   /** Tries places until enough of them have worked. More of them are near the end. */
@@ -160,6 +181,7 @@ export class TroubleMaker {
     const isOn = (start: number, end: number, x: number, half: number, before: number, after: number) =>
       to > start - before && from < end + after && right > x - half && left < x + half;
     return !(
+      this.passages.some((at) => to > at - 8 && from < at + 6) ||
       (!isPassing && lanes.some((lane) => isOn(lane.from, lane.to, lane.x, lane.halfWidth + 0.45, 3, 3))) ||
       ramps.some((ramp) => isOn(ramp.at, ramp.at + ramp.length, ramp.x, ramp.width / 2 + 0.5, 12, 14)) ||
       pads.some((pad) => isOn(pad.at, pad.at + SugarPad.LENGTH, pad.x, SugarPad.HALF_WIDTH + 0.4, 9, 8)) ||

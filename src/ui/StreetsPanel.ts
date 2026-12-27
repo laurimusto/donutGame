@@ -6,6 +6,7 @@ import { TripRoute } from "../game/trip/TripRoute";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import type { LevelPlan } from "../level/LevelPlan";
 import { SECRET_STREET, STREETS } from "../level/streets";
+import { EndlessStreet } from "../level/streets/EndlessStreet";
 import { donutSchool } from "../level/streets/donutSchool";
 import { traitsOf } from "../level/traits";
 import { thousands } from "../numbers";
@@ -14,7 +15,7 @@ import { ICONS, TRAIT_ICONS } from "./icons";
 import { RoadTrip } from "../game/trip/RoadTrip";
 import { crumbRow, donutRow, medalRow, Sheet } from "./Panel";
 
-const ALL = [SchoolOuting.ID, DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
+const ALL = [EndlessStreet.ID, SchoolOuting.ID, DailyStreet.ID, TripRoute.ID, ...STREETS.map(({ id }) => id)];
 
 /** The list of streets: what is good and bad about each one, and what there is to win. The school, today's street and the road trip stand on top. */
 export class StreetsPanel extends Sheet {
@@ -56,6 +57,7 @@ export class StreetsPanel extends Sheet {
     const { profile, daily } = view;
     const all = STREETS.length * 3;
     this.write(".total", `${profile.atlas.medals} of ${all} medals\n${profile.challenges.count} of ${all} challenges`);
+    this.showEndless(view);
     this.showTrip(view);
     this.showSchool(view);
     for (const plan of [daily.plan, ...STREETS]) {
@@ -99,6 +101,15 @@ export class StreetsPanel extends Sheet {
     this.write(`${card} h3`, donutSchool.name);
     this.write(`${card} p`, profile.lessons.knows(SchoolOuting.ID) ? "Passed. Nobody checks if you come back" : donutSchool.about);
     this.find(`${card} .list`).hidden = true;
+  }
+
+  private showEndless({ profile, plan }: GameView): void {
+    const card = `#street-${EndlessStreet.ID}`;
+    const best = profile.scores.top(EndlessStreet.ID)[0];
+    this.find(card).classList.toggle("here", plan.id === EndlessStreet.ID);
+    this.find(`${card} .view`).className = "view desert";
+    this.write(`${card} h3`, "Endless Run");
+    this.write(`${card} p`, `New street every time. Roll until you drop${best ? `\nBest ${thousands(best.score)}, ${thousands(profile.scores.furthest(EndlessStreet.ID))} m` : ""}`);
   }
 
   private showTrip({ profile, plan }: GameView): void {

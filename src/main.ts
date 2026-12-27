@@ -14,6 +14,7 @@ import { Tilt } from "./input/Tilt";
 import { Level } from "./level/Level";
 import { STREETS } from "./level/streets";
 import { DailyStreet } from "./level/streets/DailyStreet";
+import { EndlessStreet } from "./level/streets/EndlessStreet";
 import { donutSchool } from "./level/streets/donutSchool";
 import { MOD_CATALOGUE } from "./mods/catalogue";
 import { createHaptics } from "./platform/Haptics";
@@ -40,6 +41,7 @@ async function boot(): Promise<void> {
     const daily = DailyStreet.today();
     const planOf = (street: string) => {
       if (street === DailyStreet.ID) return daily.plan;
+      if (street === EndlessStreet.ID) return EndlessStreet.fresh().plan;
       return (street === TripRoute.ID ? profile.trip?.stop.plan : profile.atlas.find(street)) ?? STREETS[0]!;
     };
     // Whoever has never rolled starts at school.

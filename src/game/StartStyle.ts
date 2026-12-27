@@ -6,9 +6,9 @@ const FULL = 0.98;
 const CALMEST = 0.3;
 
 /**
- * What the player gets for the way the band was pulled. A hard pull gives speed, a
- * good time and more points. A soft one gives a donut that is easy to steer, and more
- * for every coin.
+ * What the player gets for the way the band was pulled. A hard pull gives speed,
+ * distance and a good time. A soft one is the harder way to a good run, so everything
+ * done on it is worth more: points and coins. And the donut is easy to steer.
  */
 export class StartStyle {
   /** 0 = full power, 1 = as soft as possible. */
@@ -35,19 +35,19 @@ export class StartStyle {
 
   /** Picked up coins count this many times. */
   get coinWorth(): number {
-    return 1 + 0.8 * this.calm;
+    return 1 + 0.6 * this.calm;
   }
 
   /** Points for feats count this many times. */
   get pointWorth(): number {
-    return 1 - 0.18 * this.calm;
+    return 1 + 0.5 * this.calm;
   }
 
   /** What it means, in a few words. */
   get text(): string {
-    if (this.calm === 0) return "Full power: top speed, all the points";
+    if (this.calm === 0) return "Full power: top speed, no bonus";
     const coins = Math.round((this.coinWorth - 1) * 100);
     const steering = Math.round((this.steering - 1) * 100);
-    return `Coins +${coins}%, steering +${steering}%, points −${Math.round((1 - this.pointWorth) * 100)}%`;
+    return `Points +${Math.round((this.pointWorth - 1) * 100)}%, coins +${coins}%, steering +${steering}%`;
   }
 }

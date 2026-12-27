@@ -174,21 +174,21 @@ export class ObstacleBuilder {
     for (let i = 0; i < ribs; i++) {
       for (let k = 0; k < around; k++) {
         const isStripe = k === 0 || k === around - 1;
-        paint.quad([point(i + 1, k), point(i, k), point(i, k + 1), point(i + 1, k + 1)], isStripe ? white : colour);
+        paint.quad([point(i, k), point(i + 1, k), point(i + 1, k + 1), point(i, k + 1)], isStripe ? white : colour);
       }
     }
     for (const i of [0, ribs]) {
       const middle = frame.point(0, 0.03, -1.9 + (3.8 * i) / ribs);
       for (let k = 0; k < around; k++) {
         const [a, b] = i === 0 ? [point(i, k), point(i, k + 1)] : [point(i, k + 1), point(i, k)];
-        paint.quad([middle.clone(), b, a, a.clone()], colour, undefined, [0.8, 0.8, 0.8, 0.8]);
+        paint.quad([middle.clone(), a, b, b.clone()], colour, undefined, [0.8, 0.8, 0.8, 0.8]);
       }
     }
-    trim.box(size(0.07, 0.09, 3.6), frame.at(0, 0.8, 0), white);
+    trim.box(size(0.07, 0.09, 2.7), frame.at(0, 0.79, 0), white);
     for (const side of [-1, 1]) {
-      const oar = new CylinderGeometry(0.022, 0.022, 2.3, 6).rotateX(Math.PI / 2);
-      trim.add(oar, frame.at(side * 0.55, 0.72, 0.1, 0.02, side * 0.12), new Color("#d7b27c"));
-      trim.box(size(0.15, 0.02, 0.5), frame.at(side * 0.42, 0.7, 1.35, 0.02, side * 0.12), new Color("#d7b27c"));
+      const oar = new CylinderGeometry(0.022, 0.022, 1.9, 6).rotateX(Math.PI / 2);
+      trim.add(oar, frame.at(side * 0.52, 0.68, 0.1, 0.02, side * 0.12), new Color("#d7b27c"));
+      trim.box(size(0.15, 0.02, 0.5), frame.at(side * 0.42, 0.68, 1.05, 0.02, side * 0.12), new Color("#d7b27c"));
     }
   }
 }

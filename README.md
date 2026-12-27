@@ -4,7 +4,7 @@ Pull a giant donut back in a slingshot, let go, and roll it down the street into
 a cup of coffee. The donut starts out lumpy. You roll it round, or shape it with
 your finger. A short school teaches it. Then come thirteen streets with their own
 good and bad sides, one street that nobody talks about, ghosts to race, challenges,
-time records, a new Daily Street every day, a Road Trip without end, twelve
+time records, a new Daily Street every day, an Endless Run on a new street every time, a Road Trip without end, twelve
 upgrades with fifteen levels each, and pastries that should not roll but do.
 
 TypeScript + Three.js, packaged as an iPhone app with Capacitor.
@@ -105,6 +105,7 @@ and tax details in App Store Connect.
 | --- | --- | --- |
 | Daily Street | Recurring, every day at 00:00 UTC | `donutdownhill.score.daily` |
 | Road Trip | Classic | `donutdownhill.score.road_trip` |
+| Endless Run | Classic | `donutdownhill.score.endless` |
 | Bakery Hill | Classic | `donutdownhill.score.bakery_hill` |
 | Winter Market | Classic | `donutdownhill.score.winter_market` |
 | Candy Forest | Classic | `donutdownhill.score.candy_forest` |
@@ -133,7 +134,7 @@ no ads at all, which is a good way to start.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.7.4 && git push origin v0.7.4
+git tag v0.8.0 && git push origin v0.8.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

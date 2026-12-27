@@ -12,7 +12,7 @@ export const cinnamonCanyon = new StreetDesigner({
   name: "Cinnamon Canyon",
   about: "Sand holds you. Sometimes too much",
   theme: "desert",
-  medals: [8500, 24000, 50000],
+  medals: [8500, 32000, 62000],
   road: Surface.Sand,
   seed: 57,
   kit: STREET_KITS.desert,

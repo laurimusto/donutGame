@@ -1,6 +1,7 @@
 import type { LevelPlan } from "../level/LevelPlan";
 import { SECRET_STREET } from "../level/streets";
 import { DailyStreet } from "../level/streets/DailyStreet";
+import { EndlessStreet } from "../level/streets/EndlessStreet";
 import { donutSchool } from "../level/streets/donutSchool";
 import { Rivals } from "./Rivals";
 import type { ScoreBook } from "./ScoreBook";
@@ -29,7 +30,7 @@ export class StreetAtlas {
    * A street that was played once stays open, also when new ones come in between.
    */
   isOpen(street: string): boolean {
-    if (street === DailyStreet.ID || street === donutSchool.id) return true;
+    if (street === DailyStreet.ID || street === EndlessStreet.ID || street === donutSchool.id) return true;
     if (street === SECRET_STREET) return this.crumbs() >= StreetAtlas.KEY;
     if (street === TripRoute.ID) return this.medals > 0;
     const index = this.streets.findIndex(({ id }) => id === street);

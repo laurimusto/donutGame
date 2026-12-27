@@ -14,11 +14,13 @@ A run takes 15 to 100 seconds.
 | Fourteen streets | Each one has its own good and bad sides, and the street list shows them: snow is slippery but forgives a crash, sand grips but rolls slowly, lava burns, fog and rain hide what is coming, the lake is pure ice. Bronze opens the next one. The last street is secret |
 | Challenges | Three on every street, shown in the street list. One of them is always a race against the clock |
 | Time records | The best time on every street, with the gap to it at 25, 50 and 75 % of the way |
-| Soft or hard start | A hard pull gives top speed and all the points. A soft one gives up to 80 % more for coins, easier steering and quicker jumps, but up to 18 % fewer points |
+| Soft or hard start | A hard pull gives top speed. A soft one gives up to 50 % more points, up to 60 % more for coins, easier steering and quicker jumps |
 | Steering | Swipe, two buttons, or tilting, each in Calm, Normal or Quick. All three choose where the donut goes, not how hard it is pushed, and it straightens itself. So it does not swing |
 | Harder on the way down | The further you roll, the more stands in the way: parked cars, oncoming ones, rolling pins that sweep across, sticky syrup. Every street is harder than the one before. A way past everything always stays open |
 | Special roads | Red ones are risky: an upper floor without rails, with holes that only a jump clears. Reaching the end pays 40 coins, each hole 15, and the last piece has two rows of coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
+| Endless Run | A new street for every run, with your own donut. No cup and no medals: it gets fuller, narrower and flatter until the donut breaks or stops. Only points and metres count |
+| Narrow passages | On harder streets the road is full from house to house, three times in a row, except for one gap of about two metres |
 | Road Trip | No end. Every street is random and has a twist: traffic, fog, low gravity, a giant donut. After every cup you take one of three recipes along. Three donuts, then the trip is over. Again the same donut for everyone |
 | Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Beat all three, and you race your own best run. On a Road Trip you see your last try |
 | Golden crumbs | Three are hidden on every street: on the pavement, high in the air, behind something parked, or on an upper floor. Each one can be found once |
@@ -141,10 +143,10 @@ Rules that keep it clean:
 
 | Player | Moon Cake reached | All 42 medals |
 | --- | --- | --- |
-| Good | after 21 minutes | after 1.9 hours |
-| Average | after 42 minutes | after 4 hours |
-| Average, with double coins | after 27 minutes | after 2.5 hours |
-| Beginner | after 1.3 hours | 30 of 42 after 6.9 hours |
+| Good | after 21 minutes | after 88 minutes |
+| Average | after 32 minutes | after 4.1 hours |
+| Average, with double coins | after 39 minutes | after 2.5 hours |
+| Beginner | after 83 minutes | 30 of 42 after 6.7 hours |
 
 This is time on the road, without the menus. The bot never gets tired and never
 looks away, so expect real people to need longer. One lucky run can move these
@@ -154,14 +156,12 @@ A soft start against full power, on all streets together:
 
 | Player | Pull | Cups | Points | Coins | Crashes |
 | --- | --- | --- | --- | --- | --- |
-| Good | full | 64 of 84 | 53,300 | 547 | 2.6 |
-| Good | half | 64 of 84 | 49,500 | 741 | 2.4 |
-| Average | full | 14 of 84 | 23,900 | 316 | 2.3 |
-| Average | half | 12 of 84 | 19,100 | 373 | 1.9 |
-| Beginner | full | 0 of 84 | 3,800 | 80 | 1.1 |
-| Beginner | half | 0 of 84 | 1,900 | 67 | 0.5 |
+| Average | full | 9 of 84 | 28,500 | 444 | 2.2 |
+| Average | half | 12 of 84 | 30,400 | 502 | 1.8 |
+| Beginner | full | 0 of 84 | 3,000 | 77 | 1.1 |
+| Beginner | half | 0 of 84 | 2,400 | 66 | 0.5 |
 
-So full power wins medals, and a soft start fills the pockets. A beginner with a weak
+So a soft start pays a bit more, for those who can steer. A beginner with a weak
 slingshot still gets further with full power.
 
 Medals run out after a few hours. The Road Trip does not. The middle one of 24 trips:

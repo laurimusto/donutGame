@@ -17,6 +17,8 @@ class Treasure {
     readonly crumb: Crumb,
     private readonly nugget: Mesh,
     private readonly glint: Sprite,
+    /** You see it from here on, m. */
+    private readonly range: number,
   ) {
     this.group.add(nugget, glint);
   }
@@ -29,7 +31,7 @@ class Treasure {
     const { crumb, group, nugget, glint } = this;
     if (crumb.taken) this.popping += dt;
     const ahead = viewer.z - crumb.position.z;
-    group.visible = this.popping < POP_TIME && ahead > -2 && ahead < RANGE;
+    group.visible = this.popping < POP_TIME && ahead > -2 && ahead < this.range;
     if (!group.visible) return;
     const t = this.popping / POP_TIME;
     group.position.copy(crumb.position).lerp(donut, t * t);
@@ -39,7 +41,7 @@ class Treasure {
     const twinkle = 0.55 + 0.45 * Math.sin(time * 5.3 + crumb.index * 2) * Math.sin(time * 3.1);
     glint.scale.setScalar((0.95 + twinkle * 0.7) * Math.max(1, ahead / CLEAR) * (1 + t * 2));
     glint.material.rotation = time * 0.5;
-    glint.material.opacity = (0.45 + 0.55 * twinkle) * (1 - t) * MathUtils.smoothstep(ahead, 1, 5);
+    glint.material.opacity = (0.45 + 0.55 * twinkle) * (1 - t) * MathUtils.smoothstep(ahead, 1, 5) * (1 - MathUtils.smoothstep(ahead, this.range * 0.4, this.range));
   }
 }
 
@@ -49,14 +51,15 @@ export class CrumbView {
   private readonly treasures: Treasure[];
   private time = 0;
 
-  constructor(crumbs: readonly Crumb[]) {
+  /** @param sight how far you can see in the fog, m */
+  constructor(crumbs: readonly Crumb[], sight?: number) {
     const gold = new MeshStandardMaterial({ color: "#ffc53a", metalness: 0.7, roughness: 0.2, emissive: "#d98600", emissiveIntensity: 0.55, flatShading: true });
     const star = crumbs.length > 0 ? CrumbView.star() : null;
     this.treasures = crumbs.map((crumb) => {
       const nugget = new Mesh(CrumbView.nugget(crumb.index), gold);
       nugget.castShadow = true;
       const glint = new Sprite(new SpriteMaterial({ map: star, color: "#ffe9a8", transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false }));
-      return new Treasure(crumb, nugget, glint);
+      return new Treasure(crumb, nugget, glint, sight ? sight * 0.8 : RANGE);
     });
     for (const { group } of this.treasures) this.group.add(group);
   }

@@ -12,7 +12,7 @@ export const frozenLake = new StreetDesigner({
   name: "Frozen Lake",
   about: "Brakes are a summer thing",
   theme: "ice",
-  medals: [16000, 36000, 60000],
+  medals: [15000, 36000, 64000],
   road: Surface.Ice,
   seed: 427,
   kit: STREET_KITS.ice,

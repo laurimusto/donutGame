@@ -12,7 +12,7 @@ export const candyForest = new StreetDesigner({
   name: "Candy Forest",
   about: "Chocolate road, rivers of icing",
   theme: "candy",
-  medals: [4500, 19000, 35000],
+  medals: [4500, 28000, 62000],
   road: Surface.Chocolate,
   coinWorth: 1.5,
   seed: 23,

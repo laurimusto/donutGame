@@ -13,7 +13,7 @@ export const midnightFridge = new StreetDesigner({
   name: "Midnight Fridge",
   about: "What a donut dreams of. You were never here",
   theme: "dream",
-  medals: [20000, 45000, 75000],
+  medals: [20000, 50000, 90000],
   gravity: 5.4,
   road: Surface.Chocolate,
   coinWorth: 2,

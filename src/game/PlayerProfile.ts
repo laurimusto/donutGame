@@ -1,6 +1,7 @@
 import type { ControlId } from "../input/controls/Control";
 import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
+import { EndlessStreet } from "../level/streets/EndlessStreet";
 import { TripRoute } from "./trip/TripRoute";
 import { RoadTrip, type TripOutcome } from "./trip/RoadTrip";
 import { STREETS } from "../level/streets";
@@ -224,6 +225,36 @@ export class PlayerProfile {
       crumbs: { fresh, found: this.crumbs.on(plan.id).size },
       looks: this.wardrobe.trophies.filter((look) => !looksBefore.has(look)),
       opened: this.atlas.open.filter(({ id }) => !wasOpen.has(id)),
+      trip: null,
+      pay,
+    };
+  }
+
+  /** Books an endless run. It has a list of its own, and no medals. */
+  finishEndless(run: FinishedRun, day: string): RunReport {
+    const previousBest = this.scores.best(EndlessStreet.ID);
+    const looksBefore = new Set(this.wardrobe.trophies);
+    const place = this.scores.add(EndlessStreet.ID, { score: run.score, distance: Math.floor(run.distance), day });
+    const facts = this.factsOf(run, EndlessStreet.ID);
+    const missions = this.missions.review(facts);
+    const secrets = this.secrets.review(facts);
+    this.runCount++;
+    const pay = this.payFor(run, { missions, challenges: [], cup: CUP_BONUS, crumbs: 0, daily: null });
+    this.earn(pay.total);
+    return {
+      score: run.score,
+      place,
+      isBest: run.score > previousBest,
+      medalsBefore: 0,
+      medals: 0,
+      next: null,
+      missions,
+      challenges: [],
+      secrets,
+      time: null,
+      crumbs: { fresh: 0, found: 0 },
+      looks: this.wardrobe.trophies.filter((look) => !looksBefore.has(look)),
+      opened: [],
       trip: null,
       pay,
     };

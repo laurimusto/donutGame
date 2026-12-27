@@ -19,7 +19,7 @@ export const bakeryHill: LevelPlan = {
   name: "Bakery Hill",
   about: "Dry road, steep hills, parked cars",
   theme: "spring",
-  medals: [1200, 9000, 24000],
+  medals: [1200, 12000, 30000],
   length: 1180,
   road: Surface.Asphalt,
   // Steep hill, flat road, then up again. The donut needs the speed of one hill

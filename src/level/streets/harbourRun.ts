@@ -10,7 +10,7 @@ const designer = new StreetDesigner({
   name: "Harbour Run",
   about: "Big jumps, wooden jetty, barrels",
   theme: "harbour",
-  medals: [6500, 22000, 45000],
+  medals: [6500, 26000, 52000],
   road: Surface.Asphalt,
   wind: { side: -2.2, along: 0 },
   seed: 31,
