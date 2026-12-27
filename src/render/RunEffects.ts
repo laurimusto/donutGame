@@ -1,5 +1,6 @@
 import { Color, Group, MathUtils, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import type { Run, RunListener } from "../game/Run";
+import type { Bridge } from "../level/Bridge";
 import type { Coin } from "../level/CoinField";
 import type { Crumb } from "../level/CrumbField";
 import type { LuckyGate, LuckyLane } from "../level/LuckyGate";
@@ -130,9 +131,15 @@ export class RunEffects implements RunListener {
 
   onStunt(): void {}
 
-  onBridge(): void {
-    this.camera.kick(10);
-    this.crumbs.burst(BURSTS.sprinkles, this.run.donut.position, this.behind(0.8), 1.2);
+  onBridge({ plan }: Bridge): void {
+    this.camera.kick(plan.hasRails ? 8 : 14);
+    this.crumbs.burst(BURSTS.sprinkles, this.run.donut.position, this.behind(0.8), plan.hasRails ? 1.2 : 2.4);
+    if (!plan.hasRails) this.crumbs.burst(popIn("#ffcf3a"), this.run.donut.position, this.behind(0.85), 2);
+  }
+
+  onLeap(): void {
+    this.crumbs.burst(popIn("#ffcf3a"), this.run.donut.position, this.behind(0.85), 1.4);
+    this.camera.kick(7);
   }
 
   onLuck(gate: LuckyGate, lane: LuckyLane): void {
@@ -188,9 +195,11 @@ export class RunEffects implements RunListener {
 
   onSplash(): void {
     const { position } = this.run.donut;
-    this.street.splash(position);
-    this.drops.burst(BURSTS.coffee, position, this.drift.set(0, 6.5, 0));
-    this.camera.shake(0.7);
+    const force = MathUtils.clamp(this.run.donut.speed / 28, 0.45, 1);
+    this.street.splash(position, force);
+    for (const up of [4, 7.5, 11]) this.drops.burst(BURSTS.coffee, position, this.drift.set(0, up * force, 0));
+    this.crumbs.burst(BURSTS.sprinkles, position, this.drift.set(0, 8 * force, 0), 2);
+    this.camera.shake(1);
   }
 
   update(dt: number, donut: Vector3, camera: PerspectiveCamera, groundAt: (position: Vector3) => number): void {

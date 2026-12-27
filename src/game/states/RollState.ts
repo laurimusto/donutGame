@@ -2,6 +2,7 @@ import { HEAVY } from "../../render/RunEffects";
 import { SlowMotion } from "../SlowMotion";
 import { MathUtils, type Vector3 } from "three";
 import type { RoadMood } from "../../level/BoardPlan";
+import type { DonutBody } from "../../physics/DonutBody";
 import type { Bridge } from "../../level/Bridge";
 import type { Crumb } from "../../level/CrumbField";
 import type { LuckyGate, LuckyLane } from "../../level/LuckyGate";
@@ -24,6 +25,12 @@ const TEMPO = 0.82;
 const LESSON_TEMPO = 0.7;
 /** A text of the school stays this long, and time is slow for almost as long. Seconds. */
 const READING = 5;
+/** What the way into the coffee looked like. */
+const dunkName = ({ axis, speed }: DonutBody): string => {
+  if (Math.abs(axis.y) > 0.6) return "Belly flop!";
+  return speed > 27 ? "Cannonball!" : speed > 17 ? "Slam dunk!" : "Dunked!";
+};
+
 const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
 /** The donut is on its way. The player steers in the way that was chosen. Buttons jump and boost. */
@@ -186,11 +193,19 @@ export class RollState extends GameState implements RunListener {
     this.game.ui.hud.float(`${STUNT_NAMES[stunt.feat]} +${points}`);
   }
 
-  onBridge(bridge: Bridge, points: number): void {
-    this.effects.onBridge(bridge, points);
+  onBridge(bridge: Bridge, points: number, coins: number): void {
+    this.effects.onBridge(bridge, points, coins);
+    if (!bridge.plan.hasRails) this.game.sound.buy();
     this.game.sound.stunt(1);
     this.game.haptics.tap("medium");
-    this.game.ui.hud.float(bridge.plan.hasRails ? `Over the bridge! +${points}` : `Didn't fall! +${points}`);
+    this.game.ui.hud.float(`${bridge.plan.hasRails ? "Over the bridge!" : "Didn't fall!"} +${points}, ${coins} coins`);
+  }
+
+  onLeap(points: number, coins: number): void {
+    this.effects.onLeap(points, coins);
+    this.game.sound.stunt(1);
+    this.game.haptics.tap("light");
+    this.game.ui.hud.float(`Cleared the hole! +${points}, ${coins} coins`);
   }
 
   onLuck(gate: LuckyGate, lane: LuckyLane): void {
@@ -231,9 +246,11 @@ export class RollState extends GameState implements RunListener {
   onSplash(points: number): void {
     this.effects.onSplash(points);
     this.game.scene.mode = "cup";
+    this.game.sound.boom();
     this.game.sound.splash();
+    this.game.ui.hud.splat();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.say(`Dunked! +${points}`, 3);
+    this.game.ui.hud.say(`${dunkName(this.run.donut)} +${points}`, 3);
   }
 
   /** Counts down to the next score on the list, and tells the player when it falls behind. */

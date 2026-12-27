@@ -112,7 +112,7 @@ class OnABridge extends HidingPlace {
     if (!plan) return null;
     const bridge = new Bridge(plan, () => 0);
     const spots = Array.from({ length: 12 }, (_, i) => bridge.top + 6 + ((bridge.to - bridge.top - 12) * i) / 11);
-    const at = this.pick(spots.filter((s) => bridge.carries(bridge.middleAt(s), s) && plan.gaps.every((gap) => Math.abs(gap.at + gap.length / 2 - s) > 5)), random)!;
+    const at = this.pick(spots.filter((s) => bridge.carries(bridge.middleAt(s), s) && plan.gaps.every((gap) => Math.abs(gap.at + gap.length / 2 - s) > gap.length / 2 + 3)), random)!;
     return { at, x: bridge.middleAt(at), height: bridge.liftAt(at) + LOW };
   }
 }

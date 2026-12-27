@@ -36,6 +36,7 @@ const hunt = (level: Level, crumb: Crumb, speed: number): boolean => {
     const { x, z } = run.donut.position;
     const line = freeLine(run, -z, upstairs?.plan.x ?? crumb.position.x, goal);
     run.steering.steer = Math.max(-1, Math.min(1, ((line - x) * 2 - run.donut.velocity.x * 0.9) / 3));
+    if (run.canClearHole) run.jump();
     run.advance(1 / 60);
     if (crumb.taken) return true;
   }

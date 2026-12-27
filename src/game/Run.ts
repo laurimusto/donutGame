@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from "three";
-import type { Bridge } from "../level/Bridge";
+import type { Bridge, BridgeGap } from "../level/Bridge";
 import type { Coin } from "../level/CoinField";
 import type { Crumb } from "../level/CrumbField";
 import type { IcingLane } from "../level/IcingLane";
@@ -64,6 +64,7 @@ const PLAY_SPEED = 1.35;
 const LYING = 0.6;
 const METRES_PER_COIN = 7;
 const COINS_PER_SMASH = 3;
+const COINS_PER_LEAP = 15;
 const BUBBLE_REACH = 1.55; // m, a bit more than bubble and donut together
 /** Outer radius of a donut that is not extra big, m. */
 const STANDARD_RADIUS = 0.55;
@@ -88,7 +89,9 @@ export interface RunListener {
   onCrush(obstacle: Obstacle, points: number): void;
   onStunt(stunt: Stunt, points: number): void;
   /** The donut has reached the end of a bridge. */
-  onBridge(bridge: Bridge, points: number): void;
+  onBridge(bridge: Bridge, points: number, coins: number): void;
+  /** The donut flew over a hole in a bridge. */
+  onLeap(points: number, coins: number): void;
   /** The donut went through a lucky door, and now it sees what it has got. */
   onLuck(gate: LuckyGate, lane: LuckyLane): void;
   onImpact(speed: number, contact: Contact): void;
@@ -171,6 +174,10 @@ export class Run {
   private readonly previousOrientation = new Quaternion();
   private phaseNow: RunPhase = "held";
   private bridgeNow: Bridge | null = null;
+  /** The hole that it flies over. */
+  private holeNow: BridgeGap | null = null;
+  /** Coins that bridges paid. */
+  private bridgeCoins = 0;
   private crashedSpeed = 0;
   /** How hard the worst hit of this moment was, m/s. */
   private hitForce = 0;
@@ -260,7 +267,7 @@ export class Run {
   }
 
   get pickedCoins(): number {
-    return Math.round((this.tally.coins + this.tally.smashes * COINS_PER_SMASH) * this.coinWorth);
+    return Math.round((this.tally.coins + this.tally.smashes * COINS_PER_SMASH + this.bridgeCoins) * this.coinWorth);
   }
 
   get distanceCoins(): number {
@@ -458,14 +465,26 @@ export class Run {
     if (before && !this.bridgeNow && s >= before.to) {
       this.tally.bridges++;
       const points = this.award("bridge", before.worth);
-      this.listener?.onBridge(before, points);
+      this.listener?.onBridge(before, points, this.payForBridge(before.reward));
     }
+    const hole = this.bridgeNow?.holeAt(s) ?? null;
+    if (this.holeNow && !hole && before && (this.bridgeNow || s >= before.to)) {
+      const points = this.award("leap");
+      this.listener?.onLeap(points, this.payForBridge(COINS_PER_LEAP));
+    }
+    this.holeNow = hole;
     for (const gate of level.gates) {
       if (!gate.isReached(s)) continue;
       this.tally.doors++;
       const lane = gate.open(x);
       this.listener?.onLuck(gate, lane);
     }
+  }
+
+  /** Returns how many coins the player really gets. */
+  private payForBridge(coins: number): number {
+    this.bridgeCoins += coins;
+    return Math.round(coins * this.coinWorth);
   }
 
   /** Points for a feat, and the push that some recipes give with it. */

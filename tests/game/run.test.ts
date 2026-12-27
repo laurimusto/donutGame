@@ -140,7 +140,7 @@ describe("a full run", () => {
     const quiet = play({ band: 3 });
     const run = newRun({ band: 3 });
     const noise = () => {};
-    run.listener = { onCoin: noise, onSmash: noise, onPad: noise, onPowerUp: noise, onCrumb: noise, onCrush: noise, onStunt: noise, onBridge: noise, onLuck: noise, onImpact: noise, onSave: noise, onShred: () => {}, onSplash: noise } satisfies RunListener;
+    run.listener = { onCoin: noise, onSmash: noise, onPad: noise, onPowerUp: noise, onCrumb: noise, onCrush: noise, onStunt: noise, onBridge: noise, onLeap: noise, onLuck: noise, onImpact: noise, onSave: noise, onShred: () => {}, onSplash: noise } satisfies RunListener;
     expect(new Bot(run, 1, seededRandom(4)).play().score).toBe(quiet.score);
   });
 

@@ -71,10 +71,20 @@ describe("a bridge", () => {
     expect(safe.tally.falls).toBe(0);
   });
 
-  it("has holes that a fast donut flies over, and a slow one does not", () => {
-    const jump = (speed: number) => after(over({ gaps: [{ at: 90, length: 3.4 }] }, { speed }), 8).tally;
-    expect(jump(20)).toMatchObject({ bridges: 1, falls: 0 });
-    expect(jump(11.5)).toMatchObject({ bridges: 0, falls: 1 });
+  it("has holes that only a jump clears, and pays for the jump", () => {
+    const roll = (speed: number, jumps: boolean) => {
+      const run = over({ gaps: [{ at: 90, length: 7 }] }, { speed });
+      const { onLeap, onBridge } = listen(run);
+      after(run, 8, () => jumps && run.canClearHole && run.jump());
+      return { run, onLeap, onBridge };
+    };
+    for (const speed of [16, 30]) {
+      expect(roll(speed, false).run.tally, `${speed} m/s`).toMatchObject({ bridges: 0, falls: 1, holes: 1 });
+      const { run, onLeap, onBridge } = roll(speed, true);
+      expect(run.tally, `${speed} m/s`).toMatchObject({ bridges: 1, falls: 0 });
+      expect(onLeap).toHaveBeenCalledTimes(1);
+      expect(run.pickedCoins).toBe(onLeap.mock.calls[0]![1] + onBridge.mock.calls[0]![2]);
+    }
   });
 
   it("has no hole that a donut without upgrades cannot jump over, even at 55 km/h", () => {

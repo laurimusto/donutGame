@@ -72,6 +72,7 @@ export class StreetSet {
 
   /** Puts everything back for a new run. */
   reset(): void {
+    this.cup.reset();
     this.coins.reset();
     this.obstacles.reset();
     this.discs.reset();
@@ -88,8 +89,8 @@ export class StreetSet {
     this.coins.pop(coin);
   }
 
-  splash(point: Vector3): void {
-    this.cup.splash(point);
+  splash(point: Vector3, force: number): void {
+    this.cup.splash(point, force);
   }
 
   /** @param isOnIcing the donut is on a stripe right now */

@@ -20,8 +20,8 @@ sketch.coins(160, 196, 0);
 sketch.bubble(262, 0, "giant");
 for (const [at, x] of [[292, -1.8], [296, 1.9], [310, 0]] as const) sketch.solid(at, x);
 // 4. A bridge with rails and one hole.
-const bridge = sketch.bridge(396, 0, { name: "Jump!", length: 74, halfWidth: 2.4, hasRails: true, gaps: [{ at: 42, length: 2.4 }] });
-sketch.coinsOn(bridge, bridge.top - 6, bridge.to - 6);
+const bridge = sketch.bridge(396, 0, { name: "Jump!", length: 74, halfWidth: 2.4, hasRails: true, gaps: [{ at: 42, length: 5 }] });
+sketch.coinsOver(bridge, bridge.top - 6, bridge.to - 6);
 // 5. Three doors.
 sketch.gate(554);
 // 6. Syrup.

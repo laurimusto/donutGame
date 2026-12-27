@@ -2,6 +2,7 @@ import { BufferAttribute, CanvasTexture, CircleGeometry, Color, CylinderGeometry
 import { FinishCup } from "../level/FinishCup";
 import type { Level } from "../level/Level";
 import type { Materials } from "./Materials";
+import { CoffeeSplash } from "./CoffeeSplash";
 import type { Theme } from "./themes/Theme";
 import { MeshWriter } from "./MeshWriter";
 import { SignPainter } from "./SignPainter";
@@ -20,6 +21,7 @@ export class CupView {
   private readonly dropPoint = new Vector3();
   private time = 0;
   private splashAt = -100;
+  private readonly splashView = new CoffeeSplash(FinishCup.RADIUS);
 
   constructor(level: Level, theme: Theme, materials: Materials) {
     const { cup, plan } = level;
@@ -92,11 +94,21 @@ export class CupView {
     this.flat = Float32Array.from(this.coffee.geometry.getAttribute("position").array);
     this.group.add(this.coffee);
     this.addSteam(at(TOP));
+    this.splashView.group.position.copy(cup.centre);
+    this.group.add(this.splashView.group);
   }
 
-  splash(point: Vector3): void {
+  /** The coffee is calm again. */
+  reset(): void {
+    this.splashAt = -100;
+    this.splashView.clear();
+  }
+
+  /** @param force 0..1 */
+  splash(point: Vector3, force: number): void {
     this.splashAt = this.time;
     this.dropPoint.copy(point).sub(this.coffee.position);
+    this.splashView.start(this.dropPoint, force);
   }
 
   update(dt: number, viewerZ: number): void {
@@ -111,6 +123,7 @@ export class CupView {
       puff.scale.setScalar(3 + t * 6);
       puff.material.opacity = Math.sin(t * Math.PI) * 0.34;
     });
+    this.splashView.update(dt);
     if (distance < 60) this.ripple();
   }
 
@@ -118,7 +131,7 @@ export class CupView {
   private ripple(): void {
     const position = this.coffee.geometry.getAttribute("position");
     const since = this.time - this.splashAt;
-    const strength = since < 9 ? Math.exp(-since * 0.55) * 0.34 : 0;
+    const strength = since < 9 ? Math.exp(-since * 0.5) * 0.6 : 0;
     for (let i = 0; i < position.count; i++) {
       const x = this.flat[i * 3]!;
       const y = this.flat[i * 3 + 1]!;

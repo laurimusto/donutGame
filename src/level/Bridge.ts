@@ -35,9 +35,9 @@ export class Bridge {
   /** The way up is this much broader at its foot, on each side. Metres. */
   static readonly MOUTH = 0.55;
   /** A donut that arrives this much too low still gets onto the floor, m. */
-  static readonly STEP = 0.35;
+  static readonly STEP = 0.2;
   /** Behind a hole the floor begins this much lower, m. A donut that dropped a bit rolls up instead of hitting an edge. */
-  private static readonly DIP = 0.3;
+  private static readonly DIP = 0.08;
   /** And this many metres later it is at its full height again. */
   private static readonly DIP_LENGTH = 4.5;
   /** The floor does not swing on its last metres, so you see where you land. */
@@ -69,13 +69,23 @@ export class Bridge {
     return this.plan.hasRails ? 1 : 3;
   }
 
+  /** Coins for the way over it. */
+  get reward(): number {
+    return this.plan.hasRails ? 10 : 40;
+  }
+
   /** Is there a floor to roll on, and not a hole? */
   carries(x: number, s: number): boolean {
     return this.isOverFloor(x, s) && !this.isOverHole(x, s);
   }
 
   isOverHole(x: number, s: number): boolean {
-    return this.isOverFloor(x, s) && this.plan.gaps.some(({ at, length }) => s > at && s < at + length);
+    return this.isOverFloor(x, s) && this.holeAt(s) !== null;
+  }
+
+  /** The hole at this distance from the slingshot. Null where there is floor. */
+  holeAt(s: number): BridgeGap | null {
+    return this.plan.gaps.find(({ at, length }) => s > at && s < at + length) ?? null;
   }
 
   /** Is this spot between the two edges? The floor may have a hole here. */

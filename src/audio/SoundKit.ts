@@ -237,6 +237,8 @@ export class SoundKit {
   splash(): void {
     this.hiss(700, 0.8, 0.55);
     this.tone(160, 0.45, 0.4, "sine", 60);
+    // What flew up comes down again: plop, plop, plop.
+    for (const [i, pitch] of [420, 560, 380, 640, 500].entries()) this.tone(pitch, 0.13, 0.22, "sine", pitch * 2.1, 0.75 + i * 0.17);
     this.buy();
   }
 

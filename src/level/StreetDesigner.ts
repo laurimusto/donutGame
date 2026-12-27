@@ -1,3 +1,4 @@
+import { GRAVITY } from "../physics/forces/Gravity";
 import type { HillPoint } from "./HeightProfile";
 import type { LevelPlan } from "./LevelPlan";
 import { SugarClimb } from "./pieces/SugarClimb";
@@ -49,7 +50,7 @@ export class StreetDesigner {
 
   constructor(private readonly title: StreetTitle) {
     const random = seededRandom(title.seed);
-    this.sketch = new StreetSketch(random, title.kit, title.toughness);
+    this.sketch = new StreetSketch(random, title.kit, title.toughness, Math.sqrt(GRAVITY / (title.gravity ?? GRAVITY)));
     this.side = random() < 0.5 ? -1 : 1;
     this.fall(LAUNCH, 0.12);
   }
