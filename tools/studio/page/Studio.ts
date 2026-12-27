@@ -14,6 +14,7 @@ import { DragInput } from "../../../src/input/DragInput";
 import { Keyboard } from "../../../src/input/Keyboard";
 import { Level } from "../../../src/level/Level";
 import { STREETS } from "../../../src/level/streets";
+import { EndlessStreet } from "../../../src/level/streets/EndlessStreet";
 import { DailyStreet } from "../../../src/level/streets/DailyStreet";
 import { MOD_CATALOGUE } from "../../../src/mods/catalogue";
 import type { ModLevels } from "../../../src/mods/ModLoadout";
@@ -99,6 +100,7 @@ export class Studio {
     const keyboard = new Keyboard(window);
     const game = new Game({
       level, daily, scene, profile,
+      journey: EndlessStreet.fresh(),
       store: { load: async () => null, save: async () => {} },
       rivalTapes,
       till: new Till(new ClosedShop(), PRODUCTS, SMALL_BAG, profile, async () => {}),

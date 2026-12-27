@@ -98,8 +98,10 @@ describe("a bridge", () => {
         for (const hole of bridge.gaps) {
           const from = hole.at - 9;
           run.donut.reset(new Vector3(floor.middleAt(from), floor.floorAt(from) + run.donut.shape.outerRadius, -from));
-          const pace = new Vector3(0, run.level.hills.slopeAt(from), -1).setLength(11.4);
-          run.donut.setMotion(pace, new Vector3(-11.4 / run.donut.shape.outerRadius, 0, 0));
+          // A big gap says so on its board: it needs 75 km/h.
+          const speed = plan.boards.some(({ text, at }) => text === "Big gap" && Math.abs(at - bridge.at) < 3) ? 15.5 : 11.4;
+          const pace = new Vector3(0, run.level.hills.slopeAt(from), -1).setLength(speed);
+          run.donut.setMotion(pace, new Vector3(-speed / run.donut.shape.outerRadius, 0, 0));
           run.advance(1 / 60); // it has to notice that it is upstairs now
           after(run, 1.5, () => {
             if (run.canClearHole) run.jump();

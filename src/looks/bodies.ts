@@ -52,4 +52,12 @@ export const BODIES: readonly Body[] = [
       spec.dragCoefficient *= 1.15;
     },
   },
+  {
+    slot: "body", id: "cosmic", name: "The Infinity Donut", unlock: { by: "secret", hint: "Endless may not be endless" }, shape: "cosmic", good: "Rolls, jumps and turns a bit better", bad: "Nobody will believe you",
+    bake: (spec: DonutSpec) => {
+      spec.rollingResistance *= 0.88;
+      spec.hopSpeed *= 1.08;
+      spec.steering *= 1.08;
+    },
+  },
 ];

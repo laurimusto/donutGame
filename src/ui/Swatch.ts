@@ -20,6 +20,7 @@ const BODY_PICTURES: Record<BodyShape, string> = {
   cinnamon: `<circle r="26" fill="#d9964a"/><path d="M0 0c4-5 10-1 8 5-2 8-14 9-18 0C-15-7-5-17 5-15c13 2 18 15 12 26-7 12-24 13-33 2" stroke="#7a3a12" stroke-width="5" stroke-linecap="round"/>`,
   bun: `<path d="M-24 6h48c0 14-10 18-24 18S-24 20-24 6z" fill="#c98540"/><path d="M-25 5c4-7 12-3 14-7 5 5 17 5 22 0 2 4 10 0 14 7z" fill="#fffaf0"/><path d="M-19-4C-17-20-7-25 0-25s17 5 19 21z" fill="#d9964a"/>${dots("#fff", [[-6, -16], [3, -20], [9, -12], [-1, -10]], 1.6)}`,
   cheese: `<circle r="26" fill="#d99a1c"/><circle r="22" fill="#ffd257"/>${dots("#d99a1c", [[-9, -8], [8, -11], [11, 7], [-5, 11]], 4)}`,
+  cosmic: `<circle r="17" stroke="#7fe9ff" stroke-width="22"/><circle r="17" stroke="#2b1c5e" stroke-width="18"/><circle r="6" fill="#ff7ac8"/><circle r="3" fill="#fff"/>${dots("#fff", [[-15, -9], [2, -18], [16, -4], [9, 14], [-12, 13], [-19, 3]], 1.4)}`,
   tyre: `<circle r="19" stroke="#23222a" stroke-width="16"/><circle r="27" stroke="#3a3944" stroke-width="3" stroke-dasharray="4 3"/><circle r="11" stroke="#b9c4cf" stroke-width="3"/>`,
 };
 

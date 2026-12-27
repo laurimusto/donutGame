@@ -26,7 +26,7 @@ export class PhysicsWorld {
   static readonly STEP = 1 / 240;
 
   readonly footing = new Footing();
-  readonly energy = new EnergyLedger();
+  energy = new EnergyLedger();
   listener: PhysicsListener | null = null;
 
   private readonly finder: ContactFinder;
@@ -47,6 +47,12 @@ export class PhysicsWorld {
   /** From now on the donut loses only this share of the usual speed as it rolls. */
   easeRolling(share: number): void {
     this.rollingShare = share;
+  }
+
+  /** The same donut, on other ground. */
+  goOnFrom({ energy, rollingShare }: PhysicsWorld): void {
+    this.energy = energy;
+    this.rollingShare = rollingShare;
   }
 
   step(dt = PhysicsWorld.STEP): void {

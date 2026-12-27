@@ -11,15 +11,18 @@ A run takes 15 to 100 seconds.
 | Part | What it does for the player |
 | --- | --- |
 | Donut School | The first street of every new player, about one minute. It shows one thing at a time: steer, icing, power-up, jump, lucky door, syrup, coffee. Nobody can get stuck there, and it can be skipped |
-| Fourteen streets | Each one has its own good and bad sides, and the street list shows them: snow is slippery but forgives a crash, sand grips but rolls slowly, lava burns, fog and rain hide what is coming, the lake is pure ice. Bronze opens the next one. The last street is secret |
+| Seventeen streets | Each one has its own good and bad sides, and the street list shows them: snow is slippery but forgives a crash, sand grips but rolls slowly, lava burns, fog and rain hide what is coming, the lake is pure ice. Bronze opens the next one. The last street is secret |
 | Challenges | Three on every street, shown in the street list. One of them is always a race against the clock |
 | Time records | The best time on every street, with the gap to it at 25, 50 and 75 % of the way |
 | Soft or hard start | A hard pull gives top speed. A soft one gives up to 50 % more points, up to 60 % more for coins, easier steering and quicker jumps |
 | Steering | Swipe, two buttons, or tilting, each in Calm, Normal or Quick. All three choose where the donut goes, not how hard it is pushed, and it straightens itself. So it does not swing |
 | Harder on the way down | The further you roll, the more stands in the way: parked cars, oncoming ones, rolling pins that sweep across, sticky syrup. Every street is harder than the one before. A way past everything always stays open |
-| Special roads | Red ones are risky: an upper floor without rails, with holes that only a jump clears. Reaching the end pays 40 coins, each hole 15, and the last piece has two rows of coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
+| Special roads | Red ones are risky: an upper floor without rails, with holes that only a jump clears. Some have one big gap, some are hardly broader than the donut. Reaching the end pays 40 coins, a hole 12 to 26, and the last piece has two rows of coins. Mint ones are safe: a bridge with rails. Purple ones are pure luck: three doors, and nobody knows what is behind them. Luck never costs coins or money |
 | Daily Street | New every day at midnight UTC. Everyone gets the same street **and the same donut**, so money cannot buy a place |
-| Endless Run | A new street for every run, with your own donut. No cup and no medals: it gets fuller, narrower and flatter until the donut breaks or stops. Only points and metres count |
+| Endless Run | Twelve worlds in a random order, joined by tunnels: more than 30 km. Your own donut, no medals. Every world is fuller, narrower and flatter than the last. Whoever reaches the end gets the Infinity Donut, a secret look; the only hint is "Endless may not be endless" |
+| Flying and swinging | Saucers, storm clouds, bees, gulls, ghosts, snowballs, tumbleweed and balls on ropes. Each kind belongs to certain streets |
+| Tunnels | Hollow Swiss rolls with party lights: coins from wall to wall, or rolling pins |
+| Hidden treasure | Under about half of the bridges stands a chest with 60 coins. No sign points to it |
 | Narrow passages | On harder streets the road is full from house to house, three times in a row, except for one gap of about two metres |
 | Road Trip | No end. Every street is random and has a twist: traffic, fog, low gravity, a giant donut. After every cup you take one of three recipes along. Three donuts, then the trip is over. Again the same donut for everyone |
 | Ghosts | Bagel, Pretzel and Croissant roll next to you on every street. Beat all three, and you race your own best run. On a Road Trip you see your last try |
@@ -41,7 +44,7 @@ Why come back? Each of these gives another reason:
   ghost is right there in front of you.
 - **For another evening:** no two Road Trips are the same. 21 recipes and 11 twists
   come in another order every time.
-- **For weeks:** 42 medals, 42 golden crumbs, 42 challenges, a new Daily Street and new missions.
+- **For weeks:** 51 medals, 51 golden crumbs, 51 challenges, a new Daily Street and new missions.
 
 After each run the sheet shows who is next on the list, what slowed the donut
 down, and the one upgrade that would have helped most.
@@ -141,7 +144,7 @@ Rules that keep it clean:
 
 `npm run balance` lets a bot play a whole career. Last result:
 
-| Player | Moon Cake reached | All 42 medals |
+| Player | Moon Cake reached | All medals |
 | --- | --- | --- |
 | Good | after 21 minutes | after 88 minutes |
 | Average | after 32 minutes | after 4.1 hours |

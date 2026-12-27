@@ -10,6 +10,9 @@ import { LavaRivers, LavaRocks, Volcano } from "../scenery/LavaLand";
 import { MoonScape } from "../scenery/MoonScape";
 import { Railing, Sea, SeaMarks } from "../scenery/SeaSide";
 import { StartHouse, TownRow } from "../scenery/Town";
+import { NeonCity } from "../scenery/NeonCity";
+import { SkyRoad } from "../scenery/SkyRoad";
+import { ToyRoom } from "../scenery/ToyRoom";
 import type { LandPoint, Theme } from "./Theme";
 
 /** Gardens that rise a little behind the houses. */
@@ -709,4 +712,53 @@ const dream: Theme = {
   ],
 };
 
-export const THEMES: Record<ThemeId, Theme> = { spring, winter, candy, harbour, desert, autumn, rain, night, lava, moon, beach, ice, fog, dream };
+/** The floor of a child's room. It is late, and nobody has tidied up. */
+const toys: Theme = {
+  ...spring,
+  textures: { surfaces: ["planks"], pictures: ["sky-sunset"] },
+  light: { ...spring.light, sky: "sky-sunset", skyGlow: [1.5, 1.25, 1], sunColour: "#ffe2b0", above: "#ffe9cc", below: "#c98f5a", haze: "#ffdcb0", hazeFrom: 70, mirror: ["#b98656", "#e8483f", "#3f8fe0"] },
+  ground: { ...spring.ground, walk: "planks", walkTint: "#e8c79a", curbTint: "#ffc531", land: "wood", landTint: new Color("#e9c08a"), isLandTinted: false, landLeft: ROLLING, landRight: ROLLING, tracks: 0.03, finish: "wood" },
+  parts: () => [
+    new StartHouse({ colour: "#ffc531", accent: "#e8483f", wall: "plaster" }),
+    new ToyRoom(),
+    new Bunting(["#e8483f", "#3f8fe0", "#ffc531", "#4fb768"]),
+    new SignPoles([-1, 1]),
+    new DistanceSigns("#3f8fe0"),
+    new FlourSacks("#f6e3c0"),
+  ],
+};
+
+const LEVEL: readonly LandPoint[] = [
+  { x: 0, lift: 0.05, shade: 1 },
+  { x: 60, lift: 0.05, shade: 0.9 },
+  { x: 140, lift: -4, shade: 0.7 },
+];
+
+/** The inside of an arcade machine that nobody has switched off since 1984. */
+const neon: Theme = {
+  ...night,
+  textures: { pictures: ["sky-space"] },
+  light: { ...night.light, sky: "sky-space", skyGlow: [3.4, 1.6, 4], sunColour: "#ff9be8", sunPower: 1.5, above: "#6a3fd0", below: "#d03fa8", fill: 1.3, haze: "#1c0a38", hazeFrom: 65, donutLamp: 24, reflections: 1, mirror: ["#2a1450", "#ff3fc8", "#36e6ff"] },
+  ground: { ...night.ground, roadTint: new Color("#6f62a8"), walkTint: "#4a3a80", curbTint: "#2c1e58", land: "asphalt", landTint: new Color("#33245e"), isLandTinted: false, landLeft: LEVEL, landRight: LEVEL, hasMarkings: true, tracks: 0.05, finish: "asphalt" },
+  parts: () => [new StartHouse({ colour: "#3a2470", accent: "#36e6ff", wall: "plaster" }), new NeonCity(), new SignPoles([-1, 1]), new DistanceSigns("#7a1f9a"), new FlourSacks("#b9a4f0")],
+};
+
+/** Land that drops away under the clouds. */
+const DROP: readonly LandPoint[] = [
+  { x: 0, lift: 0.05, shade: 1 },
+  { x: 1.4, lift: -0.6, shade: 1.02 },
+  { x: 8, lift: -5, shade: 1 },
+  { x: 30, lift: -14, shade: 1.02 },
+  { x: 120, lift: -26, shade: 1 },
+];
+
+/** A waffle road, high above everything. */
+const sky: Theme = {
+  ...spring,
+  textures: { surfaces: ["snow"], pictures: ["sky"] },
+  light: { ...spring.light, haze: "#dfe9fb", hazeFrom: 90, above: "#eaf1ff", below: "#ffe6f4", mirror: ["#e2a95c", "#dfe9fb", "#ffd9ec"] },
+  ground: { ...spring.ground, walk: "snow", walkTint: "#fff6fb", curbTint: "#ffe3f0", land: "snow", landTint: new Color("#f7f3ff"), isLandTinted: false, landLeft: DROP, landRight: DROP, hasMarkings: false, tracks: 0.05, finish: "snow" },
+  parts: () => [new StartHouse({ colour: "#ffffff", accent: "#ff8fc0", wall: "plaster" }), new SkyRoad(), new SignPoles([-1, 1]), new DistanceSigns("#ff8fc0"), new FlourSacks("#ffffff")],
+};
+
+export const THEMES: Record<ThemeId, Theme> = { spring, winter, candy, harbour, desert, autumn, rain, night, lava, moon, beach, ice, fog, dream, toys, neon, sky };

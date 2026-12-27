@@ -123,7 +123,7 @@ class TyreBody extends Pastry {
 }
 
 /** Everything that can roll instead of the donut. The donut itself is made in `DonutModel`. */
-export const BODY_BAKERS: Readonly<Record<Exclude<BodyShape, "donut">, () => Pastry>> = {
+export const BODY_BAKERS: Readonly<Record<Exclude<BodyShape, "donut" | "cosmic">, () => Pastry>> = {
   bagel: () => new Bagel(),
   cookie: () => new CookieBody(),
   cinnamon: () => new CinnamonBody(),

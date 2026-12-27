@@ -1,9 +1,12 @@
 import { LuckyGate } from "../LuckyGate";
-import type { StreetSketch } from "../StreetSketch";
+import type { BridgeOrder, StreetSketch } from "../StreetSketch";
 import { StreetPiece } from "./StreetPiece";
 
 /** Free road before every bridge, m. */
 const RUN_UP = 10;
+/** Length of an upper floor, m. */
+const LENGTH = 82;
+const USUAL = 53;
 
 /**
  * Risk: a narrow floor over a crowded road. No rails, holes in the floor, a lot of
@@ -13,22 +16,16 @@ export class UpperFloor extends StreetPiece {
   readonly length = RUN_UP + 110;
 
   /** @param firstHole metres from the foot of the bridge. Where the road climbs, nobody has the speed for one. */
-  constructor(private readonly firstHole = 53) {
+  constructor(private readonly firstHole = USUAL) {
     super();
   }
 
   lay(sketch: StreetSketch, start: number, side: number): void {
     const from = start + RUN_UP;
-    const { toughness } = sketch;
-    // Nobody rolls over it any more, however fast. A jump clears it from 40 km/h on.
-    const hole = (6.5 + toughness * 1.5) * sketch.airTime;
-    const bridge = sketch.bridge(from, side * 2.6, {
-      name: "Upper floor",
-      length: 82,
-      halfWidth: 1.45 - toughness * 0.45,
-      // Far enough apart to be ready for a second jump.
-      gaps: toughness > 0.45 ? [{ at: 36, length: hole }, { at: 68, length: hole }] : [{ at: this.firstHole, length: hole }],
-    });
+    // The first street of all has no surprises.
+    const kind = this.firstHole === USUAL ? sketch.random() : 1;
+    const bridge = sketch.bridge(from, side * 2.6, kind < 0.24 ? this.bigGap(sketch) : kind < 0.48 ? this.plank(sketch) : this.floor(sketch));
+    if (sketch.random() < 0.55) sketch.treasure(bridge, bridge.to - sketch.between(9, 22));
     sketch.coinsOver(bridge, bridge.top - 6, bridge.to - 5);
     sketch.bubbleOn(bridge, bridge.to - 4);
     // Whoever stays down goes through a narrow gap between two rows.
@@ -37,6 +34,28 @@ export class UpperFloor extends StreetPiece {
     for (const [after, x] of [[34, -3.9], [45, 0.4], [56, -3.8], [67, 0.4], [78, -3.9]] as const) {
       sketch.solid(from + after, side * x, sketch.between(-0.25, 0.25));
     }
+  }
+
+  private floor({ toughness, airTime }: StreetSketch): BridgeOrder {
+    // Nobody rolls over it, however fast. A jump clears it from 40 km/h on.
+    const hole = (6.5 + toughness * 1.5) * airTime;
+    return {
+      name: "Upper floor",
+      length: LENGTH,
+      halfWidth: 1.45 - toughness * 0.45,
+      // Far enough apart to be ready for a second jump.
+      gaps: toughness > 0.45 ? [{ at: 36, length: hole }, { at: 68, length: hole }] : [{ at: this.firstHole, length: hole }],
+    };
+  }
+
+  /** One hole, but what a hole. It needs speed. */
+  private bigGap({ toughness, airTime }: StreetSketch): BridgeOrder {
+    return { name: "Big gap", length: LENGTH, halfWidth: 1.8 - toughness * 0.3, gaps: [{ at: 46, length: (9.5 + toughness * 2) * airTime }] };
+  }
+
+  /** Hardly broader than the donut, with one small hole. */
+  private plank({ toughness, airTime }: StreetSketch): BridgeOrder {
+    return { name: "The plank", length: LENGTH, halfWidth: 0.95 - toughness * 0.2, gaps: [{ at: 54, length: 5 * airTime }] };
   }
 }
 
@@ -50,6 +69,7 @@ export class SwingingFloor extends StreetPiece {
     const bridge = sketch.bridge(from, side * 2.4, { name: "Swinging floor", length: 96, halfWidth: 1.6 - toughness * 0.45, toX: side * (0.6 - toughness * 2.6) });
     sketch.coinsOn(bridge, bridge.top - 6, bridge.to - 6);
     sketch.bubbleOn(bridge, bridge.to - 4);
+    if (sketch.random() < 0.4) sketch.treasure(bridge, bridge.to - sketch.between(8, 16));
     for (const [after, x] of [[34, -3.4], [52, -0.8], [70, -3.6], [91, -3]] as const) {
       sketch.solid(from + after, side * x, sketch.between(-0.3, 0.3));
     }
@@ -66,6 +86,7 @@ export class CakeBridge extends StreetPiece {
     const from = start + RUN_UP;
     const bridge = sketch.bridge(from, side * -2.5, { name: "Cake bridge", length: 70, halfWidth: 2, hasRails: true });
     sketch.coinsOn(bridge, bridge.top + 4, bridge.top + 26, 0);
+    if (sketch.random() < 0.4) sketch.treasure(bridge, bridge.to - sketch.between(5, 12));
     for (const at of [12, 26]) for (const shift of [-0.5, 0.5]) sketch.lightOn(bridge, bridge.top + at + shift, shift * 1.6);
     for (const [after, x] of [[31, 0.5], [33, 4.15], [48, 2.1], [58, -3.5], [67, 4.15], [69, 0.5]] as const) {
       sketch.solid(from + after, side * x, sketch.between(-0.12, 0.12));

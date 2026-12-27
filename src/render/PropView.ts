@@ -81,6 +81,7 @@ export class PropView {
       pumpkin: () => this.pumpkin(writer, down),
       popcorn: () => this.popcorn(writer, down),
       cactus: () => writer.add(cactus(), new Matrix4().makeScale(1.15, 1.15, 1.15).setPosition(0, down, 0), new Color("#ffffff")),
+      chest: () => this.chest(writer, down),
       gumdrop: () => writer.add(gumdrop(), new Matrix4().makeScale(0.68, 0.62, 0.68).setPosition(0, down, 0), new Color("#ffffff")),
     };
     draw[kind]();
@@ -168,6 +169,16 @@ export class PropView {
       const loop = new TorusGeometry(0.085, 0.026, 8, 18).scale(1.3, 0.8, 1);
       writer.add(loop, new Matrix4().makeRotationZ(side * 0.35).setPosition(side * 0.1, 0.32, 0), ribbon);
     }
+  }
+
+  /** A pirate would know what to do. */
+  private chest(writer: MeshWriter, down: number): void {
+    const [wood, gold, shine] = [new Color("#8a4f22"), new Color("#ffc53a"), new Color("#ffe27a")];
+    writer.box(size(0.84, 0.4, 0.56), new Matrix4().setPosition(0, down + 0.2, 0), wood);
+    writer.add(new CylinderGeometry(0.28, 0.28, 0.84, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), new Matrix4().makeRotationX(-0.5).setPosition(0, down + 0.44, -0.04), wood);
+    for (const x of [-0.3, 0.3]) writer.box(size(0.09, 0.42, 0.59), new Matrix4().setPosition(x, down + 0.2, 0), gold);
+    writer.box(size(0.16, 0.18, 0.04), new Matrix4().setPosition(0, down + 0.36, 0.29), gold);
+    for (let i = 0; i < 9; i++) writer.add(new SphereGeometry(0.07, 8, 6), new Matrix4().setPosition(-0.32 + i * 0.08, down + 0.43, 0.2 - (i % 3) * 0.06), shine);
   }
 
   private barrel(writer: MeshWriter, down: number): void {

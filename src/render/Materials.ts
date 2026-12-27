@@ -17,6 +17,7 @@ const ROADS = new Map<Surface, { name: SurfaceName; tile: number }>([
   [Surface.Basalt, { name: "basalt", tile: 3.4 }],
   [Surface.Ice, { name: "ice", tile: 5 }],
   [Surface.MoonDust, { name: "moondust", tile: 4 }],
+  [Surface.Waffle, { name: "wafer", tile: 2.6 }],
 ]);
 
 /** Shared materials of one street. One material = one draw call per street block. */

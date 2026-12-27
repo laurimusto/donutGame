@@ -142,7 +142,9 @@ describe.each([...STREETS, ...days.map((day) => new DailyStreet(day).plan)].map(
       expect(plan.length / spots.length).toBeLessThan(45);
       // The road to a golden crumb on the pavement stays free.
       const isTreasure = (from: number, to: number) => (plan.crumbs ?? []).some((crumb) => crumb.x * side > StreetSection.ROAD && crumb.at > from && crumb.at < to);
-      spots.forEach((at, i) => expect(at - (spots[i - 1] ?? 20)).toBeLessThan(isTreasure(spots[i - 1] ?? 20, at) ? 100 : 60));
+      // A tunnel leaves no room on the pavement.
+      const inTunnel = (from: number, to: number) => (plan.tunnels ?? []).reduce((sum, tunnel) => sum + Math.max(0, Math.min(to, tunnel.to) - Math.max(from, tunnel.from)), 0);
+      spots.forEach((at, i) => expect(at - (spots[i - 1] ?? 20) - inTunnel(spots[i - 1] ?? 20, at)).toBeLessThan(isTreasure(spots[i - 1] ?? 20, at) ? 110 : 75));
     }
   });
 

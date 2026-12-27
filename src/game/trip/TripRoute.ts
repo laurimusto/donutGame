@@ -2,6 +2,7 @@ import { Deck } from "../../level/Deck";
 import type { LevelPlan } from "../../level/LevelPlan";
 
 import { FLAT_PIECES } from "../../level/pieces/flat";
+import { TunnelRun } from "../../level/pieces/tunnel";
 import { NarrowPassage } from "../../level/pieces/narrow";
 import { BowlingLane, BubbleChain, WaffleStairs } from "../../level/pieces/party";
 import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../../level/pieces/power";
@@ -24,7 +25,7 @@ export interface TripStop {
 }
 
 const STEEP = [...STEEP_PIECES, new IcingSlide()];
-const FLAT = [...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver(), new BubbleChain(), new BowlingLane(), new WaffleStairs(), new NarrowPassage()];
+const FLAT = [...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver(), new BubbleChain(), new BowlingLane(), new WaffleStairs(), new NarrowPassage(), new TunnelRun()];
 
 /**
  * All streets of one trip, as many as you like. They come from one number, so a

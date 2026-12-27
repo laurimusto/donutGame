@@ -8,37 +8,63 @@ import { BowlingLane, BubbleChain, WaffleStairs } from "../pieces/party";
 import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../pieces/power";
 import { SPECIAL_ROADS } from "../pieces/special";
 import { STEEP_PIECES } from "../pieces/steep";
+import { TunnelRun } from "../pieces/tunnel";
 import { StreetDesigner } from "../StreetDesigner";
 import { STREET_KITS } from "../StreetKits";
-import { helpOn, STREET_LOOKS } from "../streetLooks";
+import { ALL_LOOKS, helpOn, LAST_LOOK, type StreetLook } from "../streetLooks";
 import { TroubleMaker, troubleOf } from "../TroubleMaker";
 import { WayFinder } from "../WayFinder";
 
-/** By the sea the road would start high up in the clouds. */
-const LOOKS = STREET_LOOKS.filter(({ theme }) => theme !== "harbour");
+const HILLS = 12; // for each world
 /** A way past everything has this much room on each side, m. */
 const FREE = 0.42;
-const HILLS = 34;
-/** From this hill on it does not get harder any more. It does not have to. */
-const HARDEST = 22;
+/** The tunnel at the end of a world, and the one that the donut comes out of, m. */
+const TUNNEL = 95;
+const EXIT = 44;
 
 /**
- * A new street for every run, almost eight kilometres long. It gets narrower, fuller and
- * flatter all the way down, so every run ends somewhere on it.
+ * One endless run: twelve worlds, one after another, with a tunnel between each two.
+ * Together they are more than thirty kilometres long, and every one is harder than the
+ * one before. Only the world that is needed gets built, so a long run costs no more than
+ * a short one. The very last world ends in a cup, but the game does not tell.
  */
 export class EndlessStreet {
   static readonly ID = "endless";
+  static readonly WORLDS = 12;
 
-  readonly plan: LevelPlan;
+  private readonly looks: readonly StreetLook[];
 
-  constructor(seed: number) {
+  constructor(readonly seed: number) {
+    const deck = new Deck(ALL_LOOKS, seededRandom(seed));
+    this.looks = [...Array.from({ length: EndlessStreet.WORLDS - 1 }, () => deck.deal()), LAST_LOOK];
+  }
+
+  static fresh(): EndlessStreet {
+    return new EndlessStreet(1 + Math.floor(Math.random() * 1e6));
+  }
+
+  themeOf(number: number): LevelPlan["theme"] {
+    return this.looks[number - 1]!.theme;
+  }
+
+  /** @param number 1 for the first world */
+  world(number: number): LevelPlan {
+    for (let tries = 0; ; tries++) {
+      const plan = this.draw(number, this.seed * 31 + number * 1009 + tries * 77);
+      // Now and then the dice close the road somewhere. Then they are thrown again.
+      if (tries === 4 || new WayFinder(plan, FREE).isOpen) return plan;
+    }
+  }
+
+  private draw(number: number, seed: number): LevelPlan {
     const random = seededRandom(seed);
-    const look = LOOKS[Math.floor(random() * LOOKS.length)]!;
+    const look = this.looks[number - 1]!;
     const kit = STREET_KITS[look.theme];
+    const isLast = number === EndlessStreet.WORLDS;
     const designer = new StreetDesigner({
       id: EndlessStreet.ID,
       name: "Endless Run",
-      about: "New street every time. Roll until you drop",
+      about: "New worlds every time. Roll until you drop",
       ...look,
       medals: [0, 0, 0],
       isEndless: true,
@@ -46,35 +72,28 @@ export class EndlessStreet {
       kit,
     });
     const steep = new Deck([...STEEP_PIECES, new IcingSlide()], random);
-    const easy = new Deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver(), new BubbleChain(), new BowlingLane(), new WaffleStairs()], random);
-    const hard = new Deck([...SPECIAL_ROADS, new NarrowPassage(), new CrateWall(), new NarrowPassage()], random);
+    const easy = new Deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver(), new BubbleChain(), new BowlingLane(), new WaffleStairs(), new TunnelRun()], random);
+    const hard = new Deck([...SPECIAL_ROADS, new NarrowPassage(), new CrateWall(), new NarrowPassage(), new TunnelRun()], random);
     const help = helpOn(look.road);
+    /** How far down the whole way, 0..1. The first worlds get harder fastest. */
+    const hardness = (hill: number) => ((number - 1 + hill / HILLS) / EndlessStreet.WORLDS) ** 0.7;
     for (let i = 0; i < HILLS; i++) {
-      const t = Math.min(1, i / HARDEST);
-      designer.toughness = t;
+      const t = hardness(i);
+      designer.toughness = Math.min(1, t * 1.25);
       designer.hill(
-        { steep: MathUtils.lerp(0.34, 0.3, t), flat: MathUtils.lerp(0.03, -0.015, t) + help, climb: MathUtils.lerp(4, 14, t), climbGrade: MathUtils.lerp(0.11, 0.15, t) },
+        { steep: MathUtils.lerp(0.34, 0.3, t), flat: MathUtils.lerp(0.03, -0.018, t) + help, climb: MathUtils.lerp(4, 15, t), climbGrade: MathUtils.lerp(0.11, 0.155, t) },
         steep.deal(),
-        i % 2 ? hard.deal() : easy.deal(),
+        // Something hard comes more and more often.
+        random() < 0.3 + 0.6 * t ? hard.deal() : easy.deal(),
       );
     }
-    const [start, end] = [troubleOf(0), troubleOf(11)];
-    const trouble = {
-      parked: [start.parked[0], end.parked[1]],
-      rollers: [0, end.rollers[1]],
-      traffic: [0, end.traffic[1]],
-      syrup: [start.syrup[0], end.syrup[1]],
-      pavement: [start.pavement[0], end.pavement[1]],
-      clearance: end.clearance,
-    } as const;
-    this.plan = new TroubleMaker(designer.finish(), kit, trouble, random).fill();
-  }
-
-  /** Now and then the dice close the road somewhere. Then they are thrown again. */
-  static fresh(random: () => number = Math.random): EndlessStreet {
-    for (let tries = 4; ; tries--) {
-      const street = new EndlessStreet(1 + Math.floor(random() * 1e6));
-      if (tries === 0 || new WayFinder(street.plan, FREE).isOpen) return street;
-    }
+    const [from, to] = [troubleOf(hardness(0) * 15), troubleOf(hardness(HILLS) * 15)];
+    const rise = (key: "parked" | "rollers" | "traffic" | "syrup" | "pavement" | "flyers") => [(from[key][0] + from[key][1]) / 2, (to[key][0] + to[key][1]) / 2] as const;
+    const trouble = { parked: rise("parked"), rollers: rise("rollers"), traffic: rise("traffic"), syrup: rise("syrup"), pavement: rise("pavement"), flyers: rise("flyers"), clearance: to.clearance };
+    const street = designer.finish(isLast ? 0 : TUNNEL);
+    const tunnels = [...(street.tunnels ?? [])];
+    if (number > 1) tunnels.push({ from: 2, to: EXIT });
+    if (!isLast) tunnels.push({ from: street.length - TUNNEL, to: street.length + 6 });
+    return new TroubleMaker({ ...street, leadsOn: !isLast, tunnels }, kit, trouble, random).fill();
   }
 }

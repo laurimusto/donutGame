@@ -2,6 +2,7 @@ import { seededRandom } from "../../seededRandom";
 import { Deck } from "../Deck";
 import type { LevelPlan } from "../LevelPlan";
 import { FLAT_PIECES } from "../pieces/flat";
+import { TunnelRun } from "../pieces/tunnel";
 import { NarrowPassage } from "../pieces/narrow";
 import { CarPark, CoinStorm, IcingRiver, IcingSlide, MarshmallowLeap } from "../pieces/power";
 import { LuckyRoads, SPECIAL_ROADS } from "../pieces/special";
@@ -74,7 +75,7 @@ export class DailyStreet {
     });
     const steep = new Deck([...STEEP_PIECES, new IcingSlide(), new LuckyRoads()], random);
     const special = new Deck(SPECIAL_ROADS, random);
-    const flat = new Deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver(), new NarrowPassage()], random);
+    const flat = new Deck([...FLAT_PIECES, new CarPark(), new CoinStorm(), new MarshmallowLeap(), new IcingRiver(), new NarrowPassage(), new TunnelRun()], random);
     for (let i = 0; i < HILLS; i++) {
       const shape = { steep: 0.3 + random() * 0.04, flat: 0.013 + help + random() * 0.012, climb: 8.5 + random() * 3 };
       designer.hill(shape, steep.deal(), i % 2 ? special.deal() : flat.deal());

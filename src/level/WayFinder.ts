@@ -9,6 +9,8 @@ const ROW = 2; // m along the street
 const COLUMN = 0.3; // m across
 /** Columns to the side on one row: 0.3 m on 2 m of road. Even a donut without upgrades can steer that. */
 const SLIDE = 1;
+/** Every street should leave this much room on each side, m. */
+const LEAST = 0.42;
 const EDGE = StreetSection.ROAD - 0.3; // m, a donut rolls this close to the curb
 const COLUMNS = Math.floor((EDGE * 2) / COLUMN) + 1;
 
@@ -46,7 +48,8 @@ export class WayFinder {
   /** For a street that is full already: with as much of the wished clearance as there is. */
   static on(street: LevelPlan, wished: number): WayFinder {
     const finder = new WayFinder(street, wished);
-    return finder.isOpen || wished < 0.4 ? finder : WayFinder.on(street, wished - 0.1);
+    if (finder.isOpen || wished < 0.4) return finder;
+    return WayFinder.on(street, wished > LEAST ? Math.max(LEAST, wished - 0.1) : wished - 0.1);
   }
 
   /** Is there a way from the slingshot to the cup? */

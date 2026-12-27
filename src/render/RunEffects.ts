@@ -105,6 +105,12 @@ export class RunEffects implements RunListener {
     this.camera.shake(0.32);
   }
 
+  onTreasure({ position }: Prop): void {
+    for (const up of [0.6, 1]) this.crumbs.burst(popIn("#ffcf3a"), position, this.behind(up), 2.6);
+    this.squash.hit(0.8);
+    this.camera.kick(10);
+  }
+
   onPad(): void {
     this.crumbs.burst(BURSTS.caramel, this.run.donut.position, this.behind(0.7), 1.6);
     this.camera.kick(12);

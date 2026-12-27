@@ -5,12 +5,13 @@ import type { WallPlan } from "./EclairWall";
 import type { LanePlan } from "./IcingLane";
 import type { PropPlan } from "./LevelPlan";
 import type { GatePlan } from "./LuckyGate";
-import { fitsUnderBridge, Obstacle, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
+import { fitsUnderBridge, Obstacle, type FlyerKind, type ObstacleKind, type ObstaclePlan } from "./Obstacle";
 import { POWER_UP_KINDS, type PowerUpKind, type PowerUpPlan } from "./PowerUpField";
 import type { PropKind } from "./Prop";
 import type { RampPlan } from "./Ramp";
 import { StreetSection } from "./StreetSection";
 import type { PadPlan } from "./SugarPad";
+import type { TunnelPlan } from "./Tunnel";
 import type { SyrupPlan } from "./SyrupPuddle";
 
 /** The things that belong on one kind of street. */
@@ -23,6 +24,8 @@ export interface StreetKit {
   solid: readonly ObstacleKind[];
   /** Can come towards the donut. Leave it out where nobody drives. */
   cars?: readonly ObstacleKind[];
+  /** Things that fly, swing or roll around here. */
+  flyers?: readonly FlyerKind[];
   /** Stands on the pavements. */
   pavement: readonly ObstacleKind[];
   /** How high the waffles are, 1 = normal. Less where every jump goes far anyway. */
@@ -66,6 +69,7 @@ export class StreetSketch {
   readonly gates: GatePlan[] = [];
   readonly walls: WallPlan[] = [];
   readonly boards: BoardPlan[] = [];
+  readonly tunnels: TunnelPlan[] = [];
   private cards: PowerUpKind[] = ["espresso"];
 
   constructor(
@@ -216,6 +220,18 @@ export class StreetSketch {
   /** A board over the start of a road, `width` metres broad. */
   board(at: number, x: number, width: number, text: string, mood: RoadMood): void {
     this.boards.push({ at, x: x * SPREAD, width, text, mood });
+  }
+
+  tunnel(from: number, to: number): void {
+    this.tunnels.push({ from, to });
+  }
+
+  /** Under the floor of a bridge, where nobody looks. */
+  treasure(bridge: Bridge, at: number): void {
+    // Beside the pillars, not behind one.
+    const x = bridge.middleAt(at) + (bridge.plan.halfWidth > 1.5 ? 0 : Math.sign(bridge.middleAt(at)) * -0.95);
+    this.props.push({ kind: "chest", at, x });
+    this.coinRows.push({ from: at - 9, to: at - 3, fromX: x, toX: x, count: 4 });
   }
 
   /** A wall along the road. */

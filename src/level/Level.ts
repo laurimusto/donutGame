@@ -19,6 +19,7 @@ import { Ramp } from "./Ramp";
 import { StreetGround } from "./StreetGround";
 import { StreetSection } from "./StreetSection";
 import { SugarPad } from "./SugarPad";
+import { Tunnel } from "./Tunnel";
 import { SyrupPuddle } from "./SyrupPuddle";
 import { seededRandom } from "../seededRandom";
 
@@ -37,6 +38,7 @@ export class Level implements ColliderSource {
   readonly bridges: readonly Bridge[];
   readonly gates: readonly LuckyGate[];
   readonly walls: readonly EclairWall[];
+  readonly tunnels: readonly Tunnel[];
   /** Sorted by distance from the slingshot. */
   readonly obstacles: readonly Obstacle[];
   readonly ground: StreetGround;
@@ -61,6 +63,7 @@ export class Level implements ColliderSource {
     this.bridges = plan.bridges.map((bridge) => new Bridge(bridge, streetAt));
     this.gates = plan.gates.map((gate) => new LuckyGate(gate, (x, s) => this.placeAt(x, s)));
     this.walls = [...plan.walls.map((wall) => new EclairWall(wall, streetAt)), ...this.gates.flatMap(({ walls }) => walls)];
+    this.tunnels = (plan.tunnels ?? []).map((tunnel) => new Tunnel(tunnel, streetAt));
     const lucky = this.gates.flatMap(({ lanes }) => lanes);
     this.pads = [...plan.pads.map((pad) => new SugarPad(pad)), ...lucky.flatMap(({ pads }) => pads)];
     this.syrup = [...plan.syrup.map((puddle) => new SyrupPuddle(puddle)), ...lucky.map(({ syrup }) => syrup)];
@@ -121,7 +124,7 @@ export class Level implements ColliderSource {
   private fillBlocks(): void {
     for (const { collider, range } of this.obstacles) this.addCollider(collider, range);
     for (const row of this.funnel.colliders) this.addCollider(row);
-    const long = [...this.walls, ...this.bridges.flatMap(({ walls }) => walls)];
+    const long = [...this.walls, ...this.bridges.flatMap(({ walls }) => walls), ...this.tunnels.flatMap(({ walls }) => walls)];
     for (const wall of long) this.addCollider(wall, wall);
     for (const prop of this.props) this.addCollider(prop.collider);
     this.addCollider(this.cup.collider);

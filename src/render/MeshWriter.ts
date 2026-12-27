@@ -13,7 +13,9 @@ type Uv = readonly [number, number];
  * One big mesh is much cheaper to draw on a phone than hundreds of small ones.
  */
 export class MeshWriter {
-  private readonly positions: number[] = [];
+  private positions: number[] = [];
+  /** Where every corner was written, for parts that move later. */
+  private home: Float32Array | null = null;
   private readonly normals: number[] = [];
   private readonly uvs: number[] = [];
   private readonly colours: number[] = [];
@@ -26,14 +28,14 @@ export class MeshWriter {
 
   /** Corners so far. */
   get size(): number {
-    return this.positions.length / 3;
+    return (this.home ?? this.positions).length / 3;
   }
 
   /** Moves corners of the finished mesh, measured from where they were written. */
   move(from: number, to: number, matrix: Matrix4): void {
     const position = this.built!.getAttribute("position") as BufferAttribute;
     for (let i = from; i < to; i++) {
-      corner.fromArray(this.positions, i * 3).applyMatrix4(matrix);
+      corner.fromArray(this.home!, i * 3).applyMatrix4(matrix);
       position.setXYZ(i, corner.x, corner.y, corner.z);
     }
     position.addUpdateRange(from * 3, (to - from) * 3);
@@ -116,6 +118,10 @@ export class MeshWriter {
     geometry.setIndex(new BufferAttribute(big ? new Uint32Array(this.indices) : new Uint16Array(this.indices), 1));
     geometry.computeBoundingSphere();
     this.built = geometry;
+    // The lists would take five times the memory of the mesh.
+    this.home = new Float32Array(this.positions);
+    this.positions = [];
+    for (const list of [this.normals, this.uvs, this.colours, this.indices]) list.length = 0;
     return geometry;
   }
 }
