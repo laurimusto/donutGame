@@ -17,8 +17,6 @@ export interface Target {
   /** What stands behind "120 to", such as "Bagel". */
   readonly name: string;
   readonly score: number;
-  /** What to call out when it is passed. */
-  readonly cheer: string;
 }
 
 /**
@@ -70,8 +68,8 @@ export abstract class Outing {
   /** Scores to pass on the way, lowest first. */
   get targets(): readonly Target[] {
     const best = this.profile.scores.best(this.id);
-    const rivals = this.rivals?.all.map(({ name, score }) => ({ name, score, cheer: `You passed ${name}!` })) ?? [];
-    const own = best > 0 ? [{ name: "your best", score: best + 1, cheer: "New best!" }] : [];
+    const rivals = this.rivals?.all.map(({ name, score }) => ({ name, score })) ?? [];
+    const own = best > 0 ? [{ name: "your best", score: best + 1 }] : [];
     return [...rivals, ...own].sort((a, b) => a.score - b.score);
   }
 

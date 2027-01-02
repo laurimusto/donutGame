@@ -14,6 +14,7 @@ import type { DonutMod } from "../mods/DonutMod";
 import type { Haptics } from "../platform/Haptics";
 import type { Leaderboard } from "../platform/Leaderboard";
 import type { Sharer } from "../platform/Sharer";
+import type { StepCounter } from "../platform/StepCounter";
 import type { GameScene } from "../render/GameScene";
 import type { SaveStore } from "../save/SaveStore";
 import type { Till } from "../shop/Till";
@@ -53,6 +54,8 @@ export interface GameParts {
   haptics: Haptics;
   leaderboard: Leaderboard;
   sharer: Sharer;
+  /** Where new players stop. */
+  steps: StepCounter;
   till: Till;
   curtain: Curtain;
   sound: SoundKit;
@@ -70,6 +73,7 @@ export class Game implements GameView {
   readonly haptics: Haptics;
   readonly leaderboard: Leaderboard;
   readonly sharer: Sharer;
+  private readonly steps: StepCounter;
   readonly till: Till;
   readonly sound: SoundKit;
   readonly ui: GameUi;
@@ -108,6 +112,7 @@ export class Game implements GameView {
     this.haptics = parts.haptics;
     this.leaderboard = parts.leaderboard;
     this.sharer = parts.sharer;
+    this.steps = parts.steps;
     this.till = parts.till;
     this.curtain = parts.curtain;
     this.sound = parts.sound;
@@ -210,10 +215,19 @@ export class Game implements GameView {
   finish(run: Run): RunReport {
     const { outing } = this;
     const report = outing.finish(run);
+    this.countStep(run);
     this.save();
     this.isBreakDue ||= this.breaks.isDue(report, performance.now() / 1000);
     if (outing.isForTheWorld(report)) void this.leaderboard.submit(outing.id, report.trip?.total ?? report.score);
     return report;
+  }
+
+  private countStep(run: Run): void {
+    const { steps, profile, outing } = this;
+    if (outing instanceof SchoolOuting) {
+      if (run.reachedCup) steps.reach("school");
+    } else if (profile.runs === 1) steps.reach("run-1");
+    else if (profile.runs === 3) steps.reach("run-3");
   }
 
   /** Buys the next level of an upgrade with coins. */

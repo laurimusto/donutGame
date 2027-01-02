@@ -32,7 +32,9 @@ export class UpperFloor extends StreetPiece {
     sketch.lane(from + 30, from + 78, side * -1.6);
     sketch.coins(from + 32, from + 56, side * -1.6);
     for (const [after, x] of [[34, -3.9], [45, 0.4], [56, -3.8], [67, 0.4], [78, -3.9]] as const) {
-      sketch.solid(from + after, side * x, sketch.between(-0.25, 0.25));
+      const turn = sketch.between(-0.25, 0.25);
+      // And nothing stands in the middle there.
+      if (x < 0 || this.firstHole === USUAL) sketch.solid(from + after, side * x, turn);
     }
   }
 

@@ -35,8 +35,9 @@ export class TextureBaker {
         .toFile(join(this.folder, `${name}-colour.webp`));
     }
     await image(this.normals(texture, heights), 3)
-      .jpeg({ quality: 84, chromaSubsampling: "4:4:4", mozjpeg: true })
-      .toFile(join(this.folder, `${name}-normal.jpg`));
+      .resize(width / texture.bumpsShrink, height / texture.bumpsShrink)
+      .webp({ quality: 80, smartSubsample: true, effort: 6 })
+      .toFile(join(this.folder, `${name}-normal.webp`));
     if (texture.writesRoughness) {
       await image(roughness, 1)
         .resize(width / 2, height / 2)

@@ -10,6 +10,9 @@ import type { Run } from "../Run";
 import type { Bowl } from "../trip/Recipe";
 import { Outing } from "./Outing";
 
+/** In the first runs this many crashes do not end the run. */
+const SPARES = 3;
+
 /** One of the streets with medals. */
 export class StreetOuting extends Outing {
   private readonly holders: Rivals;
@@ -28,10 +31,15 @@ export class StreetOuting extends Outing {
     return this.profile.loadout;
   }
 
-  /** The body that the player has chosen rolls here. */
+  /** The body that the player has chosen rolls here. Somebody new gets a hand with it. */
   override bake(): Bowl {
     const bowl = super.bake();
     if (this.isOwnDonut) this.profile.wardrobe.outfit.body.bake(bowl.spec);
+    if (this.isOwnDonut && this.profile.newcomer.isHeld) {
+      bowl.rules.staysUp = true;
+      bowl.spec.crustSaves += SPARES;
+      bowl.spec.crustKeeps = Math.max(0.9, bowl.spec.crustKeeps);
+    }
     return bowl;
   }
 
@@ -39,8 +47,9 @@ export class StreetOuting extends Outing {
     return this.holders;
   }
 
-  /** Bagel, Pretzel and Croissant. Whoever has beaten them all races against the own best run. */
+  /** Bagel, Pretzel and Croissant. Whoever has beaten them all races against the own best run. New players have the road for themselves. */
   override get racers(): readonly Racer[] {
+    if (!this.profile.newcomer.isSettled) return [];
     const isFirst = this.holders.after(this.profile.scores.best(this.id)) === null;
     const own = this.ownBest;
     if (isFirst && own.length > 0) return own;
@@ -51,7 +60,8 @@ export class StreetOuting extends Outing {
     const best = this.profile.scores.best(this.id);
     const next = this.holders.after(best);
     const goal = next ? `${next.name}: ${thousands(next.score)}` : "You beat everyone here";
-    return best ? `You: ${thousands(best)}\n${goal}` : this.welcome(goal);
+    if (!this.profile.newcomer.isSettled) return "";
+    return best ? goal : this.welcome(goal);
   }
 
   finish(run: Run): RunReport {

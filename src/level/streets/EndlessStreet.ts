@@ -89,7 +89,7 @@ export class EndlessStreet {
     }
     const [from, to] = [troubleOf(hardness(0) * 15), troubleOf(hardness(HILLS) * 15)];
     const rise = (key: "parked" | "rollers" | "traffic" | "syrup" | "pavement" | "flyers") => [(from[key][0] + from[key][1]) / 2, (to[key][0] + to[key][1]) / 2] as const;
-    const trouble = { parked: rise("parked"), rollers: rise("rollers"), traffic: rise("traffic"), syrup: rise("syrup"), pavement: rise("pavement"), flyers: rise("flyers"), clearance: to.clearance };
+    const trouble = { parked: rise("parked"), rollers: rise("rollers"), traffic: rise("traffic"), syrup: rise("syrup"), pavement: rise("pavement"), flyers: rise("flyers"), clearance: to.clearance, quiet: from.quiet };
     const street = designer.finish(isLast ? 0 : TUNNEL);
     const tunnels = [...(street.tunnels ?? [])];
     if (number > 1) tunnels.push({ from: 2, to: EXIT });

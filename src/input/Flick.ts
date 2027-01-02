@@ -1,7 +1,7 @@
-const DISTANCE = 42; // px
+const DISTANCE = 54; // px
 const TIME = 0.16; // s
 /** It has to go up much more than to the side, or steering would set it off. */
-const STEEPNESS = 1.6;
+const STEEPNESS = 2.2;
 
 interface Touch {
   time: number;

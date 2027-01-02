@@ -22,3 +22,4 @@
 .wheel svg { width: 52px; height: 52px; }
 .wheel .held i { background: var(--icing); transform: scale(.93); }
 .has-wheel .actions { bottom: calc(var(--bottom) + 134px); }
+.controls .lead a { color: var(--cocoa-soft); }

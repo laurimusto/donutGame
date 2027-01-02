@@ -20,6 +20,7 @@ import { MOD_CATALOGUE } from "./mods/catalogue";
 import { createHaptics } from "./platform/Haptics";
 import { createLeaderboard } from "./platform/Leaderboard";
 import { createSharer } from "./platform/Sharer";
+import { StepCounter, stepSender } from "./platform/StepCounter";
 import { GameScene } from "./render/GameScene";
 import { TextureLibrary } from "./render/TextureLibrary";
 import { BrowserSaveStore, NativeSaveStore } from "./save/stores";
@@ -49,13 +50,17 @@ async function boot(): Promise<void> {
     const isNew = saved === null || (profile.runs === 0 && !profile.lessons.knows(donutSchool.id));
     const level = new Level(isNew ? donutSchool : planOf(profile.street));
     const rivalTapes = new RivalTapes("ghosts/");
-    const [scene] = await Promise.all([
+    // The shop and the ads get ready while the pictures load.
+    const [scene, , shop, ads] = await Promise.all([
       GameScene.create(canvas, new TextureLibrary("textures/"), level, (done) => (curtain.progress = done)),
       rivalTapes.load(level.plan.id),
+      createShop(PRODUCTS),
+      createAds(document.body),
     ]);
-    const till = new Till(await createShop(PRODUCTS), PRODUCTS, SMALL_BAG, profile, () => store.save(profile.toSave()));
+    const till = new Till(shop, PRODUCTS, SMALL_BAG, profile, () => store.save(profile.toSave()));
     const keyboard = new Keyboard(window);
     const tilt = new Tilt(window);
+    const steps = new StepCounter(stepSender(import.meta.env.VITE_COUNT_URL ?? ""), profile.lessons);
     const game = new Game({
       level,
       daily,
@@ -70,11 +75,12 @@ async function boot(): Promise<void> {
       input: new DragInput(canvas),
       keyboard,
       controls: new ControlKit(tilt, keyboard),
-      ads: await createAds(document.body),
+      ads,
       breaks: new AdBreaks(profile),
       haptics: createHaptics(),
       leaderboard: createLeaderboard(),
       sharer: createSharer(import.meta.env.VITE_SHARE_LINK ?? ""),
+      steps,
       uiRoot: document.querySelector<HTMLElement>("#ui")!,
     });
 
@@ -90,6 +96,10 @@ async function boot(): Promise<void> {
     if (import.meta.env.DEV) Object.assign(window, { game });
     game.start();
     curtain.rise();
+    if (isNew) {
+      steps.welcome();
+      await store.save(profile.toSave());
+    }
   } catch (error) {
     console.error(error);
     curtain.fail("The 3D view could not start. Close the game and open it again.");

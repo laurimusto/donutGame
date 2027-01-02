@@ -106,8 +106,10 @@ describe("the player's own ghosts", () => {
 
 describe("who rolls next to the player", () => {
   const tapes = [roll().tape, roll().tape, roll().tape];
+  /** Somebody who has rolled a few times. */
+  const regular = (runs = 5) => new PlayerProfile(MOD_CATALOGUE, { ...new PlayerProfile(MOD_CATALOGUE).toSave(), runs });
   const withBest = (score: number) => {
-    const profile = new PlayerProfile(MOD_CATALOGUE);
+    const profile = regular();
     if (score) profile.scores.add(bakery.id, { score, distance: 500, day: DAY });
     profile.tapes.keep(bakery.id, tapes[0]!, DAY);
     return new StreetOuting(profile, bakery, tapes);
@@ -119,9 +121,11 @@ describe("who rolls next to the player", () => {
     expect(names(bakery.medals[1])).toEqual(["Bagel", "Pretzel", "Croissant"]);
     expect(names(bakery.medals[2])).toEqual(["Your best"]);
     // Somebody who won gold before the game kept the best runs.
-    const veteran = new PlayerProfile(MOD_CATALOGUE);
+    const veteran = regular();
     veteran.scores.add(bakery.id, { score: bakery.medals[2], distance: 1000, day: DAY });
     expect(new StreetOuting(veteran, bakery, tapes).racers).toHaveLength(3);
+    // New players have the road for themselves.
+    expect(new StreetOuting(regular(2), bakery, tapes).racers).toHaveLength(0);
   });
 
   it("counts down to the next score, and the own best stands in between", () => {

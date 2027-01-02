@@ -9,9 +9,11 @@ import { CoffeeStains } from "./CoffeeStains";
 import { Lens } from "./Lens";
 import { COIN, Panel } from "./Panel";
 
-const MOST_FLOATS = 3;
+const MOST_FLOATS = 1;
 /** km/h gained or lost per second before the arrow shows it. */
 const FEELS_FASTER = 3;
+/** A combo below this is nothing to look at yet. */
+const COMBO = 3;
 
 /** Numbers and buttons you see while the donut rolls. */
 export class Hud extends Panel {
@@ -34,7 +36,7 @@ export class Hud extends Panel {
       "section",
       "hud",
       `<div class="dark"></div>
-       <p class="speed"><b>0</b><i></i><span>km/h</span></p>
+       <p class="speed"><b>0</b><i></i></p>
        <ul class="powers"></ul>
        <p class="score"><b>0</b></p>
        <p class="picked">${COIN}<b>0</b></p>
@@ -63,6 +65,19 @@ export class Hud extends Panel {
         action();
       });
     }
+  }
+
+  /** Only what a new player needs: the score, the way to the coffee, and the jump button. */
+  set isPlain(isPlain: boolean) {
+    this.root.classList.toggle("plain", isPlain);
+  }
+
+  /** A score on the list is beaten. */
+  cheer(): void {
+    const score = this.find(".score");
+    score.classList.remove("cheer");
+    void score.offsetWidth; // starts the animation again
+    score.classList.add("cheer");
   }
 
   /** Two buttons to steer with, for whoever wants them. */
@@ -178,7 +193,7 @@ export class Hud extends Panel {
     this.noteTimer = window.setTimeout(() => this.find(".note").classList.remove("on"), seconds * 1000);
   }
 
-  /** Text that pops up and fades, such as "+40". New ones push the old ones up. */
+  /** Points that pop up and fade, such as "+40". One at a time. */
   float(text: string): void {
     const floats = this.find(".floats");
     const element = document.createElement("span");
@@ -238,8 +253,8 @@ export class Hud extends Panel {
 
   private showCombo(factor: number, left: number): void {
     const combo = this.find(".combo");
-    combo.hidden = factor < 2;
-    if (factor < 2) {
+    combo.hidden = factor < COMBO;
+    if (factor < COMBO) {
       this.lastFactor = 1;
       return;
     }

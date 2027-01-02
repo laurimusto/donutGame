@@ -37,6 +37,8 @@ export abstract class Texture {
   readonly height: number = 1024;
   /** How strongly dips are darkened. */
   readonly cavity: number = 0.35;
+  /** The relief is saved this many times smaller. For things that nobody sees from close by. */
+  readonly bumpsShrink: number = 1;
   readonly writesColour: boolean = true;
   readonly writesRoughness: boolean = true;
 

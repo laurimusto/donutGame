@@ -6,3 +6,4 @@ out/
 *.log
 clips/
 .env*.local
+server/count/counts.json

@@ -54,3 +54,6 @@
 .streets .challenges .met { color: var(--cocoa); }
 .streets .challenges .met i { border: 0; background: radial-gradient(circle, transparent 0 21%, var(--gold) 23% 55%, #d98a00 58%); }
 .streets .locked .traits { opacity: .75; }
+
+/* A short list. The street where the player is tells the rest. */
+.streets .body > li:not(.here) :is(.traits, .challenges) { display: none; }

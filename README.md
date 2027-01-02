@@ -36,6 +36,17 @@ Before the launch, drag to the side or use the arrows to look around.
 To try the shop without paying, put `VITE_SHOP=test` in a file named `.env.local`.
 `VITE_ADS=test` in the same file shows pretend ads.
 
+## Counting where new players stop
+
+The game can count four steps: loaded, tutorial done, first run, third run. It sends
+only the name of the step. It is off until it has an address:
+
+1. Put the folder `server/count` on any web hosting with PHP 7.4 or newer. PHP needs to be allowed to write in it.
+2. On GitHub: Settings, Secrets and variables, Actions, Variables. Add `COUNT_URL` with the https address of that folder, with a slash at the end. The next build uses it.
+
+Open the address in a browser to see the totals. Everybody who knows it can see them too.
+`public/privacy.html` tells players about it.
+
 ## Two branches
 
 `main` is what players see: every push to it puts a new version online. Work on
@@ -137,7 +148,7 @@ no ads at all, which is a good way to start.
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.9.0 && git push origin v0.9.0
+git tag v0.10.0 && git push origin v0.10.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

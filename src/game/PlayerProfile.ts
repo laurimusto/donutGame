@@ -3,6 +3,7 @@ import type { LevelPlan } from "../level/LevelPlan";
 import { DailyStreet } from "../level/streets/DailyStreet";
 import { EndlessStreet } from "../level/streets/EndlessStreet";
 import { TripRoute } from "./trip/TripRoute";
+import { Newcomer } from "./Newcomer";
 import { RoadTrip, type TripOutcome } from "./trip/RoadTrip";
 import { STREETS } from "../level/streets";
 import type { AnyCosmetic } from "../looks/Cosmetic";
@@ -155,6 +156,11 @@ export class PlayerProfile {
 
   get runs(): number {
     return this.runCount;
+  }
+
+  /** How new this player is. */
+  get newcomer(): Newcomer {
+    return new Newcomer(this.runCount);
   }
 
   get hasDoubleCoins(): boolean {

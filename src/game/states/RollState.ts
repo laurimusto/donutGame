@@ -11,15 +11,17 @@ import type { Contact } from "../../physics/Contact";
 import { Surface } from "../../physics/Surface";
 import type { Game } from "../Game";
 import { GameState } from "../GameState";
+import { Guide } from "../Guide";
+import type { Newcomer } from "../Newcomer";
 import type { Target } from "../outings/Outing";
 import type { TimeRecord } from "../TimeBook";
 import type { Run, RunListener } from "../Run";
 
 /** What the colours of the special roads mean. */
 const MOOD_LESSONS: Readonly<Record<RoadMood, string>> = {
-  risk: "Red is risky: many coins, easy to fall",
-  safe: "Green is safe",
-  luck: "Purple is pure luck. Pick a door!",
+  risk: "Red: risky, more coins",
+  safe: "Green: safe",
+  luck: "Pick a door!",
 };
 /** It gets dark this far before the end of a world, m. */
 const DUSK = 62;
@@ -27,14 +29,14 @@ const DUSK = 62;
 const TEMPO = 0.82;
 const LESSON_TEMPO = 0.7;
 /** A text of the school stays this long, and time is slow for almost as long. Seconds. */
-const READING = 5;
+const READING = 4;
+/** From this share of a score on, the HUD counts down to it. */
+const CLOSE = 0.8;
 /** What the way into the coffee looked like. */
 const dunkName = ({ axis, speed }: DonutBody): string => {
   if (Math.abs(axis.y) > 0.6) return "Belly flop!";
   return speed > 27 ? "Cannonball!" : speed > 17 ? "Slam dunk!" : "Dunked!";
 };
-
-const STUNT_NAMES = { close: "Close!", over: "Over it!", air: "Big air!" } as const;
 
 /** The donut is on its way. The player steers in the way that was chosen. Buttons jump and boost. */
 export class RollState extends GameState implements RunListener {
@@ -45,10 +47,11 @@ export class RollState extends GameState implements RunListener {
   /** 1 for the first world of an endless run. */
   private world = 1;
   private isMovingOn = false;
-  private toldAboutIcing = false;
   private toldAboutCrumbs = false;
   private tipsRead = 0;
   private readonly slowMotion = new SlowMotion();
+  private readonly newcomer: Newcomer;
+  private readonly guide: Guide;
   private splitsCalled = 0;
   /** The best time here so far. */
   private readonly record: TimeRecord | null;
@@ -60,6 +63,8 @@ export class RollState extends GameState implements RunListener {
     readonly run: Run,
   ) {
     super(game);
+    this.newcomer = game.profile.newcomer;
+    this.guide = new Guide(game.outing.isOwnDonut ? this.newcomer.help : 0);
     this.targets = [...game.outing.targets];
     this.record = game.outing.donuts === null ? game.profile.times.of(game.outing.id) : null;
   }
@@ -70,12 +75,13 @@ export class RollState extends GameState implements RunListener {
     this.game.scene.mode = "chase";
     this.game.ui.hud.place = this.game.outing.donuts === null ? "" : `${this.game.outing.title}, `;
     this.game.ui.hud.follow(this.game.outing.racers);
+    this.game.ui.hud.isPlain = !this.newcomer.isSettled;
     this.game.ui.hud.open();
     const { controls, profile, ui } = this.game;
     controls.current.begin();
     controls.buttons.begin();
     ui.hud.hasWheel = controls.current.id === "buttons";
-    if (profile.runs < 3 && !this.run.level.plan.tips) ui.hud.say(`${controls.words.steer} to steer`, 3.2);
+    if (profile.runs < 2 && !this.run.level.plan.tips) ui.hud.say(controls.words.steer, 2.6);
   }
 
   /** In the endless run every street ends in a tunnel. Its dark hides that the next one is being built. */
@@ -143,7 +149,7 @@ export class RollState extends GameState implements RunListener {
 
   /** Seconds in the game for one second of the player. */
   private get tempo(): number {
-    return this.run.level.plan.tips ? LESSON_TEMPO : TEMPO;
+    return this.run.level.plan.tips ? LESSON_TEMPO : MathUtils.lerp(TEMPO, LESSON_TEMPO, this.newcomer.help);
   }
 
   override update(real: number): void {
@@ -151,7 +157,7 @@ export class RollState extends GameState implements RunListener {
     const { run, game } = this;
     this.time += real;
     const { position, velocity } = run.donut;
-    run.steering.steer = this.wheelWish ?? game.controls.steer({ x: position.x, drift: velocity.x, power: run.steering.power }, dt);
+    run.steering.steer = this.wheelWish ?? game.controls.steer({ x: position.x, drift: velocity.x, power: run.steering.power }, dt) + this.guide.nudge(run);
     run.advance(dt);
 
     const { footing } = run.world;
@@ -160,7 +166,6 @@ export class RollState extends GameState implements RunListener {
     game.sound.icing(run.isOnIcing);
     game.ui.hud.update(run, dt);
     this.watchTargets();
-    this.teachIcing(footing.surface);
     this.teachCrumbs();
     this.teachRoads();
     this.teachJump();
@@ -188,14 +193,14 @@ export class RollState extends GameState implements RunListener {
     this.effects.onTreasure(chest, coins);
     this.game.sound.fanfare();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.say(`Hidden treasure! +${coins} coins`, 2);
+    this.game.ui.hud.say(`Treasure! +${coins}`, 1.6);
   }
 
   onPad(...[pad, points]: Parameters<RunListener["onPad"]>): void {
     this.effects.onPad(pad, points);
     this.game.sound.boost();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.float(`Sugar rush! +${points}`);
+    this.game.ui.hud.float(`+${points}`);
   }
 
   onPowerUp(...[powerUp, points, bubble]: Parameters<RunListener["onPowerUp"]>): void {
@@ -203,7 +208,8 @@ export class RollState extends GameState implements RunListener {
     this.game.sound.power(powerUp.kind);
     if (powerUp.kind === "bounce") this.game.sound.boing();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.float(powerUp.title);
+    // The chip at the side shows the same picture from now on. Its name is needed only once.
+    if (this.game.profile.lessons.isNew(`power-${powerUp.kind}`)) this.game.ui.hud.say(powerUp.title, 1.2);
   }
 
   onCrumb(crumb: Crumb): void {
@@ -212,19 +218,19 @@ export class RollState extends GameState implements RunListener {
     this.game.haptics.tap("heavy");
     const { crumbs } = this.run.level;
     const found = crumbs.items.filter(({ taken }) => taken).length;
-    this.game.ui.hud.say(`Golden crumb! ${found} of ${crumbs.items.length}`, 2.4);
+    this.game.ui.hud.say(`Golden crumb ${found}/${crumbs.items.length}`, 1.6);
   }
 
   onCrush(...[obstacle, points]: Parameters<RunListener["onCrush"]>): void {
     this.effects.onCrush(obstacle, points);
     this.game.sound.crush();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.float(`Crushed! +${points}`);
+    this.game.ui.hud.float(`+${points}`);
   }
 
   onStunt(...[stunt, points]: Parameters<RunListener["onStunt"]>): void {
     this.game.sound.stunt(stunt.feat === "close" ? 0 : 1);
-    this.game.ui.hud.float(`${STUNT_NAMES[stunt.feat]} +${points}`);
+    this.game.ui.hud.float(`+${points}`);
   }
 
   onBridge(bridge: Bridge, points: number, coins: number): void {
@@ -232,14 +238,14 @@ export class RollState extends GameState implements RunListener {
     if (!bridge.plan.hasRails) this.game.sound.buy();
     this.game.sound.stunt(1);
     this.game.haptics.tap("medium");
-    this.game.ui.hud.float(`${bridge.plan.hasRails ? "Over the bridge!" : "Didn't fall!"} +${points}, ${coins} coins`);
+    this.game.ui.hud.float(`+${points}`);
   }
 
   onLeap(points: number, coins: number): void {
     this.effects.onLeap(points, coins);
     this.game.sound.stunt(1);
     this.game.haptics.tap("light");
-    this.game.ui.hud.float(`Cleared the hole! +${points}, ${coins} coins`);
+    this.game.ui.hud.float(`+${points}`);
   }
 
   onLuck(gate: LuckyGate, lane: LuckyLane): void {
@@ -264,8 +270,7 @@ export class RollState extends GameState implements RunListener {
     if (byShield) this.game.sound.shatter();
     this.game.sound.boing();
     this.game.haptics.tap("heavy");
-    const saved = byShield ? "Saved by the shield!" : "Saved by the crust!";
-    this.game.ui.hud.say(savesLeft > 0 && savesLeft < 20 && !byShield ? `${saved} ${savesLeft} left` : saved, 1.4);
+    this.game.ui.hud.say("Saved!", 1);
   }
 
   onShred(velocity: Vector3): void {
@@ -284,19 +289,20 @@ export class RollState extends GameState implements RunListener {
     this.game.sound.splash();
     this.game.ui.hud.splat();
     this.game.haptics.tap("heavy");
-    this.game.ui.hud.say(`${dunkName(this.run.donut)} +${points}`, 3);
+    this.game.ui.hud.say(dunkName(this.run.donut), 2.4);
   }
 
-  /** Counts down to the next score on the list, and tells the player when it falls behind. */
+  /** Counts down to the next score on the list, but only when it is close. A glow on the score says that it is done. */
   private watchTargets(): void {
     const { hud } = this.game.ui;
     const next = this.targets[0];
     // At the coffee the result sheet tells the rest.
-    const isShown = next !== undefined && !this.run.reachedCup;
-    hud.goal = isShown ? { name: next.name, points: next.score - this.run.score } : null;
-    if (!isShown || this.run.score < next.score) return;
+    const isOpen = next !== undefined && !this.run.reachedCup;
+    const isClose = isOpen && this.newcomer.isSettled && this.run.score > next.score * CLOSE;
+    hud.goal = isClose ? { name: next.name, points: next.score - this.run.score } : null;
+    if (!isOpen || this.run.score < next.score) return;
     this.targets.shift();
-    hud.say(next.cheer, 1.8);
+    hud.cheer();
     this.game.sound.buy();
   }
 
@@ -334,25 +340,19 @@ export class RollState extends GameState implements RunListener {
   /** Before the first hole in an upper floor. */
   private teachJump(): void {
     const { run, game } = this;
-    if (!run.level.plan.tips && run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`A hole! ${game.controls.words.jump} to jump`, 2);
+    if (!run.level.plan.tips && run.holeAhead < run.donut.speed * 1.3 && game.profile.lessons.isNew("jump")) game.ui.hud.say(`${game.controls.words.jump}!`, 1.8);
   }
 
   /** Until the first one is found, the game tells where to look. */
   private teachCrumbs(): void {
     const { run, game } = this;
-    if (this.toldAboutCrumbs || game.profile.crumbs.total > 0 || run.crumbs.length > 0) return;
+    if (!this.newcomer.isSettled || this.toldAboutCrumbs || game.profile.crumbs.total > 0 || run.crumbs.length > 0) return;
     const { x, z } = run.donut.position;
     const near = run.level.crumbs.items.find(({ position, taken }) => !taken && z - position.z > 0 && z - position.z < 62);
     if (!near) return;
     this.toldAboutCrumbs = true;
     const side = near.position.x - x;
     const where = run.level.plan.crumbs![near.index]!.height > 2 ? "up in the air" : Math.abs(side) < 1.5 ? "straight ahead" : side < 0 ? "on the left" : "on the right";
-    game.ui.hud.say(`A golden crumb, ${where}!`, 2);
-  }
-
-  private teachIcing(surface: Surface): void {
-    if (this.toldAboutIcing || this.run.level.plan.tips || this.game.profile.runs > 1 || surface !== Surface.Icing) return;
-    this.toldAboutIcing = true;
-    this.game.ui.hud.say("Pink icing pushes you: stay on it!", 2.4);
+    game.ui.hud.say(`Golden crumb, ${where}`, 1.8);
   }
 }
