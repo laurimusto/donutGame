@@ -22,8 +22,6 @@ export abstract class DonutMod {
     readonly title: string,
     /** The annoying thing it fixes, as a short question. */
     readonly problem: string,
-    /** What it does about it. */
-    readonly fix: string,
     private readonly firstPrice: number,
   ) {}
 

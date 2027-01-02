@@ -26,7 +26,11 @@ export interface Trouble {
   pavement: Rise;
   /** Free road on each side of the way that always stays open, m. Less is harder. */
   clearance: number;
+  /** Nothing is added before this, metres from the slingshot. */
+  quiet: number;
 }
+
+const FIRST = 105; // m from the slingshot
 
 /** How hard a street is, as numbers. Grade 0 is the first street, 9 the last one, and there is no end. Below 0 there is less of everything. */
 export const troubleOf = (grade: number): Trouble => {
@@ -40,10 +44,10 @@ export const troubleOf = (grade: number): Trouble => {
     syrup: [(1.5 + g * 0.4) * share, (6 + g * 0.6) * share],
     pavement: [38 - g, 24 - g],
     clearance: Math.max(0.42, 0.95 - g * 0.06),
+    quiet: Math.max(FIRST, 300 - g * 195),
   };
 };
 
-const FIRST = 105; // m from the slingshot
 const LAST = 72; // m before the cup
 const FURTHEST_OUT = StreetSection.ROAD - 1.1; // m from the middle
 const TRIES = 12; // for each thing
@@ -109,12 +113,13 @@ export class TroubleMaker {
 
   /** Tries places until enough of them have worked. More of them are near the end. */
   private scatter([start, end]: Rise, put: (at: number) => boolean): void {
-    const length = this.street.length - FIRST - LAST;
+    const { quiet } = this.trouble;
+    const length = this.street.length - quiet - LAST;
     let wanted = Math.round((((start + end) / 2) * length) / 1000);
     for (let left = wanted * TRIES; left > 0 && wanted > 0; left--) {
       const share = this.random();
       if (this.random() * Math.max(start, end) > start + (end - start) * share) continue;
-      if (put(FIRST + share * length)) wanted--;
+      if (put(quiet + share * length)) wanted--;
     }
   }
 

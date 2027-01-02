@@ -19,7 +19,7 @@ export class ControlsPanel extends Sheet {
          <ul role="radiogroup" aria-label="How to steer">${IDS.map((id) => `<li><button class="way" role="radio" data-way="${id}"><i>${ICONS[id]}</i><b></b></button></li>`).join("")}</ul>
          <p class="about" role="status"></p>
          <div class="feel" role="radiogroup" aria-label="How quickly it answers">${FEELS.map(({ name }, i) => `<button role="radio" data-feel="${i}">${name}</button>`).join("")}</div>
-         <p class="lead">Too jumpy? Take Calm. Too slow? Take Quick.</p>
+         <p class="lead"><a href="https://laurimusto.github.io/donutGame/privacy.html" target="_blank" rel="noopener">Privacy</a></p>
        </div>
        <footer><button class="btn" data-leave>Done</button></footer>`,
     );

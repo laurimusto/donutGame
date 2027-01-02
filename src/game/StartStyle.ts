@@ -43,11 +43,8 @@ export class StartStyle {
     return 1 + 0.5 * this.calm;
   }
 
-  /** What it means, in a few words. */
+  /** What it is good for, in a few words. */
   get text(): string {
-    if (this.calm === 0) return "Full power: top speed, no bonus";
-    const coins = Math.round((this.coinWorth - 1) * 100);
-    const steering = Math.round((this.steering - 1) * 100);
-    return `Points +${Math.round((this.pointWorth - 1) * 100)}%, coins +${coins}%, steering +${steering}%`;
+    return this.calm === 0 ? "Top speed" : `Easier steering, coins +${Math.round((this.coinWorth - 1) * 100)}%`;
   }
 }

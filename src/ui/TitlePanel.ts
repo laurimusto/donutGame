@@ -28,7 +28,7 @@ export class TitlePanel extends Panel {
        <ul class="goals" aria-label="Missions"></ul>
        <div class="power" aria-hidden="true"><i></i><b></b><small></small></div>
        <div class="foot">
-         <p class="hint"><span class="finger">${ICONS.finger}</span>Pull the donut back, then let go<small>Swipe to the side to look around</small></p>
+         <p class="hint"><span class="finger">${ICONS.finger}</span><span class="words">Pull back, let go</span></p>
          <button class="btn small lesson" data-endless hidden>Endless Run</button>
          <button class="btn small lesson" data-lesson hidden>Tutorial, 1 minute</button>
          <nav>
@@ -56,12 +56,14 @@ export class TitlePanel extends Panel {
     this.write(".street b", outing.title);
     this.write(".street small", outing.notes);
     const medals = outing.rivals ? medalRow(outing.rivals.beatenBy(profile.scores.best(outing.id))) : "";
-    const crumbs = profile.runs > 0 && outing.plan.crumbs ? crumbRow(profile.crumbs.on(outing.id)) : "";
+    const { isSettled } = profile.newcomer;
+    const crumbs = isSettled && outing.plan.crumbs ? crumbRow(profile.crumbs.on(outing.id)) : "";
     this.find(".medal-slot").innerHTML = outing.donuts === null ? medals + crumbs : donutRow(outing.donuts, RoadTrip.DONUTS);
 
-    // The very first screen stays empty, so nothing gets in the way of the donut. On a road trip the recipes stand here.
+    // The first screens stay empty, so nothing gets in the way of the donut. Later there is one mission at a time: the one
+    // that is nearest. On a road trip the recipes stand here.
     this.showMix(outing.recipes);
-    const missions = profile.runs > 0 && outing.donuts === null ? profile.missions.open : [];
+    const missions = isSettled && outing.donuts === null ? [...profile.missions.open].sort((a, b) => b.share - a.share).slice(0, 1) : [];
     this.find(".goals").innerHTML = missions
       .map(({ mission, share }) => `<li style="--share:${share.toFixed(3)}"><i></i><span>${mission.text}</span></li>`)
       .join("");
@@ -71,20 +73,22 @@ export class TitlePanel extends Panel {
     this.find("[data-map] .badge").hidden = !waitsDaily && !waitsTrip;
     this.showSound(profile.muted);
     this.find("[data-steering] span").innerHTML = ICONS[profile.control]!;
-    this.find("[data-steering] .badge").hidden = profile.runs === 0 || profile.lessons.knows("steering");
+    this.find("[data-steering] .badge").hidden = !isSettled || profile.lessons.knows("steering");
     const isSchool = outing.id === SchoolOuting.ID;
     this.root.classList.toggle("at-school", isSchool);
     for (const id of ["map", "kitchen", "looks"]) this.find(`[data-${id}]`).hidden = isSchool;
+    if (!isSettled) this.find("[data-looks]").hidden = true;
+    this.root.classList.toggle("plain", !isSettled);
     this.find("[data-skip]").hidden = !isSchool;
     // Players from before the school was built have never seen it. The button stays until they have.
     const offersLesson = !isSchool && outing.donuts === null && !profile.lessons.knows(SchoolOuting.ID);
     this.find("[data-lesson]").hidden = !offersLesson;
-    const offersEndless = !isSchool && !offersLesson && outing.donuts === null && profile.runs > 0 && outing.id !== EndlessStreet.ID;
+    const offersEndless = !isSchool && !offersLesson && outing.donuts === null && isSettled && outing.id !== EndlessStreet.ID;
     this.find("[data-endless]").hidden = !offersEndless;
     this.root.classList.toggle("offers-lesson", offersLesson || offersEndless);
     if (isSchool) this.find(".medal-slot").innerHTML = "";
-    // Two things to know about the start, one after the other.
-    this.write(".hint small", isSchool || profile.runs % 2 === 1 ? "Far for speed, a little for easy steering" : "Swipe to the side to look around");
+    // Whoever has done it a few times knows how to start.
+    this.find(".hint .words").hidden = isSettled;
   }
 
   /** A short remark in the middle of the screen. */

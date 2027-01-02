@@ -13,7 +13,10 @@ new Fork().lay(special, 484, -1);
 new CakeBridge().lay(special, 620, 1);
 new UpperFloor(31).lay(special, 774, -1);
 
-/** Level 1. Distances are metres from the slingshot. */
+/**
+ * Level 1. Distances are metres from the slingshot. The first 300 metres stay almost
+ * empty: this is the first time that somebody rolls alone.
+ */
 export const bakeryHill: LevelPlan = {
   id: "bakery-hill",
   name: "Bakery Hill",
@@ -72,7 +75,6 @@ export const bakeryHill: LevelPlan = {
   paving: [{ from: 562, to: 1180, surface: Surface.Cobbles }],
   lanes: [
     { from: 14, to: 46, x: -3.35, halfWidth: 0.85 },
-    { from: 26, to: 64, x: 3.2, halfWidth: 0.85 },
     { from: 90, to: 130, x: 0.5, halfWidth: 0.9 },
     { from: 376, to: 416, x: 2.85, halfWidth: 0.9 },
     { from: 578, to: 606, x: 3.2, halfWidth: 0.8 },
@@ -97,7 +99,6 @@ export const bakeryHill: LevelPlan = {
   powerUps: [
     // Right in the way: the first bubble teaches what bubbles do, and forgives the first crash.
     { kind: "shield", at: 25, x: 0 },
-    { kind: "espresso", at: 70, x: -2 },
     { kind: "magnet", at: 132, x: -1.25 },
     { kind: "double", at: 344, x: 0.75 },
     { kind: "bounce", at: 392, x: -1.25 },
@@ -107,18 +108,10 @@ export const bakeryHill: LevelPlan = {
     ...special.powerUps,
   ],
   props: [
-    { kind: "cone", at: 72, x: 0.75 },
-    { kind: "cone", at: 74, x: 1.75 },
     { kind: "cup", at: 88, x: -2 },
     { kind: "cup", at: 89, x: -3 },
     { kind: "cup", at: 90, x: -3.95 },
-    { kind: "cup", at: 100, x: -3 },
-    { kind: "cup", at: 101, x: -3.95 },
-    { kind: "cup", at: 102, x: -3.45 },
-    { kind: "crate", at: 126, x: 1.75 },
-    { kind: "crate", at: 127, x: 2.85 },
     { kind: "cone", at: 146, x: 0.5 },
-    { kind: "cone", at: 149, x: 1.5 },
     { kind: "milk", at: 344, x: -2 },
     { kind: "crate", at: 404, x: 0.5 },
     { kind: "crate", at: 405, x: 1.6 },
@@ -143,7 +136,6 @@ export const bakeryHill: LevelPlan = {
   ],
   coins: [
     { from: 18, to: 44, fromX: -3.35, toX: -3.35, count: 6 },
-    { from: 32, to: 60, fromX: 3.2, toX: 3.2, count: 6 },
     { from: 49, to: 66, fromX: 0, toX: 0, count: 5, lift: 1.5 },
     { from: 92, to: 128, fromX: 0.5, toX: 0.5, count: 7 },
     { from: 167, to: 184, fromX: -2.5, toX: -2.5, count: 5, lift: 1.5 },

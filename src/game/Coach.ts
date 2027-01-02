@@ -17,18 +17,18 @@ interface Trouble {
 
 /** Worst trouble first. */
 const TROUBLES: readonly Trouble[] = [
-  { mod: "crust", text: "Your donut broke. A crust holds it together.", happened: (run) => run.isShredded },
+  { mod: "crust", text: "Your donut broke.", happened: (run) => run.isShredded },
   { mod: "crust", text: "A crash ended your run.", happened: (run) => run.endedByCrash },
-  { mod: "pin", text: "Your donut is lumpy: it hops and slides.", happened: (run) => run.spec.kneading < 0.4 },
-  { mod: "jelly", text: "You fell through a hole. Jump right before it.", happened: (run) => run.tally.holes > 0 },
-  { mod: "studs", text: "You fell off a bridge. Sharper steering helps.", happened: (run) => run.tally.falls > run.tally.holes },
+  { mod: "pin", text: "Your donut is lumpy.", happened: (run) => run.spec.kneading < 0.4 },
+  { mod: "jelly", text: "You fell through a hole.", happened: (run) => run.tally.holes > 0 },
+  { mod: "studs", text: "You fell off a bridge.", happened: (run) => run.tally.falls > run.tally.holes },
   { mod: "band", text: "The start was too weak.", happened: (run) => !run.reachedCup && run.distance < 260 },
   { mod: "dough", text: "The things you hit took your speed.", happened: ({ world }) => world.energy.biggest === "crashes" },
   { mod: "studs", text: "You slid sideways a lot.", happened: ({ world }) => world.energy.biggest === "sliding" },
-  { mod: "posts", text: "You needed more speed for the climb.", happened: (run) => !run.reachedCup && run.steepness < 0 },
+  { mod: "posts", text: "Too slow for the climb.", happened: (run) => !run.reachedCup && run.steepness < 0 },
   { mod: "glaze", text: "Rolling ate your speed.", happened: (run) => !run.reachedCup },
   { mod: "runway", text: "A faster start gets you further.", happened: (run) => !run.reachedCup },
-  { mod: "fizz", text: "You ran out of speed on flat road.", happened: (run) => !run.reachedCup },
+  { mod: "fizz", text: "You ran out of speed.", happened: (run) => !run.reachedCup },
   { mod: "gold", text: "Your coins could be worth more.", happened: (run) => run.tally.coins >= 25 },
   { mod: "honey", text: "You rolled past a lot of coins.", happened: () => true },
 ];

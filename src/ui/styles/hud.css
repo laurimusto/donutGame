@@ -4,7 +4,6 @@
 .hud .score { inset-inline: 0; top: calc(var(--top) + 2px); text-align: center; font-size: 52px; -webkit-text-stroke-width: 7px; }
 .hud .speed { left: var(--side); top: calc(var(--top) + 4px); display: grid; grid-template-columns: auto auto; column-gap: 7px; align-items: center; transition: color .12s; }
 .hud .speed b { font-size: 36px; }
-.hud .speed span { font-size: 15px; -webkit-text-stroke-width: 4px; margin-top: -2px; }
 .hud .speed i { width: 0; height: 0; border: 9px solid transparent; border-top-width: 0; border-bottom: 14px solid #63e07b; opacity: 0; transition: opacity .15s, transform .15s; filter: drop-shadow(0 1px 1px var(--cocoa)); }
 .hud .speed.up i { opacity: 1; animation: climb .5s infinite alternate ease-in-out; }
 .hud .speed.down i { opacity: 1; border-bottom-color: #ff9d5c; transform: rotate(180deg); }
@@ -87,3 +86,9 @@
 .endless .metres { top: calc(var(--top) + 62px); font-size: 24px; }
 .dark { position: fixed; inset: 0; background: #1b0b10; opacity: 0; transition: opacity .55s; pointer-events: none; }
 .dark.on { opacity: 1; }
+
+/* The first runs: fewer things to look at. The endless run has no other way to show how far it is. */
+.hud.plain .speed, .hud.plain .picked, .hud.plain .combo { display: none; }
+.hud:not(.endless) .metres { display: none; }
+.hud .score.cheer { animation: cheer .8s ease-out; }
+@keyframes cheer { 20%, 60% { color: var(--gold); transform: scale(1.18); } }

@@ -97,6 +97,7 @@ export class Cobbles extends Texture {
 
 /** Concrete pavement slabs with joints, stains and tiny holes. */
 export class Pavement extends Texture {
+  override readonly bumpsShrink = 2;
   private readonly noise = new TileNoise(37);
   private readonly pit = cellInfo();
 

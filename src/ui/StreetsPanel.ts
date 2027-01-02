@@ -131,16 +131,16 @@ export class StreetsPanel extends Sheet {
     this.find(`${card} .list`).hidden = !isOpen;
   }
 
-  private describe({ profile, daily }: GameView, { id, about, length }: LevelPlan, best: number): string {
+  private describe({ profile, daily }: GameView, { id, about }: LevelPlan, best: number): string {
     const time = profile.times.of(id)?.seconds;
-    if (best) return `${about}\nBest ${thousands(best)}${time ? `, ${time.toFixed(1)} s to the coffee` : ""}`;
+    if (best) return `Best ${thousands(best)}${time ? `, ${time.toFixed(1)} s` : ""}`;
     if (id === DailyStreet.ID && profile.isDailyBonusOpen(daily.day)) return `${about}. First run today: +60 coins`;
-    return `${about}. ${thousands(length)} m`;
+    return about;
   }
 
   private lockText(id: string): string {
     if (id === SECRET_STREET) return `Something hums in the dark. ${StreetAtlas.KEY} golden crumbs might light the way`;
     const before = STREETS[STREETS.findIndex((plan) => plan.id === id) - 1]!;
-    return `Win bronze on ${before.name} to open it: ${thousands(before.medals[0])} points`;
+    return `${thousands(before.medals[0])} points on ${before.name}`;
   }
 }

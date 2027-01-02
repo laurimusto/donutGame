@@ -29,6 +29,7 @@
 .fix > span > small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--icing-deep); font-weight: 700; }
 .fix .price { display: grid; grid-auto-flow: column; align-items: center; align-content: center; justify-content: center; min-height: 42px; padding: 3px 13px 5px; font-size: 18px; }
 .fix .price b { font-size: inherit; }
+.fix:disabled { background: linear-gradient(90deg, #ffe9f1 var(--saved, 0%), #fff var(--saved, 0%)); }
 .fix:disabled .price { background: #f3e3e9; color: var(--cocoa-soft); box-shadow: none; }
 
 .done { margin-top: 10px; }
@@ -38,10 +39,9 @@
 .done .opened { width: 100%; min-height: 44px; margin-top: 2px; padding: 0 14px 0 0; border-radius: 22px; background: #ffe3ee; color: var(--icing-deep); }
 .done .opened i { margin-left: 13px; }
 
-.pay { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--crease); }
+.pay { display: flex; align-items: center; margin-top: 8px; }
 .pay span { font: 400 27px/1 var(--display); white-space: nowrap; }
 .pay b { font-weight: 400; }
-.pay small { font-size: 13.5px; line-height: 1.25; color: var(--cocoa-soft); }
 .result footer .btn { padding-inline: 10px; }
 
 @media (max-width: 350px) {
@@ -58,3 +58,6 @@
 .double { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; margin-top: 12px; border-radius: 23px; background: #ffe3ee; color: var(--icing-deep); font-size: 15px; font-weight: 700; }
 .double svg { width: 26px; height: 26px; }
 .pretend-ad { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 40px; background: var(--icing); color: #fff; text-align: center; font: 400 26px/1.25 var(--display); text-wrap: balance; }
+.more { margin-top: 10px; }
+.more summary { display: flex; align-items: center; min-height: 44px; color: var(--cocoa-soft); font-size: 15px; font-weight: 700; cursor: pointer; }
+.more .earned { margin-top: 2px; font-size: 13.5px; line-height: 1.3; color: var(--cocoa-soft); }

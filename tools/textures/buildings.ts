@@ -3,6 +3,7 @@ import { TileNoise } from "./TileNoise";
 
 /** Hand-made bricks in running bond, with sandy mortar. */
 export class Brick extends Texture {
+  override readonly bumpsShrink = 2;
   override readonly cavity = 0.45;
   override readonly writesRoughness = false;
   private readonly noise = new TileNoise(53);
@@ -48,6 +49,7 @@ export class Brick extends Texture {
 
 /** Painted plaster. Nearly white, so each house can have its own colour. */
 export class Plaster extends Texture {
+  override readonly bumpsShrink = 2;
   override readonly cavity = 0.2;
   override readonly writesRoughness = false;
   private readonly noise = new TileNoise(67);
@@ -71,6 +73,7 @@ export class Plaster extends Texture {
 
 /** Overlapping painted boards, as on old wooden houses. */
 export class Siding extends Texture {
+  override readonly bumpsShrink = 2;
   override readonly cavity = 0.55;
   override readonly writesRoughness = false;
   private readonly noise = new TileNoise(71);
@@ -105,6 +108,7 @@ export class Siding extends Texture {
 
 /** Fired clay roof tiles: curved, overlapping, a bit mossy. */
 export class RoofTiles extends Texture {
+  override readonly bumpsShrink = 2;
   override readonly cavity = 0.6;
   override readonly writesRoughness = false;
   private readonly noise = new TileNoise(83);

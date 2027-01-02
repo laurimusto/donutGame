@@ -25,7 +25,7 @@ export class SchoolOuting extends Outing {
   }
 
   get notes(): string {
-    return this.isDone ? "You know all this already" : "One minute, no homework";
+    return this.isDone ? "" : "One minute";
   }
 
   get isDone(): boolean {

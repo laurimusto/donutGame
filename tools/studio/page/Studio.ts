@@ -21,6 +21,7 @@ import type { ModLevels } from "../../../src/mods/ModLoadout";
 import { createHaptics } from "../../../src/platform/Haptics";
 import { NoLeaderboard } from "../../../src/platform/Leaderboard";
 import { createSharer } from "../../../src/platform/Sharer";
+import { StepCounter } from "../../../src/platform/StepCounter";
 import { GameScene } from "../../../src/render/GameScene";
 import { TextureLibrary } from "../../../src/render/TextureLibrary";
 import { SaveReader } from "../../../src/save/SaveReader";
@@ -114,6 +115,7 @@ export class Studio {
       haptics: createHaptics(),
       leaderboard: new NoLeaderboard(),
       sharer: createSharer(""),
+      steps: new StepCounter(null, profile.lessons),
       uiRoot: document.querySelector<HTMLElement>("#ui")!,
     });
     studio = new Studio(game, booking);

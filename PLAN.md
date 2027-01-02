@@ -187,9 +187,13 @@ The median mobile game sees 22 % of its players again the next day, the best ten
 - **Every run ends with progress.** Coins, share of the way, points to the next street, and the upgrade that would have helped.
 - **Always one more level.** Upgrades have 15 levels. From 11 on each one gives half as much.
 
-Still to do, in this order: count where players stop (loaded, school done, first real
-run, third run), hide Looks and Shop until run 3, first start under 5 seconds.
-Sources are in the marketing plan.
+- **Few things at once.** The first testers said: too much text, too much going on, too hard to control. Since 0.10.0 a run shows one message at a time and only numbers for feats. Until three runs are done there are no rivals, missions, looks or shop, and the HUD has only the score, the way and the jump button (`Newcomer`).
+- **A hand on the wheel.** In the first three runs the donut stays upright and survives three crashes. `Guide` steers softly around cars. That help and the slower clock fade out until the eighth run.
+- **A quiet first street.** Nothing stands in the middle of the first 300 m of Bakery Hill.
+- **A quick start.** 4.9 s instead of 6.8 s until the first pull, and 1.9 MB instead of 3.6 MB, measured with 9 Mbit/s and without a graphics card. Not measured on a phone yet.
+- **Counting the first steps.** `StepCounter` sends the name of a step once: loaded, school done, first run, third run. No ids. It is off until the build gets an address, see the README.
+
+Next: three testers who have never seen the game. Sources are in the marketing plan.
 
 ## Earning money
 
@@ -214,7 +218,7 @@ needs. Switch them on when 100 people play every day. That takes two ids, not ne
 | --- | --- | --- |
 | Apple Developer account | Apple names no time. People report two days to several weeks | €99 a year |
 | D-U-N-S number, only for a company account | Often a few days | Free |
-| Agreements, bank and tax forms, 7 products, 16 leaderboards | One evening | Free |
+| Agreements, bank and tax forms, 7 products, 20 leaderboards | One evening | Free |
 | First upload to TestFlight, then a week with 5 to 10 friends | 8 days | Free |
 | App Review | Apple aims at 90 % within 48 hours. Plan for one rejection | Free |
 
@@ -234,7 +238,7 @@ push there. When the "done when" line is true, open a pull request from `dev` to
 | Phase | Done when |
 | --- | --- |
 | 1 to 4. Streets, shop, shape, replay, special roads | Done |
-| 5. School, traits, challenges, records, tilt, pastries, ads | Done on `dev`: version 0.6.0. Goes to `main` after you have tried it on a phone |
+| 5. School, traits, challenges, records, tilt, pastries, ads | Done. `main` has version 0.9.0 |
 | 6. Feel on a real iPhone | 60 frames per second on the oldest phone you can borrow, and 5 new people pass the school without a word from you |
 | 7. App Store, without ads | TestFlight build accepted, and one test purchase works in the sandbox |
 | 8. Web portals | The game is live on CrazyGames, and at least 20 of 100 players come back the next day |

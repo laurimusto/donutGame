@@ -15,6 +15,10 @@ concurrency:
   group: web-version
   cancel-in-progress: true
 
+env:
+  # Where new players are counted. Empty = nowhere. Settings > Secrets and variables > Actions > Variables
+  VITE_COUNT_URL: ${{ vars.COUNT_URL }}
+
 jobs:
   build:
     runs-on: ubuntu-latest

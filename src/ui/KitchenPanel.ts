@@ -32,7 +32,10 @@ export class KitchenPanel extends Sheet {
   }
 
   refresh({ profile, till }: GameView, part: ModPart): void {
-    const { loadout } = profile;
+    const { loadout, newcomer } = profile;
+    this.root.classList.toggle("plain", !newcomer.isSettled);
+    this.find("[data-shop-too]").hidden = !newcomer.isSettled;
+    this.find<HTMLButtonElement>("[data-shop]").disabled = !newcomer.isSettled;
     this.write(".purse b", thousands(profile.coins));
     for (const { part: tab } of TABS) {
       this.find(`[data-tab="${tab}"]`).setAttribute("aria-selected", String(tab === part));
@@ -57,7 +60,7 @@ export class KitchenPanel extends Sheet {
       button.classList.toggle("full", price === null);
       button.setAttribute("aria-label", price === null ? `${mod.title} has the top level` : `${mod.title} level ${level + 1} for ${price} coins`);
       this.write(`${card} .price b`, price === null ? "Done" : thousands(price));
-      this.write(`${card} .price small`, price === null ? "" : (till.valueOf(price) ?? ""));
+      this.write(`${card} .price small`, price === null ? "" : newcomer.isSettled ? (till.valueOf(price) ?? "") : "");
       if (mod.id === SHAPER) this.find("[data-bench]").hidden = level === 0;
     }
   }
@@ -66,10 +69,10 @@ export class KitchenPanel extends Sheet {
     return MOD_CATALOGUE.filter((mod) => mod.part === part);
   }
 
-  private static card({ id, title, problem, fix, maxLevel }: DonutMod): string {
+  private static card({ id, title, problem, maxLevel }: DonutMod): string {
     return `<li id="mod-${id}">
       <span class="icon">${ICONS[id]}</span>
-      <div><h3>${title}<em></em></h3><p><b>${problem}</b> ${fix}</p><p class="change"></p>
+      <div><h3>${title}<em></em></h3><p><b>${problem}</b></p><p class="change"></p>
         <span class="stamps" role="img">${"<i></i>".repeat(maxLevel)}</span>
         ${id === SHAPER ? `<button class="chip" data-bench>Shape it by hand</button>` : ""}</div>
       <button class="price"><span>${COIN}<b></b></span><small></small></button>

@@ -33,15 +33,19 @@ export class ResultPanel extends Sheet {
        </header>
        <div class="body scroll">
          <p class="quip"></p>
-         <p class="facts"></p>
-         <p class="pay"><span>${COIN}<b></b></span><small></small></p>
+         <p class="pay"><span>${COIN}<b></b></span></p>
          <div class="chase way"><p><span></span></p><div class="bar"><i></i></div></div>
          <div class="chase rival"><p><i></i><span></span></p><div class="bar"><i></i></div></div>
          <button class="fix" data-fix><span class="icon"></span><span><b></b><small></small></span><span class="price">${COIN}<b></b></span></button>
-         <div class="losses" role="img"><i class="rolling"></i><i class="wind"></i><i class="sliding"></i><i class="crashes"></i></div>
-         <p class="legend">${LOSSES.map(({ kind, label }) => `<span class="${kind}"><i></i>${label} <b></b></span>`).join("")}</p>
          <ul class="done"></ul>
-         <button class="double" data-double>${ICONS.film}<span>Watch an ad, get these coins again</span></button>
+         <button class="double" data-double>${ICONS.film}<span>Ad: get these coins again</span></button>
+         <details class="more">
+           <summary>Details</summary>
+           <p class="facts"></p>
+           <p class="earned"></p>
+           <div class="losses" role="img"><i class="rolling"></i><i class="wind"></i><i class="sliding"></i><i class="crashes"></i></div>
+           <p class="legend">${LOSSES.map(({ kind, label }) => `<span class="${kind}"><i></i>${label} <b></b></span>`).join("")}</p>
+         </details>
        </div>
        <footer>
          <button class="btn" data-again>Roll again</button>
@@ -77,7 +81,10 @@ export class ResultPanel extends Sheet {
     const isSchool = outing.id === SchoolOuting.ID;
     this.root.classList.toggle("on-trip", trip !== null || isSchool);
     const isEndless = run.level.plan.isEndless === true;
-    this.find(".rival").hidden = isSchool || isEndless;
+    const { isSettled } = profile.newcomer;
+    this.find(".rival").hidden = isSchool || isEndless || !isSettled;
+    this.find<HTMLDetailsElement>(".more").open = false;
+    this.find(".more").hidden = isSchool || !isSettled;
     this.find("[data-kitchen]").hidden = trip !== null || isSchool;
     this.find("[data-map]").hidden = trip === null;
     this.write("[data-again]", isTripOver ? "New trip" : trip ? "Try again" : isSchool && run.reachedCup ? "Leave school" : "Roll again");
@@ -89,7 +96,7 @@ export class ResultPanel extends Sheet {
     if (isEndless) this.showRecord(run.distance, profile.scores.furthest(outing.id));
     else this.showWay(run);
     this.showLosses(run);
-    this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
+    this.showFix(advice, profile);
 
     const { pay } = report;
     const done = report.missions.map(({ text, reward }) => `<li><i></i><span>${text}</span><b>+${reward}</b></li>`);
@@ -115,7 +122,7 @@ export class ResultPanel extends Sheet {
     if (pay.challenges) parts.push(`${pay.challenges} for challenges`);
     if (pay.daily) parts.push(`${pay.daily} daily bonus`);
     this.write(".pay b", `+${thousands(pay.total)}`);
-    this.write(".pay small", parts.join(", ") + (pay.isDoubled ? ". Doubled" : ""));
+    this.write(".earned", "Coins: " + parts.join(", ") + (pay.isDoubled ? ". Doubled" : ""));
     this.find("[data-kitchen] .badge").hidden = !profile.canBuySomething;
 
     this.challenge = `I scored ${thousands(score)} on ${outing.place} in Donut Downhill. Can you beat that?`;
@@ -160,7 +167,7 @@ export class ResultPanel extends Sheet {
   /** How close the player came to the next pastry on the list. */
   private showChase({ score, next, medals }: RunReport, opens: string | null, bronze: number): void {
     const isClosed = medals === 0 && opens !== null && score < bronze;
-    this.write(".rival span", isClosed ? `${thousands(bronze - score)} more points open ${opens}` : next ? `${next.name} leads by ${thousands(next.score - score)} points` : "You are first on this street");
+    this.write(".rival span", isClosed ? `${opens} opens in ${thousands(bronze - score)} points` : next ? `${thousands(next.score - score)} behind ${next.name}` : "You are first on this street");
     this.find(".rival p i").className = next?.medal ?? "gold";
     this.find(".rival").style.setProperty("--share", (isClosed ? score / bronze : next ? Math.min(1, score / next.score) : 1).toFixed(3));
   }
@@ -175,7 +182,7 @@ export class ResultPanel extends Sheet {
   /** How much of the street is done. */
   private showWay({ progress, distance, reachedCup, level: { plan } }: Run): void {
     const missing = Math.max(1, Math.ceil(plan.length - distance));
-    this.write(".way span", reachedCup ? "All the way to the coffee" : progress > 0.8 ? `So close! Only ${missing} m to the coffee` : `${Math.round(progress * 100)}% of the way, ${missing} m to the coffee`);
+    this.write(".way span", reachedCup ? "You made it" : progress > 0.8 ? `So close! ${missing} m` : `${missing} m to the coffee`);
     this.find(".way").style.setProperty("--share", (reachedCup ? 1 : progress).toFixed(3));
   }
 
@@ -189,17 +196,20 @@ export class ResultPanel extends Sheet {
   }
 
   /** The upgrade that would have helped, one tap away. */
-  private showFix(advice: Advice | null, canBuy: (mod: DonutMod) => boolean, loadout: GameView["profile"]["loadout"]): void {
+  private showFix(advice: Advice | null, profile: GameView["profile"]): void {
     const button = this.find<HTMLButtonElement>("[data-fix]");
     button.hidden = !advice;
     this.mod = advice?.mod ?? null;
     if (!advice) return;
     const { mod, text } = advice;
-    const level = loadout.levelOf(mod);
+    const price = profile.loadout.nextPrice(mod) ?? 0;
+    const missing = price - profile.coins;
     this.find(".fix .icon").innerHTML = ICONS[mod.id]!;
     this.write(".fix > span > b", text);
-    this.write(".fix small", `${mod.title}, level\u00a0${level}\u00a0→\u00a0${level + 1}`);
-    this.write(".fix .price b", thousands(loadout.nextPrice(mod) ?? 0));
-    button.disabled = !canBuy(mod);
+    this.write(".fix small", missing > 0 ? `${mod.title}: ${thousands(missing)} coins to go` : `${mod.title}, level\u00a0${profile.loadout.levelOf(mod) + 1}`);
+    this.write(".fix .price b", thousands(price));
+    // The card fills up with every run, until it can be paid.
+    button.style.setProperty("--saved", `${Math.min(1, profile.coins / Math.max(1, price)) * 100}%`);
+    button.disabled = !profile.canBuy(mod);
   }
 }

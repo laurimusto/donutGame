@@ -58,13 +58,13 @@ export class TextureLibrary {
   surface(name: SurfaceName): SurfaceMaps {
     return {
       map: this.get(`${name}-colour.webp`),
-      normalMap: this.get(`${name}-normal.jpg`),
+      normalMap: this.get(`${name}-normal.webp`),
       roughnessMap: this.images.get(`${name}-rough.jpg`) ?? null,
     };
   }
 
   normals(name: BumpName): Texture {
-    return this.get(`${name}-normal.jpg`);
+    return this.get(`${name}-normal.webp`);
   }
 
   picture(name: PictureName): Texture {
@@ -73,9 +73,9 @@ export class TextureLibrary {
 
   private static filesOf({ surfaces = [], bumps = [], pictures = [] }: TextureList): string[] {
     return [
-      ...surfaces.flatMap((name) => [`${name}-colour.webp`, `${name}-normal.jpg`]),
+      ...surfaces.flatMap((name) => [`${name}-colour.webp`, `${name}-normal.webp`]),
       ...surfaces.filter((name) => WITH_ROUGHNESS.includes(name)).map((name) => `${name}-rough.jpg`),
-      ...bumps.map((name) => `${name}-normal.jpg`),
+      ...bumps.map((name) => `${name}-normal.webp`),
       ...pictures.map((name) => `${name}.webp`),
     ];
   }
@@ -88,7 +88,7 @@ export class TextureLibrary {
 
   private prepare(texture: Texture, file: string): Texture {
     const isSky = file.startsWith("sky");
-    if (file.endsWith(".webp")) texture.colorSpace = SRGBColorSpace;
+    if (file.endsWith(".webp") && !file.endsWith("-normal.webp")) texture.colorSpace = SRGBColorSpace;
     texture.wrapS = isSky ? MirroredRepeatWrapping : RepeatWrapping;
     texture.wrapT = isSky ? texture.wrapT : RepeatWrapping;
     texture.anisotropy = 8;

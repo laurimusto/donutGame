@@ -10,7 +10,7 @@ export class RollingPin extends DonutMod {
   override readonly maxLevel = 10;
 
   constructor() {
-    super("pin", "Rolling pin", "Bumpy ride?", "Rolls the lumps out. Shape the dough by hand.", 20);
+    super("pin", "Rolling pin", "Bumpy ride?", 20);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -29,7 +29,7 @@ abstract class SlingshotMod extends DonutMod {
 
 export class LiquoriceBand extends SlingshotMod {
   constructor() {
-    super("band", "Liquorice band", "Weak start?", "A stronger band shoots faster.", 20);
+    super("band", "Liquorice band", "Weak start?", 20);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -43,7 +43,7 @@ export class LiquoriceBand extends SlingshotMod {
 
 export class TallPosts extends SlingshotMod {
   constructor() {
-    super("posts", "Bigger posts", "Short pull?", "Pull the band further back. New posts at level 3, 6 and 9.", 20);
+    super("posts", "Bigger posts", "Short pull?", 20);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -57,7 +57,7 @@ export class TallPosts extends SlingshotMod {
 
 export class CaramelRunway extends SlingshotMod {
   constructor() {
-    super("runway", "Caramel runway", "Slow first metres?", "Hot caramel right after the band pushes on.", 25);
+    super("runway", "Caramel runway", "Slow first metres?", 25);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -71,7 +71,7 @@ export class CaramelRunway extends SlingshotMod {
 
 export class SprinkleStuds extends DonutMod {
   constructor() {
-    super("studs", "Sprinkle studs", "Bad steering?", "Turns sharper and grips on snow and icing.", 20);
+    super("studs", "Sprinkle studs", "Bad steering?", 20);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -87,7 +87,7 @@ export class SprinkleStuds extends DonutMod {
 
 export class ButterGlaze extends DonutMod {
   constructor() {
-    super("glaze", "Butter glaze", "Stops too early?", "Slippery: rolls longer, and slides on after a fall.", 25);
+    super("glaze", "Butter glaze", "Stops too early?", 25);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -102,7 +102,7 @@ export class ButterGlaze extends DonutMod {
 
 export class HoneyCoat extends DonutMod {
   constructor() {
-    super("honey", "Honey coat", "Missing coins?", "Sticky: coins jump to the donut.", 25);
+    super("honey", "Honey coat", "Missing coins?", 25);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -116,7 +116,7 @@ export class HoneyCoat extends DonutMod {
 
 export class GoldenSprinkles extends DonutMod {
   constructor() {
-    super("gold", "Golden sprinkles", "Too few coins?", "Every coin counts more, as money and as points.", 30);
+    super("gold", "Golden sprinkles", "Too few coins?", 30);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -130,7 +130,7 @@ export class GoldenSprinkles extends DonutMod {
 
 export class JellyCore extends DonutMod {
   constructor() {
-    super("jelly", "Jelly core", "Car in the way?", "Jumps higher, until it clears the roof.", 30);
+    super("jelly", "Jelly core", "Car in the way?", 30);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -146,7 +146,7 @@ export class JellyCore extends DonutMod {
 
 export class DenseDough extends DonutMod {
   constructor() {
-    super("dough", "Dense dough", "Crates slow you down?", "Heavier: smashes through and keeps its speed.", 30);
+    super("dough", "Dense dough", "Crates slow you down?", 30);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -161,7 +161,7 @@ export class DenseDough extends DonutMod {
 
 export class CrispyCrust extends DonutMod {
   constructor() {
-    super("crust", "Crispy crust", "Crashes end your run?", "Bounces over the car instead.", 40);
+    super("crust", "Crispy crust", "Crashes end your run?", 40);
   }
 
   applyTo(spec: DonutSpec, level: number): void {
@@ -176,7 +176,7 @@ export class CrispyCrust extends DonutMod {
 
 export class FizzBottle extends DonutMod {
   constructor() {
-    super("fizz", "Fizz bottle", "Stuck on flat road?", "Tap to fire a soda jet.", 40);
+    super("fizz", "Fizz bottle", "Stuck on flat road?", 40);
   }
 
   applyTo(spec: DonutSpec, level: number): void {

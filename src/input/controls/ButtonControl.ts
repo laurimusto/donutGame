@@ -5,7 +5,7 @@ import type { Ride } from "./Helmsman";
 
 export type Side = "left" | "right";
 
-const FASTEST = 3.8; // m/s
+const FASTEST = 3; // m/s
 /** A short tap is a small step. It takes this long until the donut goes to the side at full speed, seconds. */
 const BUILD_UP = 0.7;
 /** Share of the full speed that a tap has at once. */
