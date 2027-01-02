@@ -138,6 +138,7 @@ export class Game implements GameView {
       setFeel: (level) => this.state.onFeel(level),
       holdWheel: (side, isHeld) => this.controls.buttons.hold(side, isHeld),
       watchAd: () => this.state.onWatchAd(),
+      chooseAds: () => void this.ads.showChoices(),
       knock: () => this.knock(),
       leaveSchool: () => void this.leaveSchool(),
       hop: () => this.state.onHop(),
@@ -176,7 +177,7 @@ export class Game implements GameView {
     // Both ask Apple something, so the game does not wait for them.
     void this.till.open();
     void this.leaderboard.signIn();
-    void this.ads.open();
+    this.openAds();
   }
 
   go(next: GameState): void {
@@ -216,6 +217,7 @@ export class Game implements GameView {
     const { outing } = this;
     const report = outing.finish(run);
     this.countStep(run);
+    this.openAds();
     this.save();
     this.isBreakDue ||= this.breaks.isDue(report, performance.now() / 1000);
     if (outing.isForTheWorld(report)) void this.leaderboard.submit(outing.id, report.trip?.total ?? report.score);
@@ -323,9 +325,19 @@ export class Game implements GameView {
     this.sound.wake();
   }
 
+  /** New players do not see ads, so they are not asked about them either. */
+  private openAds(): void {
+    if (this.breaks.mayOffer) void this.ads.open();
+  }
+
   /** An ad is ready, and this player is not new any more. */
   get canOfferAd(): boolean {
     return this.ads.canReward && this.breaks.mayOffer;
+  }
+
+  /** The law lets this player change the answer about ads. */
+  get hasAdChoices(): boolean {
+    return this.ads.hasChoices;
   }
 
   /** Shows an ad that the player asked for. True when it was watched to the end. */

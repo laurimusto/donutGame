@@ -1,6 +1,6 @@
 # Builds, signs and sends the app to TestFlight. You do not need your own Mac.
 #
-#   git tag v0.10.0 && git push origin v0.10.0
+#   git tag v0.10.1 && git push origin v0.10.0
 #
 # Needs a paid Apple Developer account, the app and its products in App Store
 # Connect (see README.md), and four secrets in Settings > Environments > app-store:
@@ -31,12 +31,24 @@ jobs:
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      VITE_COUNT_URL: ${{ vars.COUNT_URL }}
+      # Three ids from AdMob. They are not secret. Without them the app has no ads.
+      VITE_ADMOB_REWARD: ${{ vars.ADMOB_REWARD }}
+      VITE_ADMOB_BREAK: ${{ vars.ADMOB_BREAK }}
+      ADMOB_APP: ${{ vars.ADMOB_APP }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+      - name: Put the AdMob app id into the app
+        run: |
+          count=0
+          for id in "$ADMOB_APP" "$VITE_ADMOB_REWARD" "$VITE_ADMOB_BREAK"; do test -z "$id" || count=$((count + 1)); done
+          if [ "$count" = 0 ]; then echo "No AdMob ids: this version has no ads"; exit 0; fi
+          if [ "$count" != 3 ]; then echo "::error::Set all three: ADMOB_APP, ADMOB_REWARD, ADMOB_BREAK"; exit 1; fi
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP" ios/App/App/Info.plist
       - run: npm ci
       - run: npm test
       - run: npm run ios:sync

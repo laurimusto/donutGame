@@ -177,3 +177,19 @@ describe("AppStoreShop", () => {
     expect(store.addListener).toHaveBeenCalledTimes(1);
   });
 });
+
+it("tells the store that all is well only after the coins are saved, also when a payment is reported twice", async () => {
+  const shop = new AppStoreShop(new Set());
+  let finishSaving = () => {};
+  const profile = new PlayerProfile(MOD_CATALOGUE);
+  const before = profile.coins;
+  new Till(shop, PRODUCTS, SMALL_BAG, profile, () => new Promise<void>((resolve) => (finishSaving = resolve)));
+  const purchase = { productId: SMALL_BAG.id, receipt: "one" };
+  let answers = 0;
+  const both = [shop.onPurchase(purchase), shop.onPurchase(purchase)].map((answer) => answer.then(() => answers++));
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(answers).toBe(0);
+  finishSaving();
+  await Promise.all(both);
+  expect(profile.coins).toBe(before + SMALL_BAG.coins);
+});

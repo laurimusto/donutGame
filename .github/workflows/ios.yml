@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths-ignore: ["**.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
+    inputs:
+      sample_ads:
+        description: Show Google's sample ads, to try the ads without an account
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ concurrency:
 env:
   # Where new players are counted. Empty = nowhere. Settings > Secrets and variables > Actions > Variables
   VITE_COUNT_URL: ${{ vars.COUNT_URL }}
+  VITE_ADS: ${{ inputs.sample_ads && 'sample' || '' }}
 
 jobs:
   test:
