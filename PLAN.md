@@ -238,7 +238,7 @@ push there. When the "done when" line is true, open a pull request from `dev` to
 | Phase | Done when |
 | --- | --- |
 | 1 to 4. Streets, shop, shape, replay, special roads | Done |
-| 5. School, traits, challenges, records, tilt, pastries, ads | Done. `main` has version 0.9.0 |
+| 5. School, traits, challenges, records, tilt, pastries, ads | Done. `main` has version 0.10.0 |
 | 6. Feel on a real iPhone | 60 frames per second on the oldest phone you can borrow, and 5 new people pass the school without a word from you |
 | 7. App Store, without ads | TestFlight build accepted, and one test purchase works in the sandbox |
 | 8. Web portals | The game is live on CrazyGames, and at least 20 of 100 players come back the next day |
