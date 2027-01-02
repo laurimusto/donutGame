@@ -137,18 +137,22 @@ and tax details in App Store Connect.
 
 All lists: whole number, high to low.
 
-**2. Ads.** Open an AdMob account, add the app, and make one rewarded and one
-interstitial ad unit. Give the build their ids as `VITE_ADMOB_REWARD` and
-`VITE_ADMOB_BREAK`, and put the app id into `GADApplicationIdentifier` in
-`ios/App/App/Info.plist`, where Google's test id stands now. Publish a consent
-message for Europe in AdMob under Privacy & messaging. Without the ids the app has
-no ads at all, which is a good way to start.
+**2. Ads.** Leave them out of the first version. To switch them on later:
+
+1. Open an AdMob account, add the app, and make one rewarded and one interstitial ad unit.
+2. Publish a consent message for Europe in AdMob under Privacy & messaging.
+3. Put AdMob's `app-ads.txt` at the top of your own website, and enter that website as the marketing address in App Store Connect.
+4. On GitHub, under Settings > Secrets and variables > Actions > Variables, add `ADMOB_APP` (the id with `~`), `ADMOB_REWARD` and `ADMOB_BREAK` (the ids with `/`).
+
+The next version has ads. Never tap the ads in your own game: Google closes accounts for that.
+To see ads on an iPhone without any account, start the workflow "iOS app" by hand and tick
+"sample ads".
 
 **3. Send a version.** Put the four secrets named in
 `.github/workflows/release.yml` into the GitHub environment `app-store`, then:
 
 ```bash
-git tag v0.10.0 && git push origin v0.10.0
+git tag v0.10.1 && git push origin v0.10.0
 ```
 
 The workflow tests, builds, signs and sends it to TestFlight.

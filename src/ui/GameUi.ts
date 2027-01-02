@@ -35,6 +35,8 @@ export interface GameView {
   readonly till: Till;
   readonly leaderboard: Leaderboard;
   readonly controls: ControlKit;
+  /** The law lets this player change the answer about ads. */
+  readonly hasAdChoices: boolean;
   refreshDay(): void;
 }
 
@@ -69,6 +71,8 @@ export interface GameActions {
   holdWheel(side: Side, isHeld: boolean): void;
   /** Watches an ad to get the coins of the run once more. */
   watchAd(): void;
+  /** Opens the question about ads again. */
+  chooseAds(): void;
   /** Taps the name of the game. */
   knock(): void;
   /** Skips the lesson. */

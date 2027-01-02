@@ -11,6 +11,7 @@ export class Till {
   /** Called after something was delivered, so the screen can change. */
   onDelivery: (product: Product) => void = () => {};
   private prices: PriceList = new Map();
+  private saving: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly shop: Shop,
@@ -71,12 +72,14 @@ export class Till {
   private async deliver({ productId, receipt }: Purchase): Promise<void> {
     const product = this.products.find(({ id }) => id === productId);
     const { goods } = this.profile;
-    if (!product || goods.isDelivered(receipt)) return;
+    // The store may report one payment twice. Both have to wait until it is saved, or it could get lost.
+    if (!product || goods.isDelivered(receipt)) return this.saving;
     // A restored product arrives with its old receipt. Nothing new to give.
     if (product.isPermanent && goods.has(product.id)) return;
     product.deliver(this.profile);
     goods.markDelivered(receipt);
-    await this.save();
+    this.saving = this.save();
+    await this.saving;
     this.onDelivery(product);
   }
 

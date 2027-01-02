@@ -6,6 +6,12 @@ export interface AdUnits {
   pause: string;
 }
 
+/** Google's public sample ads. They look real, pay nothing, and need no account. */
+export const SAMPLE_UNITS: AdUnits = {
+  reward: "ca-app-pub-3940256099942544/1712485313",
+  pause: "ca-app-pub-3940256099942544/4411468910",
+};
+
 /**
  * Google AdMob in the iPhone app. Ads are not personalised, so nobody is tracked and
  * Apple's tracking question is not needed. Ads are for a general audience: children play too.
@@ -13,6 +19,10 @@ export interface AdUnits {
 export class AdMobAds implements Ads {
   private hasReward = false;
   private hasPause = false;
+  private isReady = false;
+  private isOpening = false;
+  private hasAsked = false;
+  private mayChoose = false;
 
   constructor(private readonly units: AdUnits) {}
 
@@ -20,17 +30,39 @@ export class AdMobAds implements Ads {
     return this.hasReward;
   }
 
+  get hasChoices(): boolean {
+    return this.mayChoose;
+  }
+
   async open(): Promise<void> {
+    if (this.isOpening) return;
+    this.isOpening = true;
     try {
-      // People in the EU are asked first. Without an answer there are no ads.
-      const consent = await AdMob.requestConsentInfo();
-      const { canRequestAds } = consent.isConsentFormAvailable && !consent.canRequestAds ? await AdMob.showConsentForm() : consent;
-      if (!canRequestAds) return;
-      await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.General });
-      await Promise.all([this.loadReward(), this.loadPause()]);
+      if (!this.isReady) this.isReady = await this.start();
+      if (this.isReady) await Promise.all([this.hasReward || this.loadReward(), this.hasPause || this.loadPause()]);
     } catch {
-      // No connection, or no ads for this phone. The game goes on without.
+      // No connection, or no ads for this phone. The game goes on without, and tries again after the next run.
+    } finally {
+      this.isOpening = false;
     }
+  }
+
+  async showChoices(): Promise<void> {
+    await AdMob.showPrivacyOptionsForm().catch(() => {});
+  }
+
+  /** People in the EU are asked first. Without an answer there are no ads. */
+  private async start(): Promise<boolean> {
+    let consent = await AdMob.requestConsentInfo();
+    if (consent.isConsentFormAvailable && !consent.canRequestAds && !this.hasAsked) {
+      // Once is enough until the game starts again.
+      this.hasAsked = true;
+      consent = await AdMob.showConsentForm();
+    }
+    this.mayChoose = String(consent.privacyOptionsRequirementStatus) === "REQUIRED";
+    if (!consent.canRequestAds) return false;
+    await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.General });
+    return true;
   }
 
   async showReward(): Promise<boolean> {
