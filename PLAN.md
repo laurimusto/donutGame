@@ -210,7 +210,7 @@ Apple's tracking question is not needed. In Europe Google's consent form comes f
 
 **Start without ads.** The first version for the App Store should have none: ads pay
 about €2 a day for every 100 daily players, and they can cost ratings that a new game
-needs. Switch them on when 100 people play every day. That takes two ids, not new code.
+needs. Switch them on when 100 people play every day. That takes three ids, not new code.
 
 ## To the App Store
 
