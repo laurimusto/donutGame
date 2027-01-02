@@ -96,7 +96,7 @@ export class ResultPanel extends Sheet {
     if (isEndless) this.showRecord(run.distance, profile.scores.furthest(outing.id));
     else this.showWay(run);
     this.showLosses(run);
-    this.showFix(advice, profile.canBuy.bind(profile), profile.loadout);
+    this.showFix(advice, profile);
 
     const { pay } = report;
     const done = report.missions.map(({ text, reward }) => `<li><i></i><span>${text}</span><b>+${reward}</b></li>`);
@@ -196,17 +196,20 @@ export class ResultPanel extends Sheet {
   }
 
   /** The upgrade that would have helped, one tap away. */
-  private showFix(advice: Advice | null, canBuy: (mod: DonutMod) => boolean, loadout: GameView["profile"]["loadout"]): void {
+  private showFix(advice: Advice | null, profile: GameView["profile"]): void {
     const button = this.find<HTMLButtonElement>("[data-fix]");
     button.hidden = !advice;
     this.mod = advice?.mod ?? null;
     if (!advice) return;
     const { mod, text } = advice;
-    const level = loadout.levelOf(mod);
+    const price = profile.loadout.nextPrice(mod) ?? 0;
+    const missing = price - profile.coins;
     this.find(".fix .icon").innerHTML = ICONS[mod.id]!;
     this.write(".fix > span > b", text);
-    this.write(".fix small", `${mod.title}, level\u00a0${level}\u00a0→\u00a0${level + 1}`);
-    this.write(".fix .price b", thousands(loadout.nextPrice(mod) ?? 0));
-    button.disabled = !canBuy(mod);
+    this.write(".fix small", missing > 0 ? `${mod.title}: ${thousands(missing)} coins to go` : `${mod.title}, level\u00a0${profile.loadout.levelOf(mod) + 1}`);
+    this.write(".fix .price b", thousands(price));
+    // The card fills up with every run, until it can be paid.
+    button.style.setProperty("--saved", `${Math.min(1, profile.coins / Math.max(1, price)) * 100}%`);
+    button.disabled = !profile.canBuy(mod);
   }
 }

@@ -29,6 +29,7 @@
 .fix > span > small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--icing-deep); font-weight: 700; }
 .fix .price { display: grid; grid-auto-flow: column; align-items: center; align-content: center; justify-content: center; min-height: 42px; padding: 3px 13px 5px; font-size: 18px; }
 .fix .price b { font-size: inherit; }
+.fix:disabled { background: linear-gradient(90deg, #ffe9f1 var(--saved, 0%), #fff var(--saved, 0%)); }
 .fix:disabled .price { background: #f3e3e9; color: var(--cocoa-soft); box-shadow: none; }
 
 .done { margin-top: 10px; }
